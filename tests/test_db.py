@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from core.db import PennyDB
+from penny.core.db import PennyDB
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -1,7 +1,7 @@
 """Single MCP stdio server. PENNY_DB_PATH selects the database."""
 import os
 from mcp.server.fastmcp import FastMCP
-from core.db import PennyDB
+from penny.core.db import PennyDB
 
 mcp = FastMCP("Penny")
 

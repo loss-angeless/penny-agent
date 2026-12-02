@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from core.contracts import validate_budget, validate_document, validate_transaction
+from penny.core.contracts import validate_budget, validate_document, validate_transaction
 
 
 with (ROOT / 'shared/sample_transactions.csv').open(newline='', encoding='utf-8') as f:

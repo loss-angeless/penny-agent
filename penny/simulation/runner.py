@@ -7,14 +7,17 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-import sqlite3
+import sys
+import traceback
+from contextlib import redirect_stdout, redirect_stderr
+from zoneinfo import ZoneInfo
 import uuid
 import yaml
 
-from bank.ingestion import read_transactions
-from core.config import load_config, resolve
-from core.db import PennyDB
-from core.services import PennyService
+from penny.bank.ingestion import read_transactions
+from penny.core.config import load_config, resolve
+from penny.core.db import PennyDB
+from penny.core.services import PennyService
 
 
 def _months_before(day, months):
@@ -24,12 +27,37 @@ def _months_before(day, months):
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
 
 
-def _snapshot(db, target):
-    copy = sqlite3.connect(target)
-    try:
-        db.connection.backup(copy)
-    finally:
-        copy.close()
+class _Tee:
+    """Write Python output to the terminal and the run log."""
+    def __init__(self, terminal, logfile):
+        self.terminal = terminal
+        self.logfile = logfile
+
+    def write(self, text):
+        self.terminal.write(text)
+        self.logfile.write(text)
+        self.flush()
+        return len(text)
+
+    def flush(self):
+        self.terminal.flush()
+        self.logfile.flush()
+
+    def isatty(self):
+        return self.terminal.isatty()
+
+
+def _run_identity(instant):
+    """Get a Rome-time folder prefix and explicit local/UTC timestamps."""
+    if instant.tzinfo is None:
+        raise ValueError("An aware timestamp is required")
+    utc = instant.astimezone(timezone.utc)
+    local = utc.astimezone(ZoneInfo("Europe/Rome"))
+    return local.strftime("%Y-%m-%d_%H-%M-%S"), {
+        "started_at_rome": local.isoformat(),
+        "started_at_utc": utc.isoformat().replace("+00:00", "Z"),
+        "timezone": "Europe/Rome",
+    }
 
 
 def evaluate_document(service, response, labels, review, result):
@@ -67,7 +95,6 @@ def run(config_path, service_factory=PennyService):
         raise ValueError("Simulation requires mode: simulation")
     spec = config["simulation"]
     start = date.fromisoformat(spec["start_date"])
-    end = start + timedelta(days=spec["duration_days"])
     scenario_path = resolve(spec["scenario"])
     with scenario_path.open(encoding="utf-8") as handle:
         scenario = yaml.safe_load(handle)
@@ -83,7 +110,7 @@ def run(config_path, service_factory=PennyService):
         raise ValueError("The scenario profile does not match the configuration")
     history, _ = read_transactions(history_path)
     cutoff = _months_before(start, spec["history_months"])
-    from core.contracts import validate_transaction
+    from penny.core.contracts import validate_transaction
     history = [validate_transaction(row) for row in history]
     if any(row["account_id"] != account["account_id"] for row in history):
         raise ValueError("History contains an account from a different profile")
@@ -112,10 +139,24 @@ def run(config_path, service_factory=PennyService):
         days.setdefault(day, []).append(event)
     output = resolve(config["paths"]["output"])
     output.mkdir(parents=True, exist_ok=True)
-    run_dir = output / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "_" + uuid.uuid4().hex[:8])
+    prefix, metadata = _run_identity(datetime.now(timezone.utc))
+    run_dir = output / (prefix + "_" + uuid.uuid4().hex[:8])
     run_dir.mkdir()
+    with (run_dir / "run.log").open("w", encoding="utf-8", buffering=1) as log:
+        with redirect_stdout(_Tee(sys.stdout, log)), redirect_stderr(_Tee(sys.stderr, log)):
+            try:
+                print(f"Simulation output: {run_dir}", flush=True)
+                (run_dir / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+                return _execute_run(run_dir, config, scenario_path, profile_path, history_path,
+                                    profile, account, profile_data, rows, days, start, spec, service_factory)
+            except BaseException:
+                traceback.print_exc()
+                raise
+
+
+def _execute_run(run_dir, config, scenario_path, profile_path, history_path, profile, account,
+                 profile_data, rows, days, start, spec, service_factory):
     (run_dir / "inputs").mkdir()
-    (run_dir / "snapshots").mkdir()
     (run_dir / "config.yml").write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
     manifest = []
     def record_input(path, label):
@@ -141,8 +182,6 @@ def run(config_path, service_factory=PennyService):
         if imported["errors"]:
             raise ValueError(f"History import error: {imported['errors']}")
         service = service_factory(db, account["account_id"])
-        _snapshot(db, run_dir / "snapshots" / "000_initial.db")
-        sequence = 0
         for day in range(1, spec["duration_days"] + 1):
             current_date = start + timedelta(days=day - 1)
             # Run the daily scheduler before user events, even on quiet days.
@@ -151,8 +190,8 @@ def run(config_path, service_factory=PennyService):
                 results.append({"day": day, "date": current_date.isoformat(), "type": "day_tick", "response": tick})
             except Exception as exc:
                 results.append({"day": day, "date": current_date.isoformat(), "type": "day_tick", "error": str(exc)})
+                print(f"Day {day} scheduler error: {exc}", file=sys.stderr, flush=True)
             for event in days.get(day, []):
-                sequence += 1
                 kind = event["type"]
                 result = {"day": day, "date": current_date.isoformat(), "type": kind}
                 try:
@@ -183,18 +222,16 @@ def run(config_path, service_factory=PennyService):
                 except Exception as exc:
                     result["error"] = f"{type(exc).__name__}: {exc}"
                 results.append(result)
-                _snapshot(db, run_dir / "snapshots" / f"{sequence:03d}_event.db")
-        _snapshot(db, run_dir / "snapshots" / "final.db")
+                print(json.dumps(result, ensure_ascii=False), flush=True)
         return run_dir
     finally:
         db.close()
         (run_dir / "inputs.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         (run_dir / "events.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-        (run_dir / "run.log").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n", encoding="utf-8")
 
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config/simulation.yml")
     args = parser.parse_args()
-    print(run(args.config))
+    run(args.config)

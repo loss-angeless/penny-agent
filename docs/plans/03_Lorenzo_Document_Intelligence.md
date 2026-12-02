@@ -22,14 +22,14 @@
 
 ## 2. What you can build now in independent Python files
 
-### A. Extraction pipeline — `documents/extract.py`
+### A. Extraction pipeline — `penny/documents/extract.py`
 
 - [ ] Write `extract_text(path)` for PDFs with selectable text.
 - [ ] Prepare `extract_text_from_image(path)` with OCR for JPG/PNG and scanned PDFs. If time is short, **finish text PDFs first**, then verify at least one OCR path.
 - [ ] Keep raw text and useful diagnostic information; do not send whole PDFs to the prompt indiscriminately.
 - [ ] Test with 2–3 sample PDFs and at least one readable photo.
 
-### B. Document type and fields — `documents/parse.py`
+### B. Document type and fields — `penny/documents/parse.py`
 
 - [ ] `detect_document_type(text)`: start with `bill`, `receipt`, `invoice`, `unknown`.
 - [ ] `extract_fields(text, document_type)`: return amount, date, due date, payee, period and category when found.
@@ -54,21 +54,21 @@ Proposed exchange format, to align with Giuseppe:
 
 A document’s `amount_cents` is the amount **shown on the document**, not a posted bank transaction.
 
-### C. Classification — `documents/classify.py`
+### C. Classification — `penny/documents/classify.py`
 
 - [ ] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
 - [ ] Use reproducible rules for known merchants and return `altro`/`needs_review` for ambiguous cases.
 - [ ] Allow category corrections without changing amounts or dates.
 - [ ] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
 
-### D. Document lookup — `documents/queries.py`
+### D. Document lookup — `penny/documents/queries.py`
 
 - [ ] `get_latest_bill(documents, utility_type)`.
 - [ ] `get_upcoming_document_deadlines(documents, as_of_date, days)`.
 - [ ] `get_document_info(documents, document_id)` or search by type/vendor.
 - [ ] Support **factual, structured** questions such as “What was the amount of my latest gas bill?”.
 
-### E. Reminder prototype — `documents/reminders.py`
+### E. Reminder prototype — `penny/documents/reminders.py`
 
 - [ ] Find deadlines within a set number of days and return structured events.
 - [ ] Avoid duplicate reminders for the same document and due date.
@@ -103,7 +103,7 @@ Luca will build two profiles (fixed salary / variable income) and the transactio
 
 ## 6. Handoff
 
-- [ ] `documents/extract.py`, `parse.py`, `classify.py`, `queries.py`, `reminders.py`.
+- [ ] `penny/documents/extract.py`, `parse.py`, `classify.py`, `queries.py`, `reminders.py`.
 - [ ] Test documents, manifest and expected results.
 - [ ] Automated extraction and query tests.
 - [ ] Technical note for Luca: supported formats, successful examples, known errors and OCR limits.
@@ -112,8 +112,8 @@ Luca will build two profiles (fixed salary / variable income) and the transactio
 
 ## 7. Working with Luca's simulation
 
-- [ ] Agree synthetic documents and JSON labels with Luca; keep shared test files under `simulation/datasets/`.
+- [ ] Agree synthetic documents and JSON labels with Luca; keep shared test files under `penny/simulation/datasets/`.
 - [ ] Return the actual extracted fields and mark uncertain values. Do not read the labels as extraction output.
-- [ ] Provide the proposal, confirmation and correction interface described in `documents/README.md`, so both Telegram and the simulator use the same service.
+- [ ] Provide the proposal, confirmation and correction interface described in `penny/documents/README.md`, so both Telegram and the simulator use the same service.
 - [ ] Keep the original result available for evaluation before user corrections, and save confirmed data without changing the account balance.
 - [ ] Work with Luca on correct, uncertain and silently incorrect extraction cases.

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "penny-agent"
+version = "0.1.0"
+description = "A personal finance assistant project"
+requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0,<7",
+    "langgraph>=0.2,<2",
+    "langchain-ollama>=0.2,<2",
+    "mcp>=1.9,<2",
+    "python-telegram-bot>=21,<23",
+    "tzdata>=2024.1",
+]
+
+[tool.setuptools.packages.find]
+include = ["penny", "penny.*"]

@@ -96,7 +96,7 @@ class Document(TypedDict):
 
 
 def _category_types() -> dict[str, str]:
-    categories_path = Path(__file__).resolve().parents[1] / "shared" / "categories.json"
+    categories_path = Path(__file__).resolve().parents[2] / "shared" / "categories.json"
     with categories_path.open(encoding="utf-8") as handle:
         data = json.load(handle)
     return {entry["category"]: entry["type"] for entry in data}

@@ -24,7 +24,7 @@
 
 | File | Use |
 |---|---|
-| `core/contracts.py` | Common Python types and basic transaction/document validation |
+| `penny/core/contracts.py` | Common Python types and basic transaction/document validation |
 | `shared/categories.json` | Category vocabulary: **identical codes** in every module |
 | `shared/sample_transactions.csv` | Exact columns for the canonical structured file |
 | `shared/sample_transactions.json` | The **same transactions** as the CSV |
@@ -220,6 +220,6 @@ Use **Python functions taking and returning validated dictionaries / `contracts.
 2. Eugenio, Lorenzo and Luca check that their modules produce/consume the examples in `shared/`.
 3. New **optional** fields may be proposed, but must not break existing structures.
 4. Renaming a field, changing its type or changing amount signs requires explicit agreement, a version update, migration and tests.
-5. Every approved change updates `05_Shared_Data_Contract.md`, `core/contracts.py`, `shared/schema.sql` and affected fixtures in the same commit.
+5. Every approved change updates `05_Shared_Data_Contract.md`, `penny/core/contracts.py`, `shared/schema.sql` and affected fixtures in the same commit.
 
 **Practical decision:** share this contract and the examples with the group first. Giuseppe’s SQLite structure implements the contract; it does not redefine it unilaterally after the others have written their modules.

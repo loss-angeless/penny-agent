@@ -11,9 +11,9 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
-from core.contracts import validate_document, validate_transaction
+from penny.core.contracts import validate_document, validate_transaction
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class PennyDB:

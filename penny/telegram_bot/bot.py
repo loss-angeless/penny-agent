@@ -5,16 +5,13 @@ import os
 from pathlib import Path
 import uuid
 from telegram.ext import Application, CommandHandler, MessageHandler, filters
-from core.config import load_config, resolve
-from core.db import PennyDB
-from core.services import PennyService
+from penny.core.config import load_config, resolve
+from penny.core.db import PennyDB
+from penny.core.services import PennyService
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="config/normal.yml")
-    args = parser.parse_args()
-    config = load_config(args.config)
+def run(config_path):
+    config = load_config(config_path)
     if config["mode"] != "normal":
         raise ValueError("Telegram bot requires mode: normal")
     token, allowed = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
@@ -55,5 +52,12 @@ def main():
     app.add_handler(MessageHandler(filters.Document.ALL, file))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, message))
     app.run_polling()
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default="config/normal.yml")
+    args = parser.parse_args()
+    run(args.config)
+
 
 if __name__ == "__main__": main()

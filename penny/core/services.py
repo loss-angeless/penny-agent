@@ -1,6 +1,6 @@
 """Shared entry point for Telegram and simulation adapters."""
 from pathlib import Path
-from bank.ingestion import read_transactions
+from penny.bank.ingestion import read_transactions
 
 class PennyService:
     def __init__(self, db, account_id, document_pipeline=None):

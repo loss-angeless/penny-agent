@@ -1,6 +1,0 @@
-# Python dependencies, also installed by environment.yml.
-PyYAML>=6.0,<7
-langgraph>=0.2,<2
-langchain-ollama>=0.2,<2
-mcp>=1.9,<2
-python-telegram-bot>=21,<23

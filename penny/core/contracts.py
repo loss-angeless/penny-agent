@@ -1,4 +1,4 @@
-"""Penny v1.0: shared data types and basic validation.
+"""Penny v2.0 proposal: shared data types and basic validation.
 
 Use these names and structures in independent prototypes.
 Validation is intentionally simple and has no external dependencies.
@@ -135,7 +135,7 @@ def validate_transaction(value: Mapping[str, Any]) -> Transaction:
         raise ValueError("amount_cents must not be zero")
     _valid_date(value["posted_at"], "posted_at")
     if value["currency"] != "EUR":
-        raise ValueError("currency must be EUR in v1.0")
+        raise ValueError("currency must be EUR")
     if value["kind"] not in ("income", "expense", "refund"):
         raise ValueError("invalid transaction kind")
     if (value["kind"] == "expense") != (value["amount_cents"] < 0):

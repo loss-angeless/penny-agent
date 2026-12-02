@@ -1,7 +1,7 @@
 transaction_id,account_id,posted_at,amount_cents,currency,description,merchant,category,kind,source,external_id
-A_TX_0001,A,2026-11-27,200000,EUR,November salary,Public employer,stipendio,income,mock_bank,BANK_A_0001
-A_TX_0002,A,2026-11-28,-65000,EUR,November rent,Landlord,casa,expense,mock_bank,BANK_A_0002
-A_TX_0003,A,2026-11-28,-7250,EUR,Grocery shopping,Conad,alimentari,expense,mock_bank,BANK_A_0003
-A_TX_0004,A,2026-11-29,-9600,EUR,November gas bill,Gas Demo,utenze,expense,mock_bank,BANK_A_0004
-A_TX_0005,A,2026-11-30,-1300,EUR,Streaming,Stream Demo,abbonamenti,expense,mock_bank,BANK_A_0005
-A_TX_0006,A,2026-11-30,1500,EUR,Grocery refund,Conad,alimentari,refund,mock_bank,BANK_A_0006
+A_TX_0001,A,2026-11-27,200000,EUR,November salary,Public employer,salary,income,mock_bank,BANK_A_0001
+A_TX_0002,A,2026-11-28,-65000,EUR,November rent,Landlord,housing,expense,mock_bank,BANK_A_0002
+A_TX_0003,A,2026-11-28,-7250,EUR,Grocery shopping,Conad,groceries,expense,mock_bank,BANK_A_0003
+A_TX_0004,A,2026-11-29,-9600,EUR,November gas bill,Gas Demo,utilities,expense,mock_bank,BANK_A_0004
+A_TX_0005,A,2026-11-30,-1300,EUR,Streaming,Stream Demo,subscriptions,expense,mock_bank,BANK_A_0005
+A_TX_0006,A,2026-11-30,1500,EUR,Grocery refund,Conad,groceries,refund,mock_bank,BANK_A_0006

@@ -1,9 +1,9 @@
-# Penny — Shared data contract (v1.0)
+# Penny — Shared data contract (v2.0 proposal)
 
 **Agent:** Penny · **Repository:** `penny-agent`  
 **For:** Giuseppe Rudi, Eugenio, Lorenzo and Luca.  
 **Purpose:** Make sure all four modules exchange the same objects, field names and rules.  
-**Status:** Proposed working contract, to be confirmed in the repository before the final datasets are generated. After approval, breaking changes need the group’s agreement.
+**Status:** Proposed v2.0. Category codes were changed from the Italian v1.0 codes to English. This is a breaking change and needs the group’s agreement before adoption. Existing datasets and databases using v1.0 need a coordinated migration; the project does not migrate them automatically.
 
 > **This is the shared reference for data formats.** The personal plans describe *who does what*; this document defines *how data is represented*. If an illustrative example in a personal plan differs from this approved contract, the contract wins. Nobody should add mandatory columns or rename fields on their own.
 
@@ -61,7 +61,7 @@
   "currency": "EUR",
   "description": "Grocery shopping",
   "merchant": "Conad",
-  "category": "alimentari",
+  "category": "groceries",
   "kind": "expense",
   "source": "mock_bank",
   "external_id": "BANK_A_0003"
@@ -83,23 +83,23 @@
 
 | Code | Label | Type |
 |---|---|---|
-| `stipendio` | Salary | income |
-| `entrate_extra` | Other income | income |
-| `casa` | Housing and rent | expense |
-| `utenze` | Electricity, gas and water | expense |
-| `alimentari` | Groceries | expense |
-| `trasporti` | Transport | expense |
-| `salute` | Health | expense |
-| `abbonamenti` | Subscriptions | expense |
-| `tempo_libero` | Leisure | expense |
-| `acquisti` | Shopping | expense |
-| `altro` | Other | expense |
+| `salary` | Salary | income |
+| `other_income` | Other income | income |
+| `housing` | Housing and rent | expense |
+| `utilities` | Electricity, gas and water | expense |
+| `groceries` | Groceries | expense |
+| `transport` | Transport | expense |
+| `health` | Health | expense |
+| `subscriptions` | Subscriptions | expense |
+| `leisure` | Leisure | expense |
+| `shopping` | Shopping | expense |
+| `other` | Other | expense |
 
 - Luca generates transactions **only** with these codes.
-- Lorenzo classifies with the same vocabulary; uncertain categories stay `altro` and the user may correct them.
+- Lorenzo classifies with the same vocabulary; uncertain categories stay `other` and the user may correct them.
 - Eugenio applies budgets only to `expense` categories.
 - Giuseppe validates codes at import and loads them into `categories`.
-- A `refund` keeps the original expense category, for example `alimentari`.
+- A `refund` keeps the original expense category, for example `groceries`.
 
 ## 5. Database tables and data ownership
 
@@ -137,7 +137,7 @@ Do not manually update another balance during import or reporting. Do not count 
 - `budgets.month` is `YYYY-MM`; there is one allocation per `(profile_id, month, category)`.
 - The wizard proposes/accepts `limit_cents`. Eugenio compares net spending with the allocation without changing the limit automatically.
 - Default thresholds: `warning_threshold_pct = 80`, `critical_threshold_pct = 100`; configurable in the wizard.
-- `event_key` must include profile, month, category and threshold, e.g. `A:2026-11:alimentari:80`, so each poll does not repeat the notification.
+- `event_key` must include profile, month, category and threshold, e.g. `A:2026-11:groceries:80`, so each poll does not repeat the notification.
 
 ### 5.3 Savings
 
@@ -216,7 +216,7 @@ Use **Python functions taking and returning validated dictionaries / `contracts.
 
 ## 9. Contract changes
 
-1. **Giuseppe** publishes v1.0 in the repository and shares it before the final generators start.
+1. **Giuseppe** shares the proposed contract with the group before the final generators start.
 2. Eugenio, Lorenzo and Luca check that their modules produce/consume the examples in `shared/`.
 3. New **optional** fields may be proposed, but must not break existing structures.
 4. Renaming a field, changing its type or changing amount signs requires explicit agreement, a version update, migration and tests.

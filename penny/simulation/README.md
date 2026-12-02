@@ -2,6 +2,8 @@
 
 Luca owns the scenarios, datasets and evaluation. Lorenzo and Luca can both use the documents and labels under `penny/simulation/datasets/`. The folder holds synthetic test data; the document-processing code belongs in `penny/documents/`.
 
+The code is split by responsibility: `scenario.py` loads and checks the scenario, `runner.py` runs its events, and `output.py` handles run folders and logs. Database reads and writes go through the shared `PennyDB` service in `penny/core/db.py`.
+
 ## Run
 
 ```powershell

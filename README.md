@@ -2,6 +2,8 @@
 
 A personal finance assistant for the LLM Lab project. The proposed data contract is in [the shared data contract](docs/plans/05_Shared_Data_Contract.md). The four personal plans and the calendar are in the same folder. The group must agree on any breaking changes to the contract.
 
+The proposed v2.0 contract uses English category codes. This breaks compatibility with v1.0 data using Italian codes and needs group agreement. Existing databases and datasets are not migrated automatically.
+
 ## Current status
 
 This is a starting point, not the finished agent. The automated simulation runs basic messages (`/balance`, `/help`), CSV/JSON imports and new transactions in an isolated database. `PennyService` is the shared entry point for the simulation and the Telegram adapter. The MCP server exposes three tools and `penny/agent/graph.py` defines a LangGraph graph, but **the MCP client and the connection between the graph and the shared service are not implemented or tested yet**. The document pipeline, confirmations and corrections, onboarding, notification scheduler, Finance modules, full A/B datasets and end-to-end evaluation still need work. PDFs and images currently get a message saying the feature is not available. The simulation does not test extraction, MCP calls or LangGraph.

@@ -27,7 +27,7 @@ You own the **MCP server** and its connection to the mock bank. Eugenio should n
 ### A. Shared data contract (essential first delivery)
 
 - [ ] Publish `penny/core/contracts.py` with the minimum models and JSON/CSV examples.
-- [ ] Agree on default category codes such as `alimentari`, `casa`, `utenze`, `trasporti`, `tempo_libero`, `altro`.
+- [ ] Agree on default category codes such as `groceries`, `housing`, `utilities`, `transport`, `leisure`, `other`.
 - [ ] Use **integer cents**, `EUR`, ISO dates and stable IDs; expenses are negative and income is positive.
 - [ ] Keep a **posted bank transaction** separate from **data extracted from a document**. Uploading a bill must not automatically reduce the balance.
 
@@ -40,7 +40,7 @@ Minimum example to share:
   "posted_at": "2026-11-28",
   "amount_cents": -7250,
   "currency": "EUR",
-  "category": "alimentari",
+  "category": "groceries",
   "description": "Supermarket",
   "source": "mock_bank",
   "external_id": "A-bank-001"

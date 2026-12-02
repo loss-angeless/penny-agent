@@ -119,7 +119,7 @@ class SimulationTests(unittest.TestCase):
                 proposal = self.pending[document_id]
                 doc = {"document_id": document_id, "profile_id": "A", "document_type": "bill",
                        "service_type": "gas", "vendor": "Example", "amount_cents": proposal["amount_cents"],
-                       "issue_date": None, "due_date": None, "category": "utenze", "file_path": document_id,
+                       "issue_date": None, "due_date": None, "category": "utilities", "file_path": document_id,
                        "file_sha256": (document_id[-1] * 64), "linked_transaction_id": None, "status": "confirmed"}
                 doc.update(corrections)
                 self.db.save_document(doc)

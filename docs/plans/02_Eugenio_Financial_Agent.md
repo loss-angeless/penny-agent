@@ -70,7 +70,7 @@ Prepare `run_financial_check(...)` to combine reports, budgets, savings and aler
 ```json
 {
   "report": {"spent_cents": 45000},
-  "budget_alerts": [{"category": "alimentari", "level": "warning"}],
+  "budget_alerts": [{"category": "groceries", "level": "warning"}],
   "savings_status": [],
   "suggestions_data": []
 }

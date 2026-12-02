@@ -1,56 +1,56 @@
 [
   {
-    "category": "stipendio",
+    "category": "salary",
     "label": "Salary",
     "type": "income"
   },
   {
-    "category": "entrate_extra",
+    "category": "other_income",
     "label": "Other income",
     "type": "income"
   },
   {
-    "category": "casa",
+    "category": "housing",
     "label": "Housing and rent",
     "type": "expense"
   },
   {
-    "category": "utenze",
+    "category": "utilities",
     "label": "Electricity, gas and water",
     "type": "expense"
   },
   {
-    "category": "alimentari",
+    "category": "groceries",
     "label": "Groceries",
     "type": "expense"
   },
   {
-    "category": "trasporti",
+    "category": "transport",
     "label": "Transport",
     "type": "expense"
   },
   {
-    "category": "salute",
+    "category": "health",
     "label": "Health",
     "type": "expense"
   },
   {
-    "category": "abbonamenti",
+    "category": "subscriptions",
     "label": "Subscriptions",
     "type": "expense"
   },
   {
-    "category": "tempo_libero",
+    "category": "leisure",
     "label": "Leisure",
     "type": "expense"
   },
   {
-    "category": "acquisti",
+    "category": "shopping",
     "label": "Shopping",
     "type": "expense"
   },
   {
-    "category": "altro",
+    "category": "other",
     "label": "Other",
     "type": "expense"
   }

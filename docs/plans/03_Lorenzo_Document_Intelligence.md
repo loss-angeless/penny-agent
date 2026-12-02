@@ -46,7 +46,7 @@ Proposed exchange format, to align with Giuseppe:
   "amount_cents": 9600,
   "issue_date": "2026-11-10",
   "due_date": "2026-12-10",
-  "category": "utenze",
+  "category": "utilities",
   "source_file": "november_gas_bill.pdf",
   "needs_confirmation": false
 }
@@ -57,7 +57,7 @@ A document’s `amount_cents` is the amount **shown on the document**, not a pos
 ### C. Classification — `penny/documents/classify.py`
 
 - [ ] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
-- [ ] Use reproducible rules for known merchants and return `altro`/`needs_review` for ambiguous cases.
+- [ ] Use reproducible rules for known merchants and return `other`/`needs_review` for ambiguous cases.
 - [ ] Allow category corrections without changing amounts or dates.
 - [ ] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
 

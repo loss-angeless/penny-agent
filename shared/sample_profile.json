@@ -20,9 +20,9 @@
     "notifications_enabled": true
   },
   "budgets": [
-    {"budget_id": "A_BUD_2026_11_ALIM", "profile_id": "A", "month": "2026-11", "category": "alimentari", "limit_cents": 25000},
-    {"budget_id": "A_BUD_2026_11_UTEN", "profile_id": "A", "month": "2026-11", "category": "utenze", "limit_cents": 15000},
-    {"budget_id": "A_BUD_2026_11_CASA", "profile_id": "A", "month": "2026-11", "category": "casa", "limit_cents": 70000}
+    {"budget_id": "A_BUD_2026_11_ALIM", "profile_id": "A", "month": "2026-11", "category": "groceries", "limit_cents": 25000},
+    {"budget_id": "A_BUD_2026_11_UTEN", "profile_id": "A", "month": "2026-11", "category": "utilities", "limit_cents": 15000},
+    {"budget_id": "A_BUD_2026_11_CASA", "profile_id": "A", "month": "2026-11", "category": "housing", "limit_cents": 70000}
   ],
   "savings_goals": [
     {"goal_id": "A_GOAL_001", "profile_id": "A", "name": "Emergency fund", "target_cents": 360000, "deadline": "2027-11-30"}

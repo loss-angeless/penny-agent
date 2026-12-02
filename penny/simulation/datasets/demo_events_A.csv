@@ -1,0 +1,4 @@
+transaction_id,account_id,posted_at,amount_cents,currency,description,merchant,category,kind,source,external_id
+A_TX_9001,A,2026-12-02,-15000,EUR,Grocery shopping,Conad,groceries,expense,mock_bank,BANK_A_9001
+A_TX_9002,A,2026-12-05,-14500,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_A_9002
+A_TX_9003,A,2026-12-07,-7000,EUR,Quick grocery run,Lidl,groceries,expense,mock_bank,BANK_A_9003

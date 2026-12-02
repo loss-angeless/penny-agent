@@ -1,0 +1,3539 @@
+{
+  "generated_by": "penny/simulation/reference_outputs.py",
+  "source_seed": 20261201,
+  "source_files_sha256": {
+    "demo_events_A.csv": "2f63378bc4b136df03eb4a3805c734d795d95542a340fb17e837a59b6e136031",
+    "demo_events_A.json": "78b53808d78069c6b35137b3cecfcf9f153c7b4984bc30235b5faa0b8d42c9e5",
+    "demo_events_B.csv": "a79798347cf4a3b64d3bd9daf9754cac9f09083ab111156899403f77e4beb699",
+    "demo_events_B.json": "d9f5f3fce0e8b565c7c0f82d60509aeb01483389df910aafce4e210237f657ee",
+    "document_candidates.json": "93c6c367caec27c6cd6500cfc8fc1c8a70a07045e8481faf1d47510a90f7e052",
+    "profile_A.csv": "439ee7050fa260ddf34b6c864e7141e99e67951a8658b9454afeef2862e0bb71",
+    "profile_A.json": "d741d124956104a71b016cbcfe9b30e639042541ea47269d13ceac5ff8ea05db",
+    "profile_A_config.json": "9396f73b02ba139bf049a4077bc4cbd1503de15ddc642b4232b823ae88543f11",
+    "profile_B.csv": "cd69fa6e4b48d8b585f1fc33acf4bcd5ea9b091b27956fd2d0ac812837667dc3",
+    "profile_B.json": "e0cc7ba38d59bb576808cd4a7c31e570b64c1455232212da3efbe8fd02be181d",
+    "profile_B_config.json": "8ffe24183aea3e7f049ef652791cd384100299f5a41ca0839e79b41902b15fc5"
+  },
+  "definitions": "- ranges are [start, end): start included, end excluded;\n- spent_cents = -(sum of expense + refund rows): positive when money is spent,\n  refunds reduce it and it can become negative; income is never spending;\n- income_cents = sum of `income` rows; net_cents = sum of all rows;\n- balance = opening_balance_cents + sum of amount_cents with posted_at < date;\n- budget level: critical if spent*100 >= limit*critical_pct, warning if\n  spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);\n- threshold event_key: \"<profile>:<YYYY-MM>:<category>:<threshold>\";\n- savings: progress = sum of contributions dated <= as_of_date.",
+  "profiles": {
+    "A": {
+      "opening_balance_cents": 320000,
+      "closing_balance_cents": 1293497,
+      "closing_balance_as_of": "2026-12-01",
+      "transaction_count": 264,
+      "totals": {
+        "start": "2025-12-01",
+        "end": "2026-12-01",
+        "transaction_count": 264,
+        "income_cents": 2611200,
+        "spent_cents": 1637703,
+        "net_cents": 973497,
+        "spent_by_category": {
+          "groceries": 316261,
+          "health": 38370,
+          "housing": 780000,
+          "leisure": 142090,
+          "other": 1800,
+          "shopping": 58840,
+          "subscriptions": 98268,
+          "transport": 72720,
+          "utilities": 129354
+        },
+        "income_by_category": {
+          "other_income": 31200,
+          "salary": 2580000
+        }
+      },
+      "months": {
+        "2025-12": {
+          "start": "2025-12-01",
+          "end": "2026-01-01",
+          "transaction_count": 25,
+          "income_cents": 380000,
+          "spent_cents": 143835,
+          "net_cents": 236165,
+          "spent_by_category": {
+            "groceries": 24650,
+            "housing": 65000,
+            "leisure": 5330,
+            "other": 150,
+            "shopping": 12980,
+            "subscriptions": 8189,
+            "transport": 6790,
+            "utilities": 20746
+          },
+          "income_by_category": {
+            "salary": 380000
+          },
+          "end_balance_cents": 556165
+        },
+        "2026-01": {
+          "start": "2026-01-01",
+          "end": "2026-02-01",
+          "transaction_count": 20,
+          "income_cents": 200000,
+          "spent_cents": 124993,
+          "net_cents": 75007,
+          "spent_by_category": {
+            "groceries": 26040,
+            "housing": 65000,
+            "leisure": 4950,
+            "other": 150,
+            "shopping": 8420,
+            "subscriptions": 8189,
+            "transport": 5290,
+            "utilities": 6954
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 631172
+        },
+        "2026-02": {
+          "start": "2026-02-01",
+          "end": "2026-03-01",
+          "transaction_count": 22,
+          "income_cents": 200000,
+          "spent_cents": 138761,
+          "net_cents": 61239,
+          "spent_by_category": {
+            "groceries": 26073,
+            "health": 1440,
+            "housing": 65000,
+            "leisure": 6160,
+            "other": 150,
+            "shopping": 8380,
+            "subscriptions": 8189,
+            "transport": 5470,
+            "utilities": 17899
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 692411
+        },
+        "2026-03": {
+          "start": "2026-03-01",
+          "end": "2026-04-01",
+          "transaction_count": 23,
+          "income_cents": 200000,
+          "spent_cents": 126786,
+          "net_cents": 73214,
+          "spent_by_category": {
+            "groceries": 26776,
+            "housing": 65000,
+            "leisure": 7090,
+            "other": 150,
+            "shopping": 1930,
+            "subscriptions": 8189,
+            "transport": 3500,
+            "utilities": 14151
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 765625
+        },
+        "2026-04": {
+          "start": "2026-04-01",
+          "end": "2026-05-01",
+          "transaction_count": 22,
+          "income_cents": 200000,
+          "spent_cents": 164393,
+          "net_cents": 35607,
+          "spent_by_category": {
+            "groceries": 29776,
+            "health": 32000,
+            "housing": 65000,
+            "leisure": 8760,
+            "other": 150,
+            "shopping": 3550,
+            "subscriptions": 8189,
+            "transport": 6560,
+            "utilities": 10408
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 801232
+        },
+        "2026-05": {
+          "start": "2026-05-01",
+          "end": "2026-06-01",
+          "transaction_count": 23,
+          "income_cents": 200000,
+          "spent_cents": 138142,
+          "net_cents": 61858,
+          "spent_by_category": {
+            "groceries": 32087,
+            "housing": 65000,
+            "leisure": 11150,
+            "other": 150,
+            "shopping": 6640,
+            "subscriptions": 8189,
+            "transport": 5610,
+            "utilities": 9316
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 863090
+        },
+        "2026-06": {
+          "start": "2026-06-01",
+          "end": "2026-07-01",
+          "transaction_count": 21,
+          "income_cents": 200000,
+          "spent_cents": 125795,
+          "net_cents": 74205,
+          "spent_by_category": {
+            "groceries": 25847,
+            "housing": 65000,
+            "leisure": 11570,
+            "other": 150,
+            "subscriptions": 8189,
+            "transport": 6840,
+            "utilities": 8199
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 937295
+        },
+        "2026-07": {
+          "start": "2026-07-01",
+          "end": "2026-08-01",
+          "transaction_count": 22,
+          "income_cents": 231200,
+          "spent_cents": 126723,
+          "net_cents": 104477,
+          "spent_by_category": {
+            "groceries": 25775,
+            "health": 2730,
+            "housing": 65000,
+            "leisure": 9910,
+            "other": 150,
+            "shopping": 3780,
+            "subscriptions": 8189,
+            "transport": 3500,
+            "utilities": 7689
+          },
+          "income_by_category": {
+            "other_income": 31200,
+            "salary": 200000
+          },
+          "end_balance_cents": 1041772
+        },
+        "2026-08": {
+          "start": "2026-08-01",
+          "end": "2026-09-01",
+          "transaction_count": 20,
+          "income_cents": 200000,
+          "spent_cents": 165757,
+          "net_cents": 34243,
+          "spent_by_category": {
+            "groceries": 28572,
+            "housing": 65000,
+            "leisure": 53820,
+            "other": 150,
+            "subscriptions": 8189,
+            "transport": 6110,
+            "utilities": 3916
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 1076015
+        },
+        "2026-09": {
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "transaction_count": 21,
+          "income_cents": 200000,
+          "spent_cents": 124967,
+          "net_cents": 75033,
+          "spent_by_category": {
+            "groceries": 20388,
+            "health": 2200,
+            "housing": 65000,
+            "leisure": 6790,
+            "other": 150,
+            "subscriptions": 8189,
+            "transport": 7490,
+            "utilities": 14760
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 1151048
+        },
+        "2026-10": {
+          "start": "2026-10-01",
+          "end": "2026-11-01",
+          "transaction_count": 22,
+          "income_cents": 200000,
+          "spent_cents": 126497,
+          "net_cents": 73503,
+          "spent_by_category": {
+            "groceries": 26501,
+            "housing": 65000,
+            "leisure": 9220,
+            "other": 150,
+            "shopping": 4260,
+            "subscriptions": 8189,
+            "transport": 7020,
+            "utilities": 6157
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 1224551
+        },
+        "2026-11": {
+          "start": "2026-11-01",
+          "end": "2026-12-01",
+          "transaction_count": 23,
+          "income_cents": 200000,
+          "spent_cents": 131054,
+          "net_cents": 68946,
+          "spent_by_category": {
+            "groceries": 23776,
+            "housing": 65000,
+            "leisure": 7340,
+            "other": 150,
+            "shopping": 8900,
+            "subscriptions": 8189,
+            "transport": 8540,
+            "utilities": 9159
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "end_balance_cents": 1293497
+        }
+      },
+      "weeks": {
+        "2025-12-01": {
+          "start": "2025-12-01",
+          "end": "2025-12-08",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 81975,
+          "net_cents": -81975,
+          "spent_by_category": {
+            "groceries": 5915,
+            "housing": 65000,
+            "leisure": 3660,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-08": {
+          "start": "2025-12-08",
+          "end": "2025-12-15",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 9524,
+          "net_cents": -9524,
+          "spent_by_category": {
+            "groceries": 5544,
+            "leisure": 990,
+            "subscriptions": 2990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-15": {
+          "start": "2025-12-15",
+          "end": "2025-12-22",
+          "transaction_count": 9,
+          "income_cents": 180000,
+          "spent_cents": 43059,
+          "net_cents": 136941,
+          "spent_by_category": {
+            "groceries": 6044,
+            "leisure": 680,
+            "shopping": 11000,
+            "subscriptions": 1299,
+            "transport": 3290,
+            "utilities": 20746
+          },
+          "income_by_category": {
+            "salary": 180000
+          },
+          "partial": false
+        },
+        "2025-12-22": {
+          "start": "2025-12-22",
+          "end": "2025-12-29",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 6780,
+          "net_cents": 193220,
+          "spent_by_category": {
+            "groceries": 4650,
+            "other": 150,
+            "shopping": 1980
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2025-12-29": {
+          "start": "2025-12-29",
+          "end": "2026-01-05",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 18881,
+          "net_cents": -18881,
+          "spent_by_category": {
+            "groceries": 7471,
+            "leisure": 4010,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-05": {
+          "start": "2026-01-05",
+          "end": "2026-01-12",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 74224,
+          "net_cents": -74224,
+          "spent_by_category": {
+            "groceries": 4444,
+            "housing": 65000,
+            "subscriptions": 2990,
+            "transport": 1790
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-12": {
+          "start": "2026-01-12",
+          "end": "2026-01-19",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 7864,
+          "net_cents": -7864,
+          "spent_by_category": {
+            "groceries": 6565,
+            "subscriptions": 1299
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-19": {
+          "start": "2026-01-19",
+          "end": "2026-01-26",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 13928,
+          "net_cents": -13928,
+          "spent_by_category": {
+            "groceries": 6034,
+            "leisure": 940,
+            "utilities": 6954
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-26": {
+          "start": "2026-01-26",
+          "end": "2026-02-02",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 12593,
+          "net_cents": 187407,
+          "spent_by_category": {
+            "groceries": 4023,
+            "other": 150,
+            "shopping": 8420
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-02-02": {
+          "start": "2026-02-02",
+          "end": "2026-02-09",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 79168,
+          "net_cents": -79168,
+          "spent_by_category": {
+            "groceries": 5688,
+            "housing": 65000,
+            "leisure": 1080,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-09": {
+          "start": "2026-02-09",
+          "end": "2026-02-16",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 15838,
+          "net_cents": -15838,
+          "spent_by_category": {
+            "groceries": 7559,
+            "shopping": 3990,
+            "subscriptions": 4289
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-16": {
+          "start": "2026-02-16",
+          "end": "2026-02-23",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 34239,
+          "net_cents": -34239,
+          "spent_by_category": {
+            "groceries": 6680,
+            "health": 1440,
+            "leisure": 3830,
+            "shopping": 4390,
+            "utilities": 17899
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-23": {
+          "start": "2026-02-23",
+          "end": "2026-03-02",
+          "transaction_count": 6,
+          "income_cents": 200000,
+          "spent_cents": 9516,
+          "net_cents": 190484,
+          "spent_by_category": {
+            "groceries": 6146,
+            "leisure": 1250,
+            "other": 150,
+            "transport": 1970
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-03-02": {
+          "start": "2026-03-02",
+          "end": "2026-03-09",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 75949,
+          "net_cents": -75949,
+          "spent_by_category": {
+            "groceries": 7539,
+            "housing": 65000,
+            "shopping": -3990,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-09": {
+          "start": "2026-03-09",
+          "end": "2026-03-16",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 12274,
+          "net_cents": -12274,
+          "spent_by_category": {
+            "groceries": 7985,
+            "subscriptions": 4289
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-16": {
+          "start": "2026-03-16",
+          "end": "2026-03-23",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 28742,
+          "net_cents": -28742,
+          "spent_by_category": {
+            "groceries": 5821,
+            "leisure": 2850,
+            "shopping": 5920,
+            "utilities": 14151
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-23": {
+          "start": "2026-03-23",
+          "end": "2026-03-30",
+          "transaction_count": 6,
+          "income_cents": 200000,
+          "spent_cents": 9821,
+          "net_cents": 190179,
+          "spent_by_category": {
+            "groceries": 5431,
+            "leisure": 4240,
+            "other": 150
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-03-30": {
+          "start": "2026-03-30",
+          "end": "2026-04-06",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 80149,
+          "net_cents": -80149,
+          "spent_by_category": {
+            "groceries": 7749,
+            "housing": 65000,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-06": {
+          "start": "2026-04-06",
+          "end": "2026-04-13",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 7308,
+          "net_cents": -7308,
+          "spent_by_category": {
+            "groceries": 4318,
+            "subscriptions": 2990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-13": {
+          "start": "2026-04-13",
+          "end": "2026-04-20",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 49657,
+          "net_cents": -49657,
+          "spent_by_category": {
+            "groceries": 7598,
+            "health": 32000,
+            "leisure": 8760,
+            "subscriptions": 1299
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-20": {
+          "start": "2026-04-20",
+          "end": "2026-04-27",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 18084,
+          "net_cents": -18084,
+          "spent_by_category": {
+            "groceries": 7676,
+            "utilities": 10408
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-27": {
+          "start": "2026-04-27",
+          "end": "2026-05-04",
+          "transaction_count": 8,
+          "income_cents": 200000,
+          "spent_cents": 21125,
+          "net_cents": 178875,
+          "spent_by_category": {
+            "groceries": 6965,
+            "other": 150,
+            "shopping": 3550,
+            "subscriptions": 3900,
+            "transport": 6560
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-05-04": {
+          "start": "2026-05-04",
+          "end": "2026-05-11",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 76519,
+          "net_cents": -76519,
+          "spent_by_category": {
+            "groceries": 7929,
+            "housing": 65000,
+            "leisure": 600,
+            "subscriptions": 2990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-11": {
+          "start": "2026-05-11",
+          "end": "2026-05-18",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 7276,
+          "net_cents": -7276,
+          "spent_by_category": {
+            "groceries": 5977,
+            "subscriptions": 1299
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-18": {
+          "start": "2026-05-18",
+          "end": "2026-05-25",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 24673,
+          "net_cents": -24673,
+          "spent_by_category": {
+            "groceries": 7267,
+            "leisure": 8090,
+            "utilities": 9316
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-25": {
+          "start": "2026-05-25",
+          "end": "2026-06-01",
+          "transaction_count": 7,
+          "income_cents": 200000,
+          "spent_cents": 17744,
+          "net_cents": 182256,
+          "spent_by_category": {
+            "groceries": 6384,
+            "leisure": 2460,
+            "other": 150,
+            "shopping": 6640,
+            "transport": 2110
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-06-01": {
+          "start": "2026-06-01",
+          "end": "2026-06-08",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 84446,
+          "net_cents": -84446,
+          "spent_by_category": {
+            "groceries": 5886,
+            "housing": 65000,
+            "leisure": 2820,
+            "subscriptions": 3900,
+            "transport": 6840
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-08": {
+          "start": "2026-06-08",
+          "end": "2026-06-15",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 14738,
+          "net_cents": -14738,
+          "spent_by_category": {
+            "groceries": 6828,
+            "leisure": 4920,
+            "subscriptions": 2990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-15": {
+          "start": "2026-06-15",
+          "end": "2026-06-22",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 20851,
+          "net_cents": -20851,
+          "spent_by_category": {
+            "groceries": 7523,
+            "leisure": 3830,
+            "subscriptions": 1299,
+            "utilities": 8199
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-22": {
+          "start": "2026-06-22",
+          "end": "2026-06-29",
+          "transaction_count": 3,
+          "income_cents": 200000,
+          "spent_cents": 5760,
+          "net_cents": 194240,
+          "spent_by_category": {
+            "groceries": 5610,
+            "other": 150
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-06-29": {
+          "start": "2026-06-29",
+          "end": "2026-07-06",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 77509,
+          "net_cents": -77509,
+          "spent_by_category": {
+            "groceries": 5109,
+            "housing": 65000,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-06": {
+          "start": "2026-07-06",
+          "end": "2026-07-13",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 16669,
+          "net_cents": -16669,
+          "spent_by_category": {
+            "groceries": 7569,
+            "health": 2730,
+            "leisure": 3380,
+            "subscriptions": 2990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-13": {
+          "start": "2026-07-13",
+          "end": "2026-07-20",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 21992,
+          "net_cents": -21992,
+          "spent_by_category": {
+            "groceries": 6704,
+            "leisure": 2520,
+            "shopping": 3780,
+            "subscriptions": 1299,
+            "utilities": 7689
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-20": {
+          "start": "2026-07-20",
+          "end": "2026-07-27",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 6393,
+          "net_cents": -6393,
+          "spent_by_category": {
+            "groceries": 6393
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-27": {
+          "start": "2026-07-27",
+          "end": "2026-08-03",
+          "transaction_count": 7,
+          "income_cents": 231200,
+          "spent_cents": 16375,
+          "net_cents": 214825,
+          "spent_by_category": {
+            "groceries": 6125,
+            "leisure": 6600,
+            "other": 150,
+            "transport": 3500
+          },
+          "income_by_category": {
+            "other_income": 31200,
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-08-03": {
+          "start": "2026-08-03",
+          "end": "2026-08-10",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 124075,
+          "net_cents": -124075,
+          "spent_by_category": {
+            "groceries": 5265,
+            "housing": 65000,
+            "leisure": 49910,
+            "subscriptions": 3900
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-10": {
+          "start": "2026-08-10",
+          "end": "2026-08-17",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 10293,
+          "net_cents": -10293,
+          "spent_by_category": {
+            "groceries": 6004,
+            "subscriptions": 4289
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-17": {
+          "start": "2026-08-17",
+          "end": "2026-08-24",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 12355,
+          "net_cents": -12355,
+          "spent_by_category": {
+            "groceries": 7119,
+            "leisure": 1320,
+            "utilities": 3916
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-24": {
+          "start": "2026-08-24",
+          "end": "2026-08-31",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 6819,
+          "net_cents": 193181,
+          "spent_by_category": {
+            "groceries": 4059,
+            "other": 150,
+            "transport": 2610
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-08-31": {
+          "start": "2026-08-31",
+          "end": "2026-09-07",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 77401,
+          "net_cents": -77401,
+          "spent_by_category": {
+            "groceries": 3861,
+            "housing": 65000,
+            "leisure": 1140,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-07": {
+          "start": "2026-09-07",
+          "end": "2026-09-14",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 18778,
+          "net_cents": -18778,
+          "spent_by_category": {
+            "groceries": 5958,
+            "health": 2200,
+            "leisure": 3640,
+            "subscriptions": 2990,
+            "transport": 3990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-14": {
+          "start": "2026-09-14",
+          "end": "2026-09-21",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 20205,
+          "net_cents": -20205,
+          "spent_by_category": {
+            "groceries": 4146,
+            "subscriptions": 1299,
+            "utilities": 14760
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-21": {
+          "start": "2026-09-21",
+          "end": "2026-09-28",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 6596,
+          "net_cents": 193404,
+          "spent_by_category": {
+            "groceries": 4586,
+            "leisure": 2010
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-09-28": {
+          "start": "2026-09-28",
+          "end": "2026-10-05",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 18892,
+          "net_cents": -18892,
+          "spent_by_category": {
+            "groceries": 7082,
+            "other": 150,
+            "shopping": 4260,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-05": {
+          "start": "2026-10-05",
+          "end": "2026-10-12",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 77975,
+          "net_cents": -77975,
+          "spent_by_category": {
+            "groceries": 5535,
+            "housing": 65000,
+            "leisure": 4450,
+            "subscriptions": 2990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-12": {
+          "start": "2026-10-12",
+          "end": "2026-10-19",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 8561,
+          "net_cents": -8561,
+          "spent_by_category": {
+            "groceries": 3912,
+            "leisure": 3350,
+            "subscriptions": 1299
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-19": {
+          "start": "2026-10-19",
+          "end": "2026-10-26",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 14130,
+          "net_cents": -14130,
+          "spent_by_category": {
+            "groceries": 6553,
+            "leisure": 1420,
+            "utilities": 6157
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-26": {
+          "start": "2026-10-26",
+          "end": "2026-11-02",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 8926,
+          "net_cents": 191074,
+          "spent_by_category": {
+            "groceries": 5256,
+            "other": 150,
+            "transport": 3520
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-11-02": {
+          "start": "2026-11-02",
+          "end": "2026-11-09",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 78800,
+          "net_cents": -78800,
+          "spent_by_category": {
+            "groceries": 5410,
+            "housing": 65000,
+            "leisure": 990,
+            "subscriptions": 3900,
+            "transport": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-09": {
+          "start": "2026-11-09",
+          "end": "2026-11-16",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 14922,
+          "net_cents": -14922,
+          "spent_by_category": {
+            "groceries": 7813,
+            "leisure": 1270,
+            "subscriptions": 4289,
+            "transport": 1550
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-16": {
+          "start": "2026-11-16",
+          "end": "2026-11-23",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 18671,
+          "net_cents": -18671,
+          "spent_by_category": {
+            "groceries": 4692,
+            "leisure": 1330,
+            "transport": 3490,
+            "utilities": 9159
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-23": {
+          "start": "2026-11-23",
+          "end": "2026-11-30",
+          "transaction_count": 7,
+          "income_cents": 200000,
+          "spent_cents": 18661,
+          "net_cents": 181339,
+          "spent_by_category": {
+            "groceries": 5861,
+            "leisure": 3750,
+            "other": 150,
+            "shopping": 8900
+          },
+          "income_by_category": {
+            "salary": 200000
+          },
+          "partial": false
+        },
+        "2026-11-30": {
+          "start": "2026-11-30",
+          "end": "2026-12-01",
+          "transaction_count": 0,
+          "income_cents": 0,
+          "spent_cents": 0,
+          "net_cents": 0,
+          "spent_by_category": {},
+          "income_by_category": {},
+          "partial": true
+        }
+      },
+      "budget_status": {
+        "2025-12": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 24650,
+            "remaining_cents": 11350,
+            "used_pct": 68.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 5330,
+            "remaining_cents": 14670,
+            "used_pct": 26.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 25000,
+            "spent_cents": 12980,
+            "remaining_cents": 12020,
+            "used_pct": 51.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 6790,
+            "remaining_cents": 5210,
+            "used_pct": 56.6,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-01": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 26040,
+            "remaining_cents": 9960,
+            "used_pct": 72.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 4950,
+            "remaining_cents": 15050,
+            "used_pct": 24.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 8420,
+            "remaining_cents": 6580,
+            "used_pct": 56.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 5290,
+            "remaining_cents": 6710,
+            "used_pct": 44.1,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-02": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 26073,
+            "remaining_cents": 9927,
+            "used_pct": 72.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 6160,
+            "remaining_cents": 13840,
+            "used_pct": 30.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 8380,
+            "remaining_cents": 6620,
+            "used_pct": 55.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 5470,
+            "remaining_cents": 6530,
+            "used_pct": 45.6,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-03": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 26776,
+            "remaining_cents": 9224,
+            "used_pct": 74.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 7090,
+            "remaining_cents": 12910,
+            "used_pct": 35.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 1930,
+            "remaining_cents": 13070,
+            "used_pct": 12.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 3500,
+            "remaining_cents": 8500,
+            "used_pct": 29.2,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-04": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 29776,
+            "remaining_cents": 6224,
+            "used_pct": 82.7,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 8760,
+            "remaining_cents": 11240,
+            "used_pct": 43.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 3550,
+            "remaining_cents": 11450,
+            "used_pct": 23.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 6560,
+            "remaining_cents": 5440,
+            "used_pct": 54.7,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-05": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 32087,
+            "remaining_cents": 3913,
+            "used_pct": 89.1,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 11150,
+            "remaining_cents": 8850,
+            "used_pct": 55.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 6640,
+            "remaining_cents": 8360,
+            "used_pct": 44.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 5610,
+            "remaining_cents": 6390,
+            "used_pct": 46.8,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-06": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 25847,
+            "remaining_cents": 10153,
+            "used_pct": 71.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 11570,
+            "remaining_cents": 8430,
+            "used_pct": 57.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 0,
+            "remaining_cents": 15000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 6840,
+            "remaining_cents": 5160,
+            "used_pct": 57.0,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-07": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 25775,
+            "remaining_cents": 10225,
+            "used_pct": 71.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 9910,
+            "remaining_cents": 10090,
+            "used_pct": 49.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 3780,
+            "remaining_cents": 11220,
+            "used_pct": 25.2,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 3500,
+            "remaining_cents": 8500,
+            "used_pct": 29.2,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-08": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 28572,
+            "remaining_cents": 7428,
+            "used_pct": 79.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 65000,
+            "spent_cents": 53820,
+            "remaining_cents": 11180,
+            "used_pct": 82.8,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 0,
+            "remaining_cents": 15000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 6110,
+            "remaining_cents": 5890,
+            "used_pct": 50.9,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-09": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 20388,
+            "remaining_cents": 15612,
+            "used_pct": 56.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 6790,
+            "remaining_cents": 13210,
+            "used_pct": 34.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 0,
+            "remaining_cents": 15000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 7490,
+            "remaining_cents": 4510,
+            "used_pct": 62.4,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-10": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 26501,
+            "remaining_cents": 9499,
+            "used_pct": 73.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 9220,
+            "remaining_cents": 10780,
+            "used_pct": 46.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 4260,
+            "remaining_cents": 10740,
+            "used_pct": 28.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 7020,
+            "remaining_cents": 4980,
+            "used_pct": 58.5,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-11": {
+          "groceries": {
+            "limit_cents": 36000,
+            "spent_cents": 23776,
+            "remaining_cents": 12224,
+            "used_pct": 66.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 20000,
+            "spent_cents": 7340,
+            "remaining_cents": 12660,
+            "used_pct": 36.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 15000,
+            "spent_cents": 8900,
+            "remaining_cents": 6100,
+            "used_pct": 59.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 12000,
+            "spent_cents": 8540,
+            "remaining_cents": 3460,
+            "used_pct": 71.2,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        }
+      },
+      "budget_alerts_by_month": {
+        "2025-12": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-01": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-02": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-03": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-04": {
+          "warning": [
+            "groceries"
+          ],
+          "critical": []
+        },
+        "2026-05": {
+          "warning": [
+            "groceries"
+          ],
+          "critical": []
+        },
+        "2026-06": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-07": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-08": {
+          "warning": [
+            "leisure"
+          ],
+          "critical": []
+        },
+        "2026-09": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-10": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-11": {
+          "warning": [],
+          "critical": []
+        }
+      },
+      "threshold_events_history": [
+        "A:2026-04:groceries:80",
+        "A:2026-05:groceries:80",
+        "A:2026-08:leisure:80"
+      ],
+      "savings": {
+        "A_GOAL_001": {
+          "name": "Emergency fund",
+          "target_cents": 360000,
+          "progress_cents": 220000,
+          "remaining_cents": 140000,
+          "progress_pct": 61.1,
+          "contributions_count": 11,
+          "deadline": "2027-11-30",
+          "as_of_date": "2026-11-30"
+        }
+      },
+      "min_daily_balance": {
+        "date": "2025-12-14",
+        "balance_cents": 228501
+      },
+      "derived": {
+        "lowest_income_month": "2026-01",
+        "highest_spent_month": "2026-08",
+        "months_with_critical_budget": [],
+        "months_with_negative_net": []
+      },
+      "demo": {
+        "month": "2026-12",
+        "steps": [
+          {
+            "transaction_id": "A_TX_9001",
+            "posted_at": "2026-12-02",
+            "amount_cents": -15000,
+            "category": "groceries",
+            "balance_after_cents": 1278497,
+            "budget": {
+              "limit_cents": 36000,
+              "spent_cents": 15000,
+              "remaining_cents": 21000,
+              "used_pct": 41.7,
+              "level": "ok",
+              "thresholds_reached": []
+            },
+            "new_alerts": [],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "A_TX_9002",
+            "posted_at": "2026-12-05",
+            "amount_cents": -14500,
+            "category": "groceries",
+            "balance_after_cents": 1263997,
+            "budget": {
+              "limit_cents": 36000,
+              "spent_cents": 29500,
+              "remaining_cents": 6500,
+              "used_pct": 81.9,
+              "level": "warning",
+              "thresholds_reached": [
+                80
+              ]
+            },
+            "new_alerts": [
+              "A:2026-12:groceries:80"
+            ],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "A_TX_9003",
+            "posted_at": "2026-12-07",
+            "amount_cents": -7000,
+            "category": "groceries",
+            "balance_after_cents": 1256997,
+            "budget": {
+              "limit_cents": 36000,
+              "spent_cents": 36500,
+              "remaining_cents": -500,
+              "used_pct": 101.4,
+              "level": "critical",
+              "thresholds_reached": [
+                80,
+                100
+              ]
+            },
+            "new_alerts": [
+              "A:2026-12:groceries:100"
+            ],
+            "new_alerts_on_repeated_polling": []
+          }
+        ],
+        "final_balance_cents": 1256997
+      },
+      "documents": {
+        "latest_bill_by_service": {
+          "gas": {
+            "transaction_id": "A_TX_0234",
+            "vendor": "Gas Demo",
+            "amount_cents": 6157,
+            "issue_date": "2026-10-01",
+            "due_date": "2026-10-21",
+            "billing_period_start": "2026-08-01",
+            "billing_period_end": "2026-10-01"
+          },
+          "water": {
+            "transaction_id": "A_TX_0212",
+            "vendor": "Water Demo",
+            "amount_cents": 5326,
+            "issue_date": "2026-08-30",
+            "due_date": "2026-09-19",
+            "billing_period_start": "2026-06-01",
+            "billing_period_end": "2026-09-01"
+          },
+          "electricity": {
+            "transaction_id": "A_TX_0256",
+            "vendor": "Power Demo",
+            "amount_cents": 9159,
+            "issue_date": "2026-11-02",
+            "due_date": "2026-11-22",
+            "billing_period_start": "2026-09-01",
+            "billing_period_end": "2026-11-01"
+          }
+        }
+      }
+    },
+    "B": {
+      "opening_balance_cents": 180000,
+      "closing_balance_cents": 488427,
+      "closing_balance_as_of": "2026-12-01",
+      "transaction_count": 254,
+      "totals": {
+        "start": "2025-12-01",
+        "end": "2026-12-01",
+        "transaction_count": 254,
+        "income_cents": 1964600,
+        "spent_cents": 1656173,
+        "net_cents": 308427,
+        "spent_by_category": {
+          "groceries": 253503,
+          "health": 4990,
+          "housing": 660000,
+          "leisure": 80730,
+          "other": 231000,
+          "shopping": 25040,
+          "subscriptions": 72348,
+          "transport": 253680,
+          "utilities": 74882
+        },
+        "income_by_category": {
+          "other_income": 18000,
+          "salary": 1946600
+        }
+      },
+      "months": {
+        "2025-12": {
+          "start": "2025-12-01",
+          "end": "2026-01-01",
+          "transaction_count": 21,
+          "income_cents": 202400,
+          "spent_cents": 129962,
+          "net_cents": 72438,
+          "spent_by_category": {
+            "groceries": 19255,
+            "housing": 55000,
+            "leisure": 9940,
+            "other": 9000,
+            "shopping": 9000,
+            "subscriptions": 6029,
+            "transport": 11090,
+            "utilities": 10648
+          },
+          "income_by_category": {
+            "salary": 202400
+          },
+          "end_balance_cents": 252438
+        },
+        "2026-01": {
+          "start": "2026-01-01",
+          "end": "2026-02-01",
+          "transaction_count": 18,
+          "income_cents": 83500,
+          "spent_cents": 107973,
+          "net_cents": -24473,
+          "spent_by_category": {
+            "groceries": 24432,
+            "housing": 55000,
+            "leisure": 2640,
+            "subscriptions": 6029,
+            "transport": 14580,
+            "utilities": 5292
+          },
+          "income_by_category": {
+            "salary": 83500
+          },
+          "end_balance_cents": 227965
+        },
+        "2026-02": {
+          "start": "2026-02-01",
+          "end": "2026-03-01",
+          "transaction_count": 22,
+          "income_cents": 146700,
+          "spent_cents": 173263,
+          "net_cents": -26563,
+          "spent_by_category": {
+            "groceries": 18700,
+            "housing": 55000,
+            "leisure": 7620,
+            "shopping": 4970,
+            "subscriptions": 6029,
+            "transport": 68530,
+            "utilities": 12414
+          },
+          "income_by_category": {
+            "salary": 146700
+          },
+          "end_balance_cents": 201402
+        },
+        "2026-03": {
+          "start": "2026-03-01",
+          "end": "2026-04-01",
+          "transaction_count": 18,
+          "income_cents": 101900,
+          "spent_cents": 107022,
+          "net_cents": -5122,
+          "spent_by_category": {
+            "groceries": 18223,
+            "housing": 55000,
+            "leisure": 2230,
+            "other": 9000,
+            "subscriptions": 6029,
+            "transport": 10030,
+            "utilities": 6510
+          },
+          "income_by_category": {
+            "salary": 101900
+          },
+          "end_balance_cents": 196280
+        },
+        "2026-04": {
+          "start": "2026-04-01",
+          "end": "2026-05-01",
+          "transaction_count": 19,
+          "income_cents": 245600,
+          "spent_cents": 102848,
+          "net_cents": 142752,
+          "spent_by_category": {
+            "groceries": 15626,
+            "housing": 55000,
+            "leisure": 9490,
+            "subscriptions": 6029,
+            "transport": 10690,
+            "utilities": 6013
+          },
+          "income_by_category": {
+            "salary": 245600
+          },
+          "end_balance_cents": 339032
+        },
+        "2026-05": {
+          "start": "2026-05-01",
+          "end": "2026-06-01",
+          "transaction_count": 23,
+          "income_cents": 221400,
+          "spent_cents": 116296,
+          "net_cents": 105104,
+          "spent_by_category": {
+            "groceries": 20130,
+            "health": 3120,
+            "housing": 55000,
+            "leisure": 9670,
+            "subscriptions": 6029,
+            "transport": 15790,
+            "utilities": 6557
+          },
+          "income_by_category": {
+            "other_income": 18000,
+            "salary": 203400
+          },
+          "end_balance_cents": 444136
+        },
+        "2026-06": {
+          "start": "2026-06-01",
+          "end": "2026-07-01",
+          "transaction_count": 25,
+          "income_cents": 138900,
+          "spent_cents": 223521,
+          "net_cents": -84621,
+          "spent_by_category": {
+            "groceries": 21109,
+            "housing": 55000,
+            "leisure": 7910,
+            "other": 119000,
+            "subscriptions": 6029,
+            "transport": 11380,
+            "utilities": 3093
+          },
+          "income_by_category": {
+            "salary": 138900
+          },
+          "end_balance_cents": 359515
+        },
+        "2026-07": {
+          "start": "2026-07-01",
+          "end": "2026-08-01",
+          "transaction_count": 21,
+          "income_cents": 248500,
+          "spent_cents": 107360,
+          "net_cents": 141140,
+          "spent_by_category": {
+            "groceries": 23907,
+            "housing": 55000,
+            "leisure": 1920,
+            "shopping": 5630,
+            "subscriptions": 6029,
+            "transport": 9360,
+            "utilities": 5514
+          },
+          "income_by_category": {
+            "salary": 248500
+          },
+          "end_balance_cents": 500655
+        },
+        "2026-08": {
+          "start": "2026-08-01",
+          "end": "2026-09-01",
+          "transaction_count": 19,
+          "income_cents": 57700,
+          "spent_cents": 155123,
+          "net_cents": -97423,
+          "spent_by_category": {
+            "groceries": 26346,
+            "housing": 55000,
+            "leisure": 3320,
+            "shopping": 2490,
+            "subscriptions": 6029,
+            "transport": 59570,
+            "utilities": 2368
+          },
+          "income_by_category": {
+            "salary": 57700
+          },
+          "end_balance_cents": 403232
+        },
+        "2026-09": {
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "transaction_count": 24,
+          "income_cents": 175700,
+          "spent_cents": 117553,
+          "net_cents": 58147,
+          "spent_by_category": {
+            "groceries": 23374,
+            "housing": 55000,
+            "leisure": 6680,
+            "other": 9000,
+            "shopping": -2490,
+            "subscriptions": 6029,
+            "transport": 14530,
+            "utilities": 5430
+          },
+          "income_by_category": {
+            "salary": 175700
+          },
+          "end_balance_cents": 461379
+        },
+        "2026-10": {
+          "start": "2026-10-01",
+          "end": "2026-11-01",
+          "transaction_count": 23,
+          "income_cents": 214900,
+          "spent_cents": 122857,
+          "net_cents": 92043,
+          "spent_by_category": {
+            "groceries": 23661,
+            "health": 1870,
+            "housing": 55000,
+            "leisure": 8910,
+            "shopping": 5440,
+            "subscriptions": 6029,
+            "transport": 17710,
+            "utilities": 4237
+          },
+          "income_by_category": {
+            "salary": 214900
+          },
+          "end_balance_cents": 553422
+        },
+        "2026-11": {
+          "start": "2026-11-01",
+          "end": "2026-12-01",
+          "transaction_count": 21,
+          "income_cents": 127400,
+          "spent_cents": 192395,
+          "net_cents": -64995,
+          "spent_by_category": {
+            "groceries": 18740,
+            "housing": 55000,
+            "leisure": 10400,
+            "other": 85000,
+            "subscriptions": 6029,
+            "transport": 10420,
+            "utilities": 6806
+          },
+          "income_by_category": {
+            "salary": 127400
+          },
+          "end_balance_cents": 488427
+        }
+      },
+      "weeks": {
+        "2025-12-01": {
+          "start": "2025-12-01",
+          "end": "2025-12-08",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 62179,
+          "net_cents": -62179,
+          "spent_by_category": {
+            "groceries": 6180,
+            "housing": 55000,
+            "subscriptions": 999
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-08": {
+          "start": "2025-12-08",
+          "end": "2025-12-15",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 23953,
+          "net_cents": -23953,
+          "spent_by_category": {
+            "groceries": 5353,
+            "leisure": 4570,
+            "other": 9000,
+            "subscriptions": 5030
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-15": {
+          "start": "2025-12-15",
+          "end": "2025-12-22",
+          "transaction_count": 8,
+          "income_cents": 2100,
+          "spent_cents": 34920,
+          "net_cents": -32820,
+          "spent_by_category": {
+            "groceries": 4442,
+            "leisure": 5370,
+            "shopping": 9000,
+            "transport": 5460,
+            "utilities": 10648
+          },
+          "income_by_category": {
+            "salary": 2100
+          },
+          "partial": false
+        },
+        "2025-12-22": {
+          "start": "2025-12-22",
+          "end": "2025-12-29",
+          "transaction_count": 3,
+          "income_cents": 200300,
+          "spent_cents": 8910,
+          "net_cents": 191390,
+          "spent_by_category": {
+            "groceries": 3280,
+            "transport": 5630
+          },
+          "income_by_category": {
+            "salary": 200300
+          },
+          "partial": false
+        },
+        "2025-12-29": {
+          "start": "2025-12-29",
+          "end": "2026-01-05",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 59081,
+          "net_cents": -59081,
+          "spent_by_category": {
+            "groceries": 4081,
+            "housing": 55000
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-05": {
+          "start": "2026-01-05",
+          "end": "2026-01-12",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 14670,
+          "net_cents": -14670,
+          "spent_by_category": {
+            "groceries": 5841,
+            "subscriptions": 3589,
+            "transport": 5240
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-12": {
+          "start": "2026-01-12",
+          "end": "2026-01-19",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 11972,
+          "net_cents": -11972,
+          "spent_by_category": {
+            "groceries": 4932,
+            "subscriptions": 2440,
+            "transport": 4600
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-19": {
+          "start": "2026-01-19",
+          "end": "2026-01-26",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 12717,
+          "net_cents": -12717,
+          "spent_by_category": {
+            "groceries": 4785,
+            "leisure": 2640,
+            "utilities": 5292
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-26": {
+          "start": "2026-01-26",
+          "end": "2026-02-02",
+          "transaction_count": 3,
+          "income_cents": 83500,
+          "spent_cents": 9533,
+          "net_cents": 73967,
+          "spent_by_category": {
+            "groceries": 4793,
+            "transport": 4740
+          },
+          "income_by_category": {
+            "salary": 83500
+          },
+          "partial": false
+        },
+        "2026-02-02": {
+          "start": "2026-02-02",
+          "end": "2026-02-09",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 75396,
+          "net_cents": -75396,
+          "spent_by_category": {
+            "groceries": 4217,
+            "housing": 55000,
+            "leisure": 4670,
+            "shopping": 4970,
+            "subscriptions": 999,
+            "transport": 5540
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-09": {
+          "start": "2026-02-09",
+          "end": "2026-02-16",
+          "transaction_count": 8,
+          "income_cents": 26100,
+          "spent_cents": 67215,
+          "net_cents": -41115,
+          "spent_by_category": {
+            "groceries": 4995,
+            "subscriptions": 5030,
+            "transport": 57190
+          },
+          "income_by_category": {
+            "salary": 26100
+          },
+          "partial": false
+        },
+        "2026-02-16": {
+          "start": "2026-02-16",
+          "end": "2026-02-23",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 24716,
+          "net_cents": -24716,
+          "spent_by_category": {
+            "groceries": 3552,
+            "leisure": 2950,
+            "transport": 5800,
+            "utilities": 12414
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-23": {
+          "start": "2026-02-23",
+          "end": "2026-03-02",
+          "transaction_count": 3,
+          "income_cents": 120600,
+          "spent_cents": 5936,
+          "net_cents": 114664,
+          "spent_by_category": {
+            "groceries": 5936
+          },
+          "income_by_category": {
+            "salary": 120600
+          },
+          "partial": false
+        },
+        "2026-03-02": {
+          "start": "2026-03-02",
+          "end": "2026-03-09",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 59510,
+          "net_cents": -59510,
+          "spent_by_category": {
+            "groceries": 3511,
+            "housing": 55000,
+            "subscriptions": 999
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-09": {
+          "start": "2026-03-09",
+          "end": "2026-03-16",
+          "transaction_count": 7,
+          "income_cents": 97500,
+          "spent_cents": 25063,
+          "net_cents": 72437,
+          "spent_by_category": {
+            "groceries": 5553,
+            "other": 9000,
+            "subscriptions": 5030,
+            "transport": 5480
+          },
+          "income_by_category": {
+            "salary": 97500
+          },
+          "partial": false
+        },
+        "2026-03-16": {
+          "start": "2026-03-16",
+          "end": "2026-03-23",
+          "transaction_count": 5,
+          "income_cents": 4400,
+          "spent_cents": 15371,
+          "net_cents": -10971,
+          "spent_by_category": {
+            "groceries": 3211,
+            "leisure": 1100,
+            "transport": 4550,
+            "utilities": 6510
+          },
+          "income_by_category": {
+            "salary": 4400
+          },
+          "partial": false
+        },
+        "2026-03-23": {
+          "start": "2026-03-23",
+          "end": "2026-03-30",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 7078,
+          "net_cents": -7078,
+          "spent_by_category": {
+            "groceries": 5948,
+            "leisure": 1130
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-30": {
+          "start": "2026-03-30",
+          "end": "2026-04-06",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 64920,
+          "net_cents": -64920,
+          "spent_by_category": {
+            "groceries": 3860,
+            "housing": 55000,
+            "transport": 6060
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-06": {
+          "start": "2026-04-06",
+          "end": "2026-04-13",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 11301,
+          "net_cents": -11301,
+          "spent_by_category": {
+            "groceries": 2822,
+            "leisure": 2450,
+            "subscriptions": 6029
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-13": {
+          "start": "2026-04-13",
+          "end": "2026-04-20",
+          "transaction_count": 4,
+          "income_cents": 127700,
+          "spent_cents": 13322,
+          "net_cents": 114378,
+          "spent_by_category": {
+            "groceries": 2809,
+            "leisure": 4500,
+            "utilities": 6013
+          },
+          "income_by_category": {
+            "salary": 127700
+          },
+          "partial": false
+        },
+        "2026-04-20": {
+          "start": "2026-04-20",
+          "end": "2026-04-27",
+          "transaction_count": 5,
+          "income_cents": 117900,
+          "spent_cents": 9857,
+          "net_cents": 108043,
+          "spent_by_category": {
+            "groceries": 4007,
+            "leisure": 1220,
+            "transport": 4630
+          },
+          "income_by_category": {
+            "salary": 117900
+          },
+          "partial": false
+        },
+        "2026-04-27": {
+          "start": "2026-04-27",
+          "end": "2026-05-04",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 61774,
+          "net_cents": -61774,
+          "spent_by_category": {
+            "groceries": 5454,
+            "housing": 55000,
+            "leisure": 1320
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-04": {
+          "start": "2026-05-04",
+          "end": "2026-05-11",
+          "transaction_count": 5,
+          "income_cents": 80600,
+          "spent_cents": 7963,
+          "net_cents": 72637,
+          "spent_by_category": {
+            "groceries": 3134,
+            "leisure": 1240,
+            "subscriptions": 3589
+          },
+          "income_by_category": {
+            "salary": 80600
+          },
+          "partial": false
+        },
+        "2026-05-11": {
+          "start": "2026-05-11",
+          "end": "2026-05-18",
+          "transaction_count": 5,
+          "income_cents": 18000,
+          "spent_cents": 11405,
+          "net_cents": 6595,
+          "spent_by_category": {
+            "groceries": 3085,
+            "health": 3120,
+            "leisure": 2760,
+            "subscriptions": 2440
+          },
+          "income_by_category": {
+            "other_income": 18000
+          },
+          "partial": false
+        },
+        "2026-05-18": {
+          "start": "2026-05-18",
+          "end": "2026-05-25",
+          "transaction_count": 7,
+          "income_cents": 122800,
+          "spent_cents": 23133,
+          "net_cents": 99667,
+          "spent_by_category": {
+            "groceries": 5506,
+            "leisure": 5670,
+            "transport": 5400,
+            "utilities": 6557
+          },
+          "income_by_category": {
+            "salary": 122800
+          },
+          "partial": false
+        },
+        "2026-05-25": {
+          "start": "2026-05-25",
+          "end": "2026-06-01",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 15469,
+          "net_cents": -15469,
+          "spent_by_category": {
+            "groceries": 5079,
+            "transport": 10390
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-01": {
+          "start": "2026-06-01",
+          "end": "2026-06-08",
+          "transaction_count": 6,
+          "income_cents": 65800,
+          "spent_cents": 68264,
+          "net_cents": -2464,
+          "spent_by_category": {
+            "groceries": 5995,
+            "housing": 55000,
+            "subscriptions": 999,
+            "transport": 6270
+          },
+          "income_by_category": {
+            "salary": 65800
+          },
+          "partial": false
+        },
+        "2026-06-08": {
+          "start": "2026-06-08",
+          "end": "2026-06-15",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 20007,
+          "net_cents": -20007,
+          "spent_by_category": {
+            "groceries": 4077,
+            "leisure": 1900,
+            "other": 9000,
+            "subscriptions": 5030
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-15": {
+          "start": "2026-06-15",
+          "end": "2026-06-22",
+          "transaction_count": 6,
+          "income_cents": 65900,
+          "spent_cents": 11388,
+          "net_cents": 54512,
+          "spent_by_category": {
+            "groceries": 5255,
+            "leisure": 3040,
+            "utilities": 3093
+          },
+          "income_by_category": {
+            "salary": 65900
+          },
+          "partial": false
+        },
+        "2026-06-22": {
+          "start": "2026-06-22",
+          "end": "2026-06-29",
+          "transaction_count": 4,
+          "income_cents": 7200,
+          "spent_cents": 8752,
+          "net_cents": -1552,
+          "spent_by_category": {
+            "groceries": 5782,
+            "leisure": 2970
+          },
+          "income_by_category": {
+            "salary": 7200
+          },
+          "partial": false
+        },
+        "2026-06-29": {
+          "start": "2026-06-29",
+          "end": "2026-07-06",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 186654,
+          "net_cents": -186654,
+          "spent_by_category": {
+            "groceries": 6244,
+            "housing": 55000,
+            "other": 110000,
+            "shopping": 5630,
+            "transport": 9780
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-06": {
+          "start": "2026-07-06",
+          "end": "2026-07-13",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 17073,
+          "net_cents": -17073,
+          "spent_by_category": {
+            "groceries": 5504,
+            "leisure": 850,
+            "subscriptions": 6029,
+            "transport": 4690
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-13": {
+          "start": "2026-07-13",
+          "end": "2026-07-20",
+          "transaction_count": 4,
+          "income_cents": 7300,
+          "spent_cents": 7203,
+          "net_cents": 97,
+          "spent_by_category": {
+            "groceries": 6133,
+            "leisure": 1070
+          },
+          "income_by_category": {
+            "salary": 7300
+          },
+          "partial": false
+        },
+        "2026-07-20": {
+          "start": "2026-07-20",
+          "end": "2026-07-27",
+          "transaction_count": 5,
+          "income_cents": 241200,
+          "spent_cents": 11540,
+          "net_cents": 229660,
+          "spent_by_category": {
+            "groceries": 6026,
+            "utilities": 5514
+          },
+          "income_by_category": {
+            "salary": 241200
+          },
+          "partial": false
+        },
+        "2026-07-27": {
+          "start": "2026-07-27",
+          "end": "2026-08-03",
+          "transaction_count": 1,
+          "income_cents": 0,
+          "spent_cents": 4771,
+          "net_cents": -4771,
+          "spent_by_category": {
+            "groceries": 4771
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-03": {
+          "start": "2026-08-03",
+          "end": "2026-08-10",
+          "transaction_count": 8,
+          "income_cents": 57700,
+          "spent_cents": 73342,
+          "net_cents": -15642,
+          "spent_by_category": {
+            "groceries": 5623,
+            "housing": 55000,
+            "leisure": 3320,
+            "shopping": 2490,
+            "subscriptions": 999,
+            "transport": 5910
+          },
+          "income_by_category": {
+            "salary": 57700
+          },
+          "partial": false
+        },
+        "2026-08-10": {
+          "start": "2026-08-10",
+          "end": "2026-08-17",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 10065,
+          "net_cents": -10065,
+          "spent_by_category": {
+            "groceries": 5035,
+            "subscriptions": 5030
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-17": {
+          "start": "2026-08-17",
+          "end": "2026-08-24",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 62843,
+          "net_cents": -62843,
+          "spent_by_category": {
+            "groceries": 6815,
+            "transport": 53660,
+            "utilities": 2368
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-24": {
+          "start": "2026-08-24",
+          "end": "2026-08-31",
+          "transaction_count": 1,
+          "income_cents": 0,
+          "spent_cents": 4102,
+          "net_cents": -4102,
+          "spent_by_category": {
+            "groceries": 4102
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-31": {
+          "start": "2026-08-31",
+          "end": "2026-09-07",
+          "transaction_count": 6,
+          "income_cents": 69000,
+          "spent_cents": 66133,
+          "net_cents": 2867,
+          "spent_by_category": {
+            "groceries": 5944,
+            "housing": 55000,
+            "subscriptions": 999,
+            "transport": 4190
+          },
+          "income_by_category": {
+            "salary": 69000
+          },
+          "partial": false
+        },
+        "2026-09-07": {
+          "start": "2026-09-07",
+          "end": "2026-09-14",
+          "transaction_count": 9,
+          "income_cents": 22800,
+          "spent_cents": 26212,
+          "net_cents": -3412,
+          "spent_by_category": {
+            "groceries": 5602,
+            "leisure": 3870,
+            "other": 9000,
+            "shopping": -2490,
+            "subscriptions": 5030,
+            "transport": 5200
+          },
+          "income_by_category": {
+            "salary": 22800
+          },
+          "partial": false
+        },
+        "2026-09-14": {
+          "start": "2026-09-14",
+          "end": "2026-09-21",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 10188,
+          "net_cents": -10188,
+          "spent_by_category": {
+            "groceries": 5048,
+            "transport": 5140
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-21": {
+          "start": "2026-09-21",
+          "end": "2026-09-28",
+          "transaction_count": 5,
+          "income_cents": 83900,
+          "spent_cents": 13881,
+          "net_cents": 70019,
+          "spent_by_category": {
+            "groceries": 5641,
+            "leisure": 2810,
+            "utilities": 5430
+          },
+          "income_by_category": {
+            "salary": 83900
+          },
+          "partial": false
+        },
+        "2026-09-28": {
+          "start": "2026-09-28",
+          "end": "2026-10-05",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 60702,
+          "net_cents": -60702,
+          "spent_by_category": {
+            "groceries": 5702,
+            "housing": 55000
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-05": {
+          "start": "2026-10-05",
+          "end": "2026-10-12",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 21068,
+          "net_cents": -21068,
+          "spent_by_category": {
+            "groceries": 4589,
+            "health": 1870,
+            "shopping": 5440,
+            "subscriptions": 3589,
+            "transport": 5580
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-12": {
+          "start": "2026-10-12",
+          "end": "2026-10-19",
+          "transaction_count": 7,
+          "income_cents": 214900,
+          "spent_cents": 17889,
+          "net_cents": 197011,
+          "spent_by_category": {
+            "groceries": 4919,
+            "leisure": 4650,
+            "subscriptions": 2440,
+            "transport": 5880
+          },
+          "income_by_category": {
+            "salary": 214900
+          },
+          "partial": false
+        },
+        "2026-10-19": {
+          "start": "2026-10-19",
+          "end": "2026-10-26",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 16040,
+          "net_cents": -16040,
+          "spent_by_category": {
+            "groceries": 4853,
+            "leisure": 700,
+            "transport": 6250,
+            "utilities": 4237
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-26": {
+          "start": "2026-10-26",
+          "end": "2026-11-02",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 8297,
+          "net_cents": -8297,
+          "spent_by_category": {
+            "groceries": 4737,
+            "leisure": 3560
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-02": {
+          "start": "2026-11-02",
+          "end": "2026-11-09",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 70733,
+          "net_cents": -70733,
+          "spent_by_category": {
+            "groceries": 3734,
+            "housing": 55000,
+            "leisure": 5690,
+            "subscriptions": 999,
+            "transport": 5310
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-09": {
+          "start": "2026-11-09",
+          "end": "2026-11-16",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 14452,
+          "net_cents": -14452,
+          "spent_by_category": {
+            "groceries": 4712,
+            "leisure": 4710,
+            "subscriptions": 5030
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-16": {
+          "start": "2026-11-16",
+          "end": "2026-11-23",
+          "transaction_count": 5,
+          "income_cents": 94700,
+          "spent_cents": 11852,
+          "net_cents": 82848,
+          "spent_by_category": {
+            "groceries": 5046,
+            "utilities": 6806
+          },
+          "income_by_category": {
+            "salary": 94700
+          },
+          "partial": false
+        },
+        "2026-11-23": {
+          "start": "2026-11-23",
+          "end": "2026-11-30",
+          "transaction_count": 4,
+          "income_cents": 32700,
+          "spent_cents": 10358,
+          "net_cents": 22342,
+          "spent_by_category": {
+            "groceries": 5248,
+            "transport": 5110
+          },
+          "income_by_category": {
+            "salary": 32700
+          },
+          "partial": false
+        },
+        "2026-11-30": {
+          "start": "2026-11-30",
+          "end": "2026-12-01",
+          "transaction_count": 1,
+          "income_cents": 0,
+          "spent_cents": 85000,
+          "net_cents": -85000,
+          "spent_by_category": {
+            "other": 85000
+          },
+          "income_by_category": {},
+          "partial": true
+        }
+      },
+      "budget_status": {
+        "2025-12": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 19255,
+            "remaining_cents": 6745,
+            "used_pct": 74.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 9940,
+            "remaining_cents": 5060,
+            "used_pct": 66.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 9000,
+            "remaining_cents": 1000,
+            "used_pct": 90.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 11090,
+            "remaining_cents": 8910,
+            "used_pct": 55.5,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-01": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 24432,
+            "remaining_cents": 1568,
+            "used_pct": 94.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 2640,
+            "remaining_cents": 12360,
+            "used_pct": 17.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 14580,
+            "remaining_cents": 5420,
+            "used_pct": 72.9,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-02": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 18700,
+            "remaining_cents": 7300,
+            "used_pct": 71.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 7620,
+            "remaining_cents": 7380,
+            "used_pct": 50.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 4970,
+            "remaining_cents": 5030,
+            "used_pct": 49.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 68530,
+            "remaining_cents": -48530,
+            "used_pct": 342.6,
+            "level": "critical",
+            "thresholds_reached": [
+              80,
+              100
+            ]
+          }
+        },
+        "2026-03": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 18223,
+            "remaining_cents": 7777,
+            "used_pct": 70.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 2230,
+            "remaining_cents": 12770,
+            "used_pct": 14.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 10030,
+            "remaining_cents": 9970,
+            "used_pct": 50.1,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-04": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 15626,
+            "remaining_cents": 10374,
+            "used_pct": 60.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 9490,
+            "remaining_cents": 5510,
+            "used_pct": 63.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 10690,
+            "remaining_cents": 9310,
+            "used_pct": 53.5,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-05": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 20130,
+            "remaining_cents": 5870,
+            "used_pct": 77.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 9670,
+            "remaining_cents": 5330,
+            "used_pct": 64.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 15790,
+            "remaining_cents": 4210,
+            "used_pct": 79.0,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-06": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 21109,
+            "remaining_cents": 4891,
+            "used_pct": 81.2,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 7910,
+            "remaining_cents": 7090,
+            "used_pct": 52.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 11380,
+            "remaining_cents": 8620,
+            "used_pct": 56.9,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-07": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 23907,
+            "remaining_cents": 2093,
+            "used_pct": 92.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 1920,
+            "remaining_cents": 13080,
+            "used_pct": 12.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 5630,
+            "remaining_cents": 4370,
+            "used_pct": 56.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 9360,
+            "remaining_cents": 10640,
+            "used_pct": 46.8,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-08": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 26346,
+            "remaining_cents": -346,
+            "used_pct": 101.3,
+            "level": "critical",
+            "thresholds_reached": [
+              80,
+              100
+            ]
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 3320,
+            "remaining_cents": 11680,
+            "used_pct": 22.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 2490,
+            "remaining_cents": 7510,
+            "used_pct": 24.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 59570,
+            "remaining_cents": -39570,
+            "used_pct": 297.9,
+            "level": "critical",
+            "thresholds_reached": [
+              80,
+              100
+            ]
+          }
+        },
+        "2026-09": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 23374,
+            "remaining_cents": 2626,
+            "used_pct": 89.9,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 6680,
+            "remaining_cents": 8320,
+            "used_pct": 44.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": -2490,
+            "remaining_cents": 12490,
+            "used_pct": -24.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 14530,
+            "remaining_cents": 5470,
+            "used_pct": 72.7,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-10": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 23661,
+            "remaining_cents": 2339,
+            "used_pct": 91.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 8910,
+            "remaining_cents": 6090,
+            "used_pct": 59.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 5440,
+            "remaining_cents": 4560,
+            "used_pct": 54.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 17710,
+            "remaining_cents": 2290,
+            "used_pct": 88.5,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          }
+        },
+        "2026-11": {
+          "groceries": {
+            "limit_cents": 26000,
+            "spent_cents": 18740,
+            "remaining_cents": 7260,
+            "used_pct": 72.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "leisure": {
+            "limit_cents": 15000,
+            "spent_cents": 10400,
+            "remaining_cents": 4600,
+            "used_pct": 69.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "shopping": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "transport": {
+            "limit_cents": 20000,
+            "spent_cents": 10420,
+            "remaining_cents": 9580,
+            "used_pct": 52.1,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        }
+      },
+      "budget_alerts_by_month": {
+        "2025-12": {
+          "warning": [
+            "shopping"
+          ],
+          "critical": []
+        },
+        "2026-01": {
+          "warning": [
+            "groceries"
+          ],
+          "critical": []
+        },
+        "2026-02": {
+          "warning": [],
+          "critical": [
+            "transport"
+          ]
+        },
+        "2026-03": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-04": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-05": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-06": {
+          "warning": [
+            "groceries"
+          ],
+          "critical": []
+        },
+        "2026-07": {
+          "warning": [
+            "groceries"
+          ],
+          "critical": []
+        },
+        "2026-08": {
+          "warning": [],
+          "critical": [
+            "groceries",
+            "transport"
+          ]
+        },
+        "2026-09": {
+          "warning": [
+            "groceries"
+          ],
+          "critical": []
+        },
+        "2026-10": {
+          "warning": [
+            "groceries",
+            "transport"
+          ],
+          "critical": []
+        },
+        "2026-11": {
+          "warning": [],
+          "critical": []
+        }
+      },
+      "threshold_events_history": [
+        "B:2025-12:shopping:80",
+        "B:2026-01:groceries:80",
+        "B:2026-02:transport:80",
+        "B:2026-02:transport:100",
+        "B:2026-06:groceries:80",
+        "B:2026-07:groceries:80",
+        "B:2026-08:groceries:80",
+        "B:2026-08:groceries:100",
+        "B:2026-08:transport:80",
+        "B:2026-08:transport:100",
+        "B:2026-09:groceries:80",
+        "B:2026-10:groceries:80",
+        "B:2026-10:transport:80"
+      ],
+      "savings": {
+        "B_GOAL_001": {
+          "name": "Lean-month buffer",
+          "target_cents": 150000,
+          "progress_cents": 70000,
+          "remaining_cents": 80000,
+          "progress_pct": 46.7,
+          "contributions_count": 4,
+          "deadline": "2026-12-31",
+          "as_of_date": "2026-11-30"
+        }
+      },
+      "min_daily_balance": {
+        "date": "2025-12-21",
+        "balance_cents": 61048
+      },
+      "derived": {
+        "lowest_income_month": "2026-08",
+        "highest_spent_month": "2026-06",
+        "months_with_critical_budget": [
+          "2026-02",
+          "2026-08"
+        ],
+        "months_with_negative_net": [
+          "2026-01",
+          "2026-02",
+          "2026-03",
+          "2026-06",
+          "2026-08",
+          "2026-11"
+        ]
+      },
+      "demo": {
+        "month": "2026-12",
+        "steps": [
+          {
+            "transaction_id": "B_TX_9001",
+            "posted_at": "2026-12-03",
+            "amount_cents": -6000,
+            "category": "transport",
+            "balance_after_cents": 482427,
+            "budget": {
+              "limit_cents": 20000,
+              "spent_cents": 6000,
+              "remaining_cents": 14000,
+              "used_pct": 30.0,
+              "level": "ok",
+              "thresholds_reached": []
+            },
+            "new_alerts": [],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "B_TX_9002",
+            "posted_at": "2026-12-05",
+            "amount_cents": -10500,
+            "category": "transport",
+            "balance_after_cents": 471927,
+            "budget": {
+              "limit_cents": 20000,
+              "spent_cents": 16500,
+              "remaining_cents": 3500,
+              "used_pct": 82.5,
+              "level": "warning",
+              "thresholds_reached": [
+                80
+              ]
+            },
+            "new_alerts": [
+              "B:2026-12:transport:80"
+            ],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "B_TX_9003",
+            "posted_at": "2026-12-07",
+            "amount_cents": -5000,
+            "category": "transport",
+            "balance_after_cents": 466927,
+            "budget": {
+              "limit_cents": 20000,
+              "spent_cents": 21500,
+              "remaining_cents": -1500,
+              "used_pct": 107.5,
+              "level": "critical",
+              "thresholds_reached": [
+                80,
+                100
+              ]
+            },
+            "new_alerts": [
+              "B:2026-12:transport:100"
+            ],
+            "new_alerts_on_repeated_polling": []
+          }
+        ],
+        "final_balance_cents": 466927
+      },
+      "documents": {
+        "latest_bill_by_service": {
+          "gas": {
+            "transaction_id": "B_TX_0226",
+            "vendor": "Gas Demo",
+            "amount_cents": 4237,
+            "issue_date": "2026-09-29",
+            "due_date": "2026-10-19",
+            "billing_period_start": "2026-08-01",
+            "billing_period_end": "2026-10-01"
+          },
+          "electricity": {
+            "transaction_id": "B_TX_0246",
+            "vendor": "Power Demo",
+            "amount_cents": 6806,
+            "issue_date": "2026-10-28",
+            "due_date": "2026-11-17",
+            "billing_period_start": "2026-09-01",
+            "billing_period_end": "2026-11-01"
+          }
+        }
+      }
+    }
+  }
+}

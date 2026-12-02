@@ -1,0 +1,40 @@
+{
+  "generator": "simulation/generate_profiles.py",
+  "generator_version": "1.0",
+  "contract_version": "1.0",
+  "seed": 20261201,
+  "history_period": {
+    "start": "2025-12-01",
+    "end_exclusive": "2026-12-01"
+  },
+  "demo_month": "2026-12",
+  "profiles": {
+    "A": {
+      "transactions": 264,
+      "demo_events": 3,
+      "document_candidates": 16,
+      "first_transaction_id": "A_TX_0001",
+      "last_transaction_id": "A_TX_0264"
+    },
+    "B": {
+      "transactions": 254,
+      "demo_events": 3,
+      "document_candidates": 12,
+      "first_transaction_id": "B_TX_0001",
+      "last_transaction_id": "B_TX_0254"
+    }
+  },
+  "files_sha256": {
+    "demo_events_A.csv": "df5b616c47a4fb604f9154ed5a432fd2a7bee7d2f9503f4f9a3bc4ba886ce12e",
+    "demo_events_A.json": "2f9fbb786c0cbba7f0687bb13d560c378caba1c4a5f0de15878588f9accf1565",
+    "demo_events_B.csv": "a8a985b8e2c21d4cefd92add44861268cbc77cd39c05e61eb10bdd4857f3837b",
+    "demo_events_B.json": "bda2b5206bc9763d5fef14746b2ccdc2410a1d46cba83c82ab4f426ed1251d27",
+    "document_candidates.json": "ccdcfc1668e1589dc86b21282f220273e26226b834ecca75fd625c4f0a41905c",
+    "profile_A.csv": "3de3c47ae2feb01a31ec7a451ce829ec3c94832955689807ddd886ffc4d5d073",
+    "profile_A.json": "00758fdd73a622f580f52ca3c560ce98b5dad4c41f77e196e2f6d42a4a4eae56",
+    "profile_A_config.json": "d9bf31c5c113e808e3bed9b46583c711fcdc024884d12d32b55108ecebbdadf9",
+    "profile_B.csv": "6636ad2a3b16f2eab51a54ffad2052628a166a53ba8236c2b662fd9fc27c436d",
+    "profile_B.json": "f5ffab7af8371c0a404213c22c139b9d4a3d386e30cb51509b4592b0fdef4a2f",
+    "profile_B_config.json": "b5ddde04b121c931aed6d54e35b4d6081225ebb1e48f81f44e8e6ad2abd28284"
+  }
+}

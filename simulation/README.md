@@ -2,6 +2,29 @@
 
 Luca owns the scenarios, datasets and evaluation. Lorenzo and Luca can both use the documents and labels under `simulation/datasets/`. The folder holds synthetic test data; the document-processing code belongs in `documents/`.
 
+## Profiles A/B: data, ground truth and scenarios
+
+Regenerate everything from the project root, in this order:
+
+```powershell
+python -m simulation.generate_profiles
+python -m simulation.reference_outputs
+python -m simulation.build_scenarios
+python -m simulation.runner --config config/simulation_profile_A.yml
+python -m simulation.runner --config config/simulation_profile_B.yml
+```
+
+| File | Role |
+|---|---|
+| `generate_profiles.py` | Reproducible 12-month A/B dataset and demo events (see `datasets/README.md`) |
+| `reference_outputs.py` | Expected results computed only from the exported files, without the generator or the LLM |
+| `build_scenarios.py` | Writes `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml` with balances taken from the ground truth |
+| `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import, exact thresholds, savings) |
+| `llm_questions.json` | 15 standard questions with intent, expected tools and fact paths |
+| `test_plan.md` | Test matrix, LLM evaluation criteria and experiment protocol |
+
+Each profile scenario loads the full history on 2026-12-01, checks `/balance`, sends the standard questions, injects the demo transactions on their own day with the expected balance, and checks `/balance` again on day 10. Tests: `tests/test_profiles_dataset.py` and `tests/test_reference_outputs.py`.
+
 ## Run
 
 ```powershell

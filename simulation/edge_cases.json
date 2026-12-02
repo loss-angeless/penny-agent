@@ -1,0 +1,163 @@
+{
+  "description": "Edge cases with expected results worked out BY HAND (not by code). Each transaction row = row_defaults + the row's own fields. Eugenio and Giuseppe can reuse them in their own tests.",
+  "row_defaults": {
+    "account_id": "T",
+    "currency": "EUR",
+    "description": "test",
+    "merchant": null,
+    "source": "manual"
+  },
+  "cases": [
+    {
+      "id": "EC01_empty_period",
+      "description": "No transactions in the period",
+      "function": "summarize",
+      "input": {"start": "2026-11-01", "end": "2026-12-01", "transactions": []},
+      "expected": {"transaction_count": 0, "income_cents": 0, "spent_cents": 0, "net_cents": 0, "spent_by_category": {}}
+    },
+    {
+      "id": "EC02_expense_sign",
+      "description": "-7250 cents is reported as EUR 72.50 spent (positive)",
+      "function": "summarize",
+      "input": {"start": "2026-11-01", "end": "2026-12-01", "transactions": [
+        {"transaction_id": "T_TX_0001", "posted_at": "2026-11-28", "amount_cents": -7250, "category": "alimentari", "kind": "expense", "external_id": "X1"}
+      ]},
+      "expected": {"transaction_count": 1, "income_cents": 0, "spent_cents": 7250, "net_cents": -7250, "spent_by_category": {"alimentari": 7250}}
+    },
+    {
+      "id": "EC03_category_sum",
+      "description": "Two expenses of -1200 and -800 in the same category give 2000",
+      "function": "summarize",
+      "input": {"start": "2026-11-01", "end": "2026-12-01", "transactions": [
+        {"transaction_id": "T_TX_0001", "posted_at": "2026-11-03", "amount_cents": -1200, "category": "alimentari", "kind": "expense", "external_id": "X1"},
+        {"transaction_id": "T_TX_0002", "posted_at": "2026-11-04", "amount_cents": -800, "category": "alimentari", "kind": "expense", "external_id": "X2"}
+      ]},
+      "expected": {"transaction_count": 2, "income_cents": 0, "spent_cents": 2000, "net_cents": -2000, "spent_by_category": {"alimentari": 2000}}
+    },
+    {
+      "id": "EC04_refund_is_not_salary",
+      "description": "A refund reduces spending in its category; salary is not spending",
+      "function": "summarize",
+      "input": {"start": "2026-11-01", "end": "2026-12-01", "transactions": [
+        {"transaction_id": "T_TX_0001", "posted_at": "2026-11-03", "amount_cents": -1200, "category": "alimentari", "kind": "expense", "external_id": "X1"},
+        {"transaction_id": "T_TX_0002", "posted_at": "2026-11-04", "amount_cents": -800, "category": "alimentari", "kind": "expense", "external_id": "X2"},
+        {"transaction_id": "T_TX_0003", "posted_at": "2026-11-05", "amount_cents": 500, "category": "alimentari", "kind": "refund", "external_id": "X3"},
+        {"transaction_id": "T_TX_0004", "posted_at": "2026-11-27", "amount_cents": 100000, "category": "stipendio", "kind": "income", "external_id": "X4"}
+      ]},
+      "expected": {"transaction_count": 4, "income_cents": 100000, "spent_cents": 1500, "net_cents": 98500, "spent_by_category": {"alimentari": 1500}, "income_by_category": {"stipendio": 100000}}
+    },
+    {
+      "id": "EC05_range_boundaries",
+      "description": "[start, end): November 1 is included, December 1 and October 31 are not",
+      "function": "summarize",
+      "input": {"start": "2026-11-01", "end": "2026-12-01", "transactions": [
+        {"transaction_id": "T_TX_0001", "posted_at": "2026-10-31", "amount_cents": -300, "category": "altro", "kind": "expense", "external_id": "X1"},
+        {"transaction_id": "T_TX_0002", "posted_at": "2026-11-01", "amount_cents": -1000, "category": "altro", "kind": "expense", "external_id": "X2"},
+        {"transaction_id": "T_TX_0003", "posted_at": "2026-11-30", "amount_cents": -2000, "category": "altro", "kind": "expense", "external_id": "X3"},
+        {"transaction_id": "T_TX_0004", "posted_at": "2026-12-01", "amount_cents": -4000, "category": "altro", "kind": "expense", "external_id": "X4"}
+      ]},
+      "expected": {"transaction_count": 2, "income_cents": 0, "spent_cents": 3000, "net_cents": -3000, "spent_by_category": {"altro": 3000}}
+    },
+    {
+      "id": "EC06_refund_larger_than_spending",
+      "description": "Refund for a purchase made the previous month: net category spending is negative and must NOT be forced to zero",
+      "function": "summarize",
+      "input": {"start": "2026-11-01", "end": "2026-12-01", "transactions": [
+        {"transaction_id": "T_TX_0001", "posted_at": "2026-11-05", "amount_cents": -1000, "category": "acquisti", "kind": "expense", "external_id": "X1"},
+        {"transaction_id": "T_TX_0002", "posted_at": "2026-11-20", "amount_cents": 1500, "category": "acquisti", "kind": "refund", "external_id": "X2"}
+      ]},
+      "expected": {"transaction_count": 2, "income_cents": 0, "spent_cents": -500, "net_cents": 500, "spent_by_category": {"acquisti": -500}}
+    },
+    {
+      "id": "EC07_identical_legitimate_expenses",
+      "description": "Two identical coffees on the same day with different external_id values: both count",
+      "function": "summarize",
+      "input": {"start": "2026-10-01", "end": "2026-11-01", "transactions": [
+        {"transaction_id": "T_TX_0001", "posted_at": "2026-10-10", "amount_cents": -120, "category": "tempo_libero", "kind": "expense", "external_id": "X1"},
+        {"transaction_id": "T_TX_0002", "posted_at": "2026-10-10", "amount_cents": -120, "category": "tempo_libero", "kind": "expense", "external_id": "X2"}
+      ]},
+      "expected": {"transaction_count": 2, "income_cents": 0, "spent_cents": 240, "net_cents": -240, "spent_by_category": {"tempo_libero": 240}}
+    },
+    {
+      "id": "EC08_contract_fixture_balance",
+      "description": "Balance = opening + sum of transactions: 320000 + 200000 - 65000 - 7250 - 9600 - 1300 + 1500 = 438350 (as in shared/sample_profile.json)",
+      "function": "balance",
+      "input": {"opening_balance_cents": 320000, "amounts_cents": [200000, -65000, -7250, -9600, -1300, 1500]},
+      "expected": {"balance_cents": 438350}
+    },
+    {
+      "id": "EC09_double_import",
+      "description": "Deduplicate on (account_id, external_id): importing the same file again adds nothing",
+      "function": "simulate_import",
+      "input": {"batches": [["X1", "X2", "X3"], ["X1", "X2", "X3"], ["X3", "X4"]]},
+      "expected": {"results": [
+        {"imported": 3, "skipped_duplicates": 0},
+        {"imported": 0, "skipped_duplicates": 3},
+        {"imported": 1, "skipped_duplicates": 1}
+      ]}
+    },
+    {
+      "id": "EC10_budget_thresholds",
+      "description": "Limit 10000, thresholds 80/100: a threshold is 'reached' on equality too",
+      "function": "budget_entry",
+      "input": {"limit_cents": 10000, "warning_pct": 80, "critical_pct": 100, "spent_values": [0, 7999, 8000, 9999, 10000, 12000]},
+      "expected": {"levels": ["ok", "ok", "warning", "warning", "critical", "critical"],
+                   "thresholds_reached": [[], [], [80], [80], [80, 100], [80, 100]],
+                   "remaining_cents": [10000, 2001, 2000, 1, 0, -2000]}
+    },
+    {
+      "id": "EC11_refund_lowers_budget_use",
+      "description": "Expenses of 9000 and a refund of 1500 in the category: 7500 spent out of 10000 = 75%, status ok",
+      "function": "budget_entry",
+      "input": {"limit_cents": 10000, "warning_pct": 80, "critical_pct": 100, "spent_values": [7500]},
+      "expected": {"levels": ["ok"], "thresholds_reached": [[]], "remaining_cents": [2500]}
+    },
+    {
+      "id": "EC12_alerts_not_repeated",
+      "description": "Thresholds already notified are not notified again on the next poll",
+      "function": "new_alerts",
+      "input": {"steps": [
+        {"reached": [], "previous": []},
+        {"reached": ["A:2026-11:alimentari:80"], "previous": []},
+        {"reached": ["A:2026-11:alimentari:80"], "previous": ["A:2026-11:alimentari:80"]},
+        {"reached": ["A:2026-11:alimentari:80", "A:2026-11:alimentari:100"], "previous": ["A:2026-11:alimentari:80"]},
+        {"reached": ["A:2026-11:alimentari:80", "A:2026-11:alimentari:100"], "previous": ["A:2026-11:alimentari:80", "A:2026-11:alimentari:100"]}
+      ]},
+      "expected": {"new": [[], ["A:2026-11:alimentari:80"], [], ["A:2026-11:alimentari:100"], []]}
+    },
+    {
+      "id": "EC13_savings_without_contributions",
+      "description": "A goal without contributions has zero progress, even if the account has money",
+      "function": "savings_progress",
+      "input": {"goal": {"goal_id": "G1", "name": "Fund", "target_cents": 360000, "deadline": "2027-11-30"}, "contributions": [], "as_of": "2026-11-30"},
+      "expected": {"progress_cents": 0, "remaining_cents": 360000, "progress_pct": 0.0, "contributions_count": 0}
+    },
+    {
+      "id": "EC14_savings_future_contribution",
+      "description": "A contribution after the reference date and one for another goal are excluded: 50000/360000 = 13.9%",
+      "function": "savings_progress",
+      "input": {"goal": {"goal_id": "G1", "name": "Fund", "target_cents": 360000, "deadline": "2027-11-30"},
+                "contributions": [
+                  {"contribution_id": "C1", "goal_id": "G1", "date": "2026-11-30", "amount_cents": 50000},
+                  {"contribution_id": "C2", "goal_id": "G1", "date": "2026-12-15", "amount_cents": 30000},
+                  {"contribution_id": "C3", "goal_id": "G2", "date": "2026-11-01", "amount_cents": 99900}
+                ],
+                "as_of": "2026-11-30"},
+      "expected": {"progress_cents": 50000, "remaining_cents": 310000, "progress_pct": 13.9, "contributions_count": 1}
+    },
+    {
+      "id": "EC15_bill_does_not_change_balance",
+      "description": "Integration: uploading a EUR 96 bill (document) does not change get_balance and adds no transaction",
+      "function": "integration",
+      "input": {"document_amount_cents": 9600},
+      "expected": {"balance_delta_cents": 0, "new_transactions": 0}
+    },
+    {
+      "id": "EC16_unknown_category",
+      "description": "Integration: a row with a category outside the vocabulary (e.g. 'crypto') is rejected by the import",
+      "function": "integration",
+      "input": {"category": "crypto"},
+      "expected": {"imported": 0, "errors": 1}
+    }
+  ]
+}

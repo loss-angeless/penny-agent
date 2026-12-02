@@ -1,0 +1,3539 @@
+{
+  "generated_by": "simulation/reference_outputs.py",
+  "source_seed": 20261201,
+  "source_files_sha256": {
+    "demo_events_A.csv": "df5b616c47a4fb604f9154ed5a432fd2a7bee7d2f9503f4f9a3bc4ba886ce12e",
+    "demo_events_A.json": "2f9fbb786c0cbba7f0687bb13d560c378caba1c4a5f0de15878588f9accf1565",
+    "demo_events_B.csv": "a8a985b8e2c21d4cefd92add44861268cbc77cd39c05e61eb10bdd4857f3837b",
+    "demo_events_B.json": "bda2b5206bc9763d5fef14746b2ccdc2410a1d46cba83c82ab4f426ed1251d27",
+    "document_candidates.json": "ccdcfc1668e1589dc86b21282f220273e26226b834ecca75fd625c4f0a41905c",
+    "profile_A.csv": "3de3c47ae2feb01a31ec7a451ce829ec3c94832955689807ddd886ffc4d5d073",
+    "profile_A.json": "00758fdd73a622f580f52ca3c560ce98b5dad4c41f77e196e2f6d42a4a4eae56",
+    "profile_A_config.json": "d9bf31c5c113e808e3bed9b46583c711fcdc024884d12d32b55108ecebbdadf9",
+    "profile_B.csv": "6636ad2a3b16f2eab51a54ffad2052628a166a53ba8236c2b662fd9fc27c436d",
+    "profile_B.json": "f5ffab7af8371c0a404213c22c139b9d4a3d386e30cb51509b4592b0fdef4a2f",
+    "profile_B_config.json": "b5ddde04b121c931aed6d54e35b4d6081225ebb1e48f81f44e8e6ad2abd28284"
+  },
+  "definitions": "- ranges are [start, end): start included, end excluded;\n- spent_cents = -(sum of expense + refund rows): positive when money is spent,\n  refunds reduce it and it can become negative; income is never spending;\n- income_cents = sum of `income` rows; net_cents = sum of all rows;\n- balance = opening_balance_cents + sum of amount_cents with posted_at < date;\n- budget level: critical if spent*100 >= limit*critical_pct, warning if\n  spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);\n- threshold event_key: \"<profile>:<YYYY-MM>:<category>:<threshold>\";\n- savings: progress = sum of contributions dated <= as_of_date.",
+  "profiles": {
+    "A": {
+      "opening_balance_cents": 320000,
+      "closing_balance_cents": 1293497,
+      "closing_balance_as_of": "2026-12-01",
+      "transaction_count": 264,
+      "totals": {
+        "start": "2025-12-01",
+        "end": "2026-12-01",
+        "transaction_count": 264,
+        "income_cents": 2611200,
+        "spent_cents": 1637703,
+        "net_cents": 973497,
+        "spent_by_category": {
+          "abbonamenti": 98268,
+          "acquisti": 58840,
+          "alimentari": 316261,
+          "altro": 1800,
+          "casa": 780000,
+          "salute": 38370,
+          "tempo_libero": 142090,
+          "trasporti": 72720,
+          "utenze": 129354
+        },
+        "income_by_category": {
+          "entrate_extra": 31200,
+          "stipendio": 2580000
+        }
+      },
+      "months": {
+        "2025-12": {
+          "start": "2025-12-01",
+          "end": "2026-01-01",
+          "transaction_count": 25,
+          "income_cents": 380000,
+          "spent_cents": 143835,
+          "net_cents": 236165,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 12980,
+            "alimentari": 24650,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 5330,
+            "trasporti": 6790,
+            "utenze": 20746
+          },
+          "income_by_category": {
+            "stipendio": 380000
+          },
+          "end_balance_cents": 556165
+        },
+        "2026-01": {
+          "start": "2026-01-01",
+          "end": "2026-02-01",
+          "transaction_count": 20,
+          "income_cents": 200000,
+          "spent_cents": 124993,
+          "net_cents": 75007,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 8420,
+            "alimentari": 26040,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 4950,
+            "trasporti": 5290,
+            "utenze": 6954
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 631172
+        },
+        "2026-02": {
+          "start": "2026-02-01",
+          "end": "2026-03-01",
+          "transaction_count": 22,
+          "income_cents": 200000,
+          "spent_cents": 138761,
+          "net_cents": 61239,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 8380,
+            "alimentari": 26073,
+            "altro": 150,
+            "casa": 65000,
+            "salute": 1440,
+            "tempo_libero": 6160,
+            "trasporti": 5470,
+            "utenze": 17899
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 692411
+        },
+        "2026-03": {
+          "start": "2026-03-01",
+          "end": "2026-04-01",
+          "transaction_count": 23,
+          "income_cents": 200000,
+          "spent_cents": 126786,
+          "net_cents": 73214,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 1930,
+            "alimentari": 26776,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 7090,
+            "trasporti": 3500,
+            "utenze": 14151
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 765625
+        },
+        "2026-04": {
+          "start": "2026-04-01",
+          "end": "2026-05-01",
+          "transaction_count": 22,
+          "income_cents": 200000,
+          "spent_cents": 164393,
+          "net_cents": 35607,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 3550,
+            "alimentari": 29776,
+            "altro": 150,
+            "casa": 65000,
+            "salute": 32000,
+            "tempo_libero": 8760,
+            "trasporti": 6560,
+            "utenze": 10408
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 801232
+        },
+        "2026-05": {
+          "start": "2026-05-01",
+          "end": "2026-06-01",
+          "transaction_count": 23,
+          "income_cents": 200000,
+          "spent_cents": 138142,
+          "net_cents": 61858,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 6640,
+            "alimentari": 32087,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 11150,
+            "trasporti": 5610,
+            "utenze": 9316
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 863090
+        },
+        "2026-06": {
+          "start": "2026-06-01",
+          "end": "2026-07-01",
+          "transaction_count": 21,
+          "income_cents": 200000,
+          "spent_cents": 125795,
+          "net_cents": 74205,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "alimentari": 25847,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 11570,
+            "trasporti": 6840,
+            "utenze": 8199
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 937295
+        },
+        "2026-07": {
+          "start": "2026-07-01",
+          "end": "2026-08-01",
+          "transaction_count": 22,
+          "income_cents": 231200,
+          "spent_cents": 126723,
+          "net_cents": 104477,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 3780,
+            "alimentari": 25775,
+            "altro": 150,
+            "casa": 65000,
+            "salute": 2730,
+            "tempo_libero": 9910,
+            "trasporti": 3500,
+            "utenze": 7689
+          },
+          "income_by_category": {
+            "entrate_extra": 31200,
+            "stipendio": 200000
+          },
+          "end_balance_cents": 1041772
+        },
+        "2026-08": {
+          "start": "2026-08-01",
+          "end": "2026-09-01",
+          "transaction_count": 20,
+          "income_cents": 200000,
+          "spent_cents": 165757,
+          "net_cents": 34243,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "alimentari": 28572,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 53820,
+            "trasporti": 6110,
+            "utenze": 3916
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 1076015
+        },
+        "2026-09": {
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "transaction_count": 21,
+          "income_cents": 200000,
+          "spent_cents": 124967,
+          "net_cents": 75033,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "alimentari": 20388,
+            "altro": 150,
+            "casa": 65000,
+            "salute": 2200,
+            "tempo_libero": 6790,
+            "trasporti": 7490,
+            "utenze": 14760
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 1151048
+        },
+        "2026-10": {
+          "start": "2026-10-01",
+          "end": "2026-11-01",
+          "transaction_count": 22,
+          "income_cents": 200000,
+          "spent_cents": 126497,
+          "net_cents": 73503,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 4260,
+            "alimentari": 26501,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 9220,
+            "trasporti": 7020,
+            "utenze": 6157
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 1224551
+        },
+        "2026-11": {
+          "start": "2026-11-01",
+          "end": "2026-12-01",
+          "transaction_count": 23,
+          "income_cents": 200000,
+          "spent_cents": 131054,
+          "net_cents": 68946,
+          "spent_by_category": {
+            "abbonamenti": 8189,
+            "acquisti": 8900,
+            "alimentari": 23776,
+            "altro": 150,
+            "casa": 65000,
+            "tempo_libero": 7340,
+            "trasporti": 8540,
+            "utenze": 9159
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "end_balance_cents": 1293497
+        }
+      },
+      "weeks": {
+        "2025-12-01": {
+          "start": "2025-12-01",
+          "end": "2025-12-08",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 81975,
+          "net_cents": -81975,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 5915,
+            "casa": 65000,
+            "tempo_libero": 3660,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-08": {
+          "start": "2025-12-08",
+          "end": "2025-12-15",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 9524,
+          "net_cents": -9524,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 5544,
+            "tempo_libero": 990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-15": {
+          "start": "2025-12-15",
+          "end": "2025-12-22",
+          "transaction_count": 9,
+          "income_cents": 180000,
+          "spent_cents": 43059,
+          "net_cents": 136941,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "acquisti": 11000,
+            "alimentari": 6044,
+            "tempo_libero": 680,
+            "trasporti": 3290,
+            "utenze": 20746
+          },
+          "income_by_category": {
+            "stipendio": 180000
+          },
+          "partial": false
+        },
+        "2025-12-22": {
+          "start": "2025-12-22",
+          "end": "2025-12-29",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 6780,
+          "net_cents": 193220,
+          "spent_by_category": {
+            "acquisti": 1980,
+            "alimentari": 4650,
+            "altro": 150
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2025-12-29": {
+          "start": "2025-12-29",
+          "end": "2026-01-05",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 18881,
+          "net_cents": -18881,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 7471,
+            "tempo_libero": 4010,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-05": {
+          "start": "2026-01-05",
+          "end": "2026-01-12",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 74224,
+          "net_cents": -74224,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 4444,
+            "casa": 65000,
+            "trasporti": 1790
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-12": {
+          "start": "2026-01-12",
+          "end": "2026-01-19",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 7864,
+          "net_cents": -7864,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "alimentari": 6565
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-19": {
+          "start": "2026-01-19",
+          "end": "2026-01-26",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 13928,
+          "net_cents": -13928,
+          "spent_by_category": {
+            "alimentari": 6034,
+            "tempo_libero": 940,
+            "utenze": 6954
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-26": {
+          "start": "2026-01-26",
+          "end": "2026-02-02",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 12593,
+          "net_cents": 187407,
+          "spent_by_category": {
+            "acquisti": 8420,
+            "alimentari": 4023,
+            "altro": 150
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-02-02": {
+          "start": "2026-02-02",
+          "end": "2026-02-09",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 79168,
+          "net_cents": -79168,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 5688,
+            "casa": 65000,
+            "tempo_libero": 1080,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-09": {
+          "start": "2026-02-09",
+          "end": "2026-02-16",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 15838,
+          "net_cents": -15838,
+          "spent_by_category": {
+            "abbonamenti": 4289,
+            "acquisti": 3990,
+            "alimentari": 7559
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-16": {
+          "start": "2026-02-16",
+          "end": "2026-02-23",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 34239,
+          "net_cents": -34239,
+          "spent_by_category": {
+            "acquisti": 4390,
+            "alimentari": 6680,
+            "salute": 1440,
+            "tempo_libero": 3830,
+            "utenze": 17899
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-23": {
+          "start": "2026-02-23",
+          "end": "2026-03-02",
+          "transaction_count": 6,
+          "income_cents": 200000,
+          "spent_cents": 9516,
+          "net_cents": 190484,
+          "spent_by_category": {
+            "alimentari": 6146,
+            "altro": 150,
+            "tempo_libero": 1250,
+            "trasporti": 1970
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-03-02": {
+          "start": "2026-03-02",
+          "end": "2026-03-09",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 75949,
+          "net_cents": -75949,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "acquisti": -3990,
+            "alimentari": 7539,
+            "casa": 65000,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-09": {
+          "start": "2026-03-09",
+          "end": "2026-03-16",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 12274,
+          "net_cents": -12274,
+          "spent_by_category": {
+            "abbonamenti": 4289,
+            "alimentari": 7985
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-16": {
+          "start": "2026-03-16",
+          "end": "2026-03-23",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 28742,
+          "net_cents": -28742,
+          "spent_by_category": {
+            "acquisti": 5920,
+            "alimentari": 5821,
+            "tempo_libero": 2850,
+            "utenze": 14151
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-23": {
+          "start": "2026-03-23",
+          "end": "2026-03-30",
+          "transaction_count": 6,
+          "income_cents": 200000,
+          "spent_cents": 9821,
+          "net_cents": 190179,
+          "spent_by_category": {
+            "alimentari": 5431,
+            "altro": 150,
+            "tempo_libero": 4240
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-03-30": {
+          "start": "2026-03-30",
+          "end": "2026-04-06",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 80149,
+          "net_cents": -80149,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 7749,
+            "casa": 65000,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-06": {
+          "start": "2026-04-06",
+          "end": "2026-04-13",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 7308,
+          "net_cents": -7308,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 4318
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-13": {
+          "start": "2026-04-13",
+          "end": "2026-04-20",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 49657,
+          "net_cents": -49657,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "alimentari": 7598,
+            "salute": 32000,
+            "tempo_libero": 8760
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-20": {
+          "start": "2026-04-20",
+          "end": "2026-04-27",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 18084,
+          "net_cents": -18084,
+          "spent_by_category": {
+            "alimentari": 7676,
+            "utenze": 10408
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-27": {
+          "start": "2026-04-27",
+          "end": "2026-05-04",
+          "transaction_count": 8,
+          "income_cents": 200000,
+          "spent_cents": 21125,
+          "net_cents": 178875,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "acquisti": 3550,
+            "alimentari": 6965,
+            "altro": 150,
+            "trasporti": 6560
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-05-04": {
+          "start": "2026-05-04",
+          "end": "2026-05-11",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 76519,
+          "net_cents": -76519,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 7929,
+            "casa": 65000,
+            "tempo_libero": 600
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-11": {
+          "start": "2026-05-11",
+          "end": "2026-05-18",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 7276,
+          "net_cents": -7276,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "alimentari": 5977
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-18": {
+          "start": "2026-05-18",
+          "end": "2026-05-25",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 24673,
+          "net_cents": -24673,
+          "spent_by_category": {
+            "alimentari": 7267,
+            "tempo_libero": 8090,
+            "utenze": 9316
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-25": {
+          "start": "2026-05-25",
+          "end": "2026-06-01",
+          "transaction_count": 7,
+          "income_cents": 200000,
+          "spent_cents": 17744,
+          "net_cents": 182256,
+          "spent_by_category": {
+            "acquisti": 6640,
+            "alimentari": 6384,
+            "altro": 150,
+            "tempo_libero": 2460,
+            "trasporti": 2110
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-06-01": {
+          "start": "2026-06-01",
+          "end": "2026-06-08",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 84446,
+          "net_cents": -84446,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 5886,
+            "casa": 65000,
+            "tempo_libero": 2820,
+            "trasporti": 6840
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-08": {
+          "start": "2026-06-08",
+          "end": "2026-06-15",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 14738,
+          "net_cents": -14738,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 6828,
+            "tempo_libero": 4920
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-15": {
+          "start": "2026-06-15",
+          "end": "2026-06-22",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 20851,
+          "net_cents": -20851,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "alimentari": 7523,
+            "tempo_libero": 3830,
+            "utenze": 8199
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-22": {
+          "start": "2026-06-22",
+          "end": "2026-06-29",
+          "transaction_count": 3,
+          "income_cents": 200000,
+          "spent_cents": 5760,
+          "net_cents": 194240,
+          "spent_by_category": {
+            "alimentari": 5610,
+            "altro": 150
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-06-29": {
+          "start": "2026-06-29",
+          "end": "2026-07-06",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 77509,
+          "net_cents": -77509,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 5109,
+            "casa": 65000,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-06": {
+          "start": "2026-07-06",
+          "end": "2026-07-13",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 16669,
+          "net_cents": -16669,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 7569,
+            "salute": 2730,
+            "tempo_libero": 3380
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-13": {
+          "start": "2026-07-13",
+          "end": "2026-07-20",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 21992,
+          "net_cents": -21992,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "acquisti": 3780,
+            "alimentari": 6704,
+            "tempo_libero": 2520,
+            "utenze": 7689
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-20": {
+          "start": "2026-07-20",
+          "end": "2026-07-27",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 6393,
+          "net_cents": -6393,
+          "spent_by_category": {
+            "alimentari": 6393
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-27": {
+          "start": "2026-07-27",
+          "end": "2026-08-03",
+          "transaction_count": 7,
+          "income_cents": 231200,
+          "spent_cents": 16375,
+          "net_cents": 214825,
+          "spent_by_category": {
+            "alimentari": 6125,
+            "altro": 150,
+            "tempo_libero": 6600,
+            "trasporti": 3500
+          },
+          "income_by_category": {
+            "entrate_extra": 31200,
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-08-03": {
+          "start": "2026-08-03",
+          "end": "2026-08-10",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 124075,
+          "net_cents": -124075,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 5265,
+            "casa": 65000,
+            "tempo_libero": 49910
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-10": {
+          "start": "2026-08-10",
+          "end": "2026-08-17",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 10293,
+          "net_cents": -10293,
+          "spent_by_category": {
+            "abbonamenti": 4289,
+            "alimentari": 6004
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-17": {
+          "start": "2026-08-17",
+          "end": "2026-08-24",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 12355,
+          "net_cents": -12355,
+          "spent_by_category": {
+            "alimentari": 7119,
+            "tempo_libero": 1320,
+            "utenze": 3916
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-24": {
+          "start": "2026-08-24",
+          "end": "2026-08-31",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 6819,
+          "net_cents": 193181,
+          "spent_by_category": {
+            "alimentari": 4059,
+            "altro": 150,
+            "trasporti": 2610
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-08-31": {
+          "start": "2026-08-31",
+          "end": "2026-09-07",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 77401,
+          "net_cents": -77401,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 3861,
+            "casa": 65000,
+            "tempo_libero": 1140,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-07": {
+          "start": "2026-09-07",
+          "end": "2026-09-14",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 18778,
+          "net_cents": -18778,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 5958,
+            "salute": 2200,
+            "tempo_libero": 3640,
+            "trasporti": 3990
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-14": {
+          "start": "2026-09-14",
+          "end": "2026-09-21",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 20205,
+          "net_cents": -20205,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "alimentari": 4146,
+            "utenze": 14760
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-21": {
+          "start": "2026-09-21",
+          "end": "2026-09-28",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 6596,
+          "net_cents": 193404,
+          "spent_by_category": {
+            "alimentari": 4586,
+            "tempo_libero": 2010
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-09-28": {
+          "start": "2026-09-28",
+          "end": "2026-10-05",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 18892,
+          "net_cents": -18892,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "acquisti": 4260,
+            "alimentari": 7082,
+            "altro": 150,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-05": {
+          "start": "2026-10-05",
+          "end": "2026-10-12",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 77975,
+          "net_cents": -77975,
+          "spent_by_category": {
+            "abbonamenti": 2990,
+            "alimentari": 5535,
+            "casa": 65000,
+            "tempo_libero": 4450
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-12": {
+          "start": "2026-10-12",
+          "end": "2026-10-19",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 8561,
+          "net_cents": -8561,
+          "spent_by_category": {
+            "abbonamenti": 1299,
+            "alimentari": 3912,
+            "tempo_libero": 3350
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-19": {
+          "start": "2026-10-19",
+          "end": "2026-10-26",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 14130,
+          "net_cents": -14130,
+          "spent_by_category": {
+            "alimentari": 6553,
+            "tempo_libero": 1420,
+            "utenze": 6157
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-26": {
+          "start": "2026-10-26",
+          "end": "2026-11-02",
+          "transaction_count": 4,
+          "income_cents": 200000,
+          "spent_cents": 8926,
+          "net_cents": 191074,
+          "spent_by_category": {
+            "alimentari": 5256,
+            "altro": 150,
+            "trasporti": 3520
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-11-02": {
+          "start": "2026-11-02",
+          "end": "2026-11-09",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 78800,
+          "net_cents": -78800,
+          "spent_by_category": {
+            "abbonamenti": 3900,
+            "alimentari": 5410,
+            "casa": 65000,
+            "tempo_libero": 990,
+            "trasporti": 3500
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-09": {
+          "start": "2026-11-09",
+          "end": "2026-11-16",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 14922,
+          "net_cents": -14922,
+          "spent_by_category": {
+            "abbonamenti": 4289,
+            "alimentari": 7813,
+            "tempo_libero": 1270,
+            "trasporti": 1550
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-16": {
+          "start": "2026-11-16",
+          "end": "2026-11-23",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 18671,
+          "net_cents": -18671,
+          "spent_by_category": {
+            "alimentari": 4692,
+            "tempo_libero": 1330,
+            "trasporti": 3490,
+            "utenze": 9159
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-23": {
+          "start": "2026-11-23",
+          "end": "2026-11-30",
+          "transaction_count": 7,
+          "income_cents": 200000,
+          "spent_cents": 18661,
+          "net_cents": 181339,
+          "spent_by_category": {
+            "acquisti": 8900,
+            "alimentari": 5861,
+            "altro": 150,
+            "tempo_libero": 3750
+          },
+          "income_by_category": {
+            "stipendio": 200000
+          },
+          "partial": false
+        },
+        "2026-11-30": {
+          "start": "2026-11-30",
+          "end": "2026-12-01",
+          "transaction_count": 0,
+          "income_cents": 0,
+          "spent_cents": 0,
+          "net_cents": 0,
+          "spent_by_category": {},
+          "income_by_category": {},
+          "partial": true
+        }
+      },
+      "budget_status": {
+        "2025-12": {
+          "acquisti": {
+            "limit_cents": 25000,
+            "spent_cents": 12980,
+            "remaining_cents": 12020,
+            "used_pct": 51.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 24650,
+            "remaining_cents": 11350,
+            "used_pct": 68.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 5330,
+            "remaining_cents": 14670,
+            "used_pct": 26.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 6790,
+            "remaining_cents": 5210,
+            "used_pct": 56.6,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-01": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 8420,
+            "remaining_cents": 6580,
+            "used_pct": 56.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 26040,
+            "remaining_cents": 9960,
+            "used_pct": 72.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 4950,
+            "remaining_cents": 15050,
+            "used_pct": 24.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 5290,
+            "remaining_cents": 6710,
+            "used_pct": 44.1,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-02": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 8380,
+            "remaining_cents": 6620,
+            "used_pct": 55.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 26073,
+            "remaining_cents": 9927,
+            "used_pct": 72.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 6160,
+            "remaining_cents": 13840,
+            "used_pct": 30.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 5470,
+            "remaining_cents": 6530,
+            "used_pct": 45.6,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-03": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 1930,
+            "remaining_cents": 13070,
+            "used_pct": 12.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 26776,
+            "remaining_cents": 9224,
+            "used_pct": 74.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 7090,
+            "remaining_cents": 12910,
+            "used_pct": 35.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 3500,
+            "remaining_cents": 8500,
+            "used_pct": 29.2,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-04": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 3550,
+            "remaining_cents": 11450,
+            "used_pct": 23.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 29776,
+            "remaining_cents": 6224,
+            "used_pct": 82.7,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 8760,
+            "remaining_cents": 11240,
+            "used_pct": 43.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 6560,
+            "remaining_cents": 5440,
+            "used_pct": 54.7,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-05": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 6640,
+            "remaining_cents": 8360,
+            "used_pct": 44.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 32087,
+            "remaining_cents": 3913,
+            "used_pct": 89.1,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 11150,
+            "remaining_cents": 8850,
+            "used_pct": 55.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 5610,
+            "remaining_cents": 6390,
+            "used_pct": 46.8,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-06": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 0,
+            "remaining_cents": 15000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 25847,
+            "remaining_cents": 10153,
+            "used_pct": 71.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 11570,
+            "remaining_cents": 8430,
+            "used_pct": 57.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 6840,
+            "remaining_cents": 5160,
+            "used_pct": 57.0,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-07": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 3780,
+            "remaining_cents": 11220,
+            "used_pct": 25.2,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 25775,
+            "remaining_cents": 10225,
+            "used_pct": 71.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 9910,
+            "remaining_cents": 10090,
+            "used_pct": 49.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 3500,
+            "remaining_cents": 8500,
+            "used_pct": 29.2,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-08": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 0,
+            "remaining_cents": 15000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 28572,
+            "remaining_cents": 7428,
+            "used_pct": 79.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 65000,
+            "spent_cents": 53820,
+            "remaining_cents": 11180,
+            "used_pct": 82.8,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 6110,
+            "remaining_cents": 5890,
+            "used_pct": 50.9,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-09": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 0,
+            "remaining_cents": 15000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 20388,
+            "remaining_cents": 15612,
+            "used_pct": 56.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 6790,
+            "remaining_cents": 13210,
+            "used_pct": 34.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 7490,
+            "remaining_cents": 4510,
+            "used_pct": 62.4,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-10": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 4260,
+            "remaining_cents": 10740,
+            "used_pct": 28.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 26501,
+            "remaining_cents": 9499,
+            "used_pct": 73.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 9220,
+            "remaining_cents": 10780,
+            "used_pct": 46.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 7020,
+            "remaining_cents": 4980,
+            "used_pct": 58.5,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-11": {
+          "acquisti": {
+            "limit_cents": 15000,
+            "spent_cents": 8900,
+            "remaining_cents": 6100,
+            "used_pct": 59.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 36000,
+            "spent_cents": 23776,
+            "remaining_cents": 12224,
+            "used_pct": 66.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 20000,
+            "spent_cents": 7340,
+            "remaining_cents": 12660,
+            "used_pct": 36.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 12000,
+            "spent_cents": 8540,
+            "remaining_cents": 3460,
+            "used_pct": 71.2,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        }
+      },
+      "budget_alerts_by_month": {
+        "2025-12": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-01": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-02": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-03": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-04": {
+          "warning": [
+            "alimentari"
+          ],
+          "critical": []
+        },
+        "2026-05": {
+          "warning": [
+            "alimentari"
+          ],
+          "critical": []
+        },
+        "2026-06": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-07": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-08": {
+          "warning": [
+            "tempo_libero"
+          ],
+          "critical": []
+        },
+        "2026-09": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-10": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-11": {
+          "warning": [],
+          "critical": []
+        }
+      },
+      "threshold_events_history": [
+        "A:2026-04:alimentari:80",
+        "A:2026-05:alimentari:80",
+        "A:2026-08:tempo_libero:80"
+      ],
+      "savings": {
+        "A_GOAL_001": {
+          "name": "Emergency fund",
+          "target_cents": 360000,
+          "progress_cents": 220000,
+          "remaining_cents": 140000,
+          "progress_pct": 61.1,
+          "contributions_count": 11,
+          "deadline": "2027-11-30",
+          "as_of_date": "2026-11-30"
+        }
+      },
+      "min_daily_balance": {
+        "date": "2025-12-14",
+        "balance_cents": 228501
+      },
+      "derived": {
+        "lowest_income_month": "2026-01",
+        "highest_spent_month": "2026-08",
+        "months_with_critical_budget": [],
+        "months_with_negative_net": []
+      },
+      "demo": {
+        "month": "2026-12",
+        "steps": [
+          {
+            "transaction_id": "A_TX_9001",
+            "posted_at": "2026-12-02",
+            "amount_cents": -15000,
+            "category": "alimentari",
+            "balance_after_cents": 1278497,
+            "budget": {
+              "limit_cents": 36000,
+              "spent_cents": 15000,
+              "remaining_cents": 21000,
+              "used_pct": 41.7,
+              "level": "ok",
+              "thresholds_reached": []
+            },
+            "new_alerts": [],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "A_TX_9002",
+            "posted_at": "2026-12-05",
+            "amount_cents": -14500,
+            "category": "alimentari",
+            "balance_after_cents": 1263997,
+            "budget": {
+              "limit_cents": 36000,
+              "spent_cents": 29500,
+              "remaining_cents": 6500,
+              "used_pct": 81.9,
+              "level": "warning",
+              "thresholds_reached": [
+                80
+              ]
+            },
+            "new_alerts": [
+              "A:2026-12:alimentari:80"
+            ],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "A_TX_9003",
+            "posted_at": "2026-12-07",
+            "amount_cents": -7000,
+            "category": "alimentari",
+            "balance_after_cents": 1256997,
+            "budget": {
+              "limit_cents": 36000,
+              "spent_cents": 36500,
+              "remaining_cents": -500,
+              "used_pct": 101.4,
+              "level": "critical",
+              "thresholds_reached": [
+                80,
+                100
+              ]
+            },
+            "new_alerts": [
+              "A:2026-12:alimentari:100"
+            ],
+            "new_alerts_on_repeated_polling": []
+          }
+        ],
+        "final_balance_cents": 1256997
+      },
+      "documents": {
+        "latest_bill_by_service": {
+          "gas": {
+            "transaction_id": "A_TX_0234",
+            "vendor": "Gas Demo",
+            "amount_cents": 6157,
+            "issue_date": "2026-10-01",
+            "due_date": "2026-10-21",
+            "billing_period_start": "2026-08-01",
+            "billing_period_end": "2026-10-01"
+          },
+          "water": {
+            "transaction_id": "A_TX_0212",
+            "vendor": "Water Demo",
+            "amount_cents": 5326,
+            "issue_date": "2026-08-30",
+            "due_date": "2026-09-19",
+            "billing_period_start": "2026-06-01",
+            "billing_period_end": "2026-09-01"
+          },
+          "electricity": {
+            "transaction_id": "A_TX_0256",
+            "vendor": "Power Demo",
+            "amount_cents": 9159,
+            "issue_date": "2026-11-02",
+            "due_date": "2026-11-22",
+            "billing_period_start": "2026-09-01",
+            "billing_period_end": "2026-11-01"
+          }
+        }
+      }
+    },
+    "B": {
+      "opening_balance_cents": 180000,
+      "closing_balance_cents": 488427,
+      "closing_balance_as_of": "2026-12-01",
+      "transaction_count": 254,
+      "totals": {
+        "start": "2025-12-01",
+        "end": "2026-12-01",
+        "transaction_count": 254,
+        "income_cents": 1964600,
+        "spent_cents": 1656173,
+        "net_cents": 308427,
+        "spent_by_category": {
+          "abbonamenti": 72348,
+          "acquisti": 25040,
+          "alimentari": 253503,
+          "altro": 231000,
+          "casa": 660000,
+          "salute": 4990,
+          "tempo_libero": 80730,
+          "trasporti": 253680,
+          "utenze": 74882
+        },
+        "income_by_category": {
+          "entrate_extra": 18000,
+          "stipendio": 1946600
+        }
+      },
+      "months": {
+        "2025-12": {
+          "start": "2025-12-01",
+          "end": "2026-01-01",
+          "transaction_count": 21,
+          "income_cents": 202400,
+          "spent_cents": 129962,
+          "net_cents": 72438,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "acquisti": 9000,
+            "alimentari": 19255,
+            "altro": 9000,
+            "casa": 55000,
+            "tempo_libero": 9940,
+            "trasporti": 11090,
+            "utenze": 10648
+          },
+          "income_by_category": {
+            "stipendio": 202400
+          },
+          "end_balance_cents": 252438
+        },
+        "2026-01": {
+          "start": "2026-01-01",
+          "end": "2026-02-01",
+          "transaction_count": 18,
+          "income_cents": 83500,
+          "spent_cents": 107973,
+          "net_cents": -24473,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 24432,
+            "casa": 55000,
+            "tempo_libero": 2640,
+            "trasporti": 14580,
+            "utenze": 5292
+          },
+          "income_by_category": {
+            "stipendio": 83500
+          },
+          "end_balance_cents": 227965
+        },
+        "2026-02": {
+          "start": "2026-02-01",
+          "end": "2026-03-01",
+          "transaction_count": 22,
+          "income_cents": 146700,
+          "spent_cents": 173263,
+          "net_cents": -26563,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "acquisti": 4970,
+            "alimentari": 18700,
+            "casa": 55000,
+            "tempo_libero": 7620,
+            "trasporti": 68530,
+            "utenze": 12414
+          },
+          "income_by_category": {
+            "stipendio": 146700
+          },
+          "end_balance_cents": 201402
+        },
+        "2026-03": {
+          "start": "2026-03-01",
+          "end": "2026-04-01",
+          "transaction_count": 18,
+          "income_cents": 101900,
+          "spent_cents": 107022,
+          "net_cents": -5122,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 18223,
+            "altro": 9000,
+            "casa": 55000,
+            "tempo_libero": 2230,
+            "trasporti": 10030,
+            "utenze": 6510
+          },
+          "income_by_category": {
+            "stipendio": 101900
+          },
+          "end_balance_cents": 196280
+        },
+        "2026-04": {
+          "start": "2026-04-01",
+          "end": "2026-05-01",
+          "transaction_count": 19,
+          "income_cents": 245600,
+          "spent_cents": 102848,
+          "net_cents": 142752,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 15626,
+            "casa": 55000,
+            "tempo_libero": 9490,
+            "trasporti": 10690,
+            "utenze": 6013
+          },
+          "income_by_category": {
+            "stipendio": 245600
+          },
+          "end_balance_cents": 339032
+        },
+        "2026-05": {
+          "start": "2026-05-01",
+          "end": "2026-06-01",
+          "transaction_count": 23,
+          "income_cents": 221400,
+          "spent_cents": 116296,
+          "net_cents": 105104,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 20130,
+            "casa": 55000,
+            "salute": 3120,
+            "tempo_libero": 9670,
+            "trasporti": 15790,
+            "utenze": 6557
+          },
+          "income_by_category": {
+            "entrate_extra": 18000,
+            "stipendio": 203400
+          },
+          "end_balance_cents": 444136
+        },
+        "2026-06": {
+          "start": "2026-06-01",
+          "end": "2026-07-01",
+          "transaction_count": 25,
+          "income_cents": 138900,
+          "spent_cents": 223521,
+          "net_cents": -84621,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 21109,
+            "altro": 119000,
+            "casa": 55000,
+            "tempo_libero": 7910,
+            "trasporti": 11380,
+            "utenze": 3093
+          },
+          "income_by_category": {
+            "stipendio": 138900
+          },
+          "end_balance_cents": 359515
+        },
+        "2026-07": {
+          "start": "2026-07-01",
+          "end": "2026-08-01",
+          "transaction_count": 21,
+          "income_cents": 248500,
+          "spent_cents": 107360,
+          "net_cents": 141140,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "acquisti": 5630,
+            "alimentari": 23907,
+            "casa": 55000,
+            "tempo_libero": 1920,
+            "trasporti": 9360,
+            "utenze": 5514
+          },
+          "income_by_category": {
+            "stipendio": 248500
+          },
+          "end_balance_cents": 500655
+        },
+        "2026-08": {
+          "start": "2026-08-01",
+          "end": "2026-09-01",
+          "transaction_count": 19,
+          "income_cents": 57700,
+          "spent_cents": 155123,
+          "net_cents": -97423,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "acquisti": 2490,
+            "alimentari": 26346,
+            "casa": 55000,
+            "tempo_libero": 3320,
+            "trasporti": 59570,
+            "utenze": 2368
+          },
+          "income_by_category": {
+            "stipendio": 57700
+          },
+          "end_balance_cents": 403232
+        },
+        "2026-09": {
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "transaction_count": 24,
+          "income_cents": 175700,
+          "spent_cents": 117553,
+          "net_cents": 58147,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "acquisti": -2490,
+            "alimentari": 23374,
+            "altro": 9000,
+            "casa": 55000,
+            "tempo_libero": 6680,
+            "trasporti": 14530,
+            "utenze": 5430
+          },
+          "income_by_category": {
+            "stipendio": 175700
+          },
+          "end_balance_cents": 461379
+        },
+        "2026-10": {
+          "start": "2026-10-01",
+          "end": "2026-11-01",
+          "transaction_count": 23,
+          "income_cents": 214900,
+          "spent_cents": 122857,
+          "net_cents": 92043,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "acquisti": 5440,
+            "alimentari": 23661,
+            "casa": 55000,
+            "salute": 1870,
+            "tempo_libero": 8910,
+            "trasporti": 17710,
+            "utenze": 4237
+          },
+          "income_by_category": {
+            "stipendio": 214900
+          },
+          "end_balance_cents": 553422
+        },
+        "2026-11": {
+          "start": "2026-11-01",
+          "end": "2026-12-01",
+          "transaction_count": 21,
+          "income_cents": 127400,
+          "spent_cents": 192395,
+          "net_cents": -64995,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 18740,
+            "altro": 85000,
+            "casa": 55000,
+            "tempo_libero": 10400,
+            "trasporti": 10420,
+            "utenze": 6806
+          },
+          "income_by_category": {
+            "stipendio": 127400
+          },
+          "end_balance_cents": 488427
+        }
+      },
+      "weeks": {
+        "2025-12-01": {
+          "start": "2025-12-01",
+          "end": "2025-12-08",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 62179,
+          "net_cents": -62179,
+          "spent_by_category": {
+            "abbonamenti": 999,
+            "alimentari": 6180,
+            "casa": 55000
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-08": {
+          "start": "2025-12-08",
+          "end": "2025-12-15",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 23953,
+          "net_cents": -23953,
+          "spent_by_category": {
+            "abbonamenti": 5030,
+            "alimentari": 5353,
+            "altro": 9000,
+            "tempo_libero": 4570
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2025-12-15": {
+          "start": "2025-12-15",
+          "end": "2025-12-22",
+          "transaction_count": 8,
+          "income_cents": 2100,
+          "spent_cents": 34920,
+          "net_cents": -32820,
+          "spent_by_category": {
+            "acquisti": 9000,
+            "alimentari": 4442,
+            "tempo_libero": 5370,
+            "trasporti": 5460,
+            "utenze": 10648
+          },
+          "income_by_category": {
+            "stipendio": 2100
+          },
+          "partial": false
+        },
+        "2025-12-22": {
+          "start": "2025-12-22",
+          "end": "2025-12-29",
+          "transaction_count": 3,
+          "income_cents": 200300,
+          "spent_cents": 8910,
+          "net_cents": 191390,
+          "spent_by_category": {
+            "alimentari": 3280,
+            "trasporti": 5630
+          },
+          "income_by_category": {
+            "stipendio": 200300
+          },
+          "partial": false
+        },
+        "2025-12-29": {
+          "start": "2025-12-29",
+          "end": "2026-01-05",
+          "transaction_count": 2,
+          "income_cents": 0,
+          "spent_cents": 59081,
+          "net_cents": -59081,
+          "spent_by_category": {
+            "alimentari": 4081,
+            "casa": 55000
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-05": {
+          "start": "2026-01-05",
+          "end": "2026-01-12",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 14670,
+          "net_cents": -14670,
+          "spent_by_category": {
+            "abbonamenti": 3589,
+            "alimentari": 5841,
+            "trasporti": 5240
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-12": {
+          "start": "2026-01-12",
+          "end": "2026-01-19",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 11972,
+          "net_cents": -11972,
+          "spent_by_category": {
+            "abbonamenti": 2440,
+            "alimentari": 4932,
+            "trasporti": 4600
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-19": {
+          "start": "2026-01-19",
+          "end": "2026-01-26",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 12717,
+          "net_cents": -12717,
+          "spent_by_category": {
+            "alimentari": 4785,
+            "tempo_libero": 2640,
+            "utenze": 5292
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-01-26": {
+          "start": "2026-01-26",
+          "end": "2026-02-02",
+          "transaction_count": 3,
+          "income_cents": 83500,
+          "spent_cents": 9533,
+          "net_cents": 73967,
+          "spent_by_category": {
+            "alimentari": 4793,
+            "trasporti": 4740
+          },
+          "income_by_category": {
+            "stipendio": 83500
+          },
+          "partial": false
+        },
+        "2026-02-02": {
+          "start": "2026-02-02",
+          "end": "2026-02-09",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 75396,
+          "net_cents": -75396,
+          "spent_by_category": {
+            "abbonamenti": 999,
+            "acquisti": 4970,
+            "alimentari": 4217,
+            "casa": 55000,
+            "tempo_libero": 4670,
+            "trasporti": 5540
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-09": {
+          "start": "2026-02-09",
+          "end": "2026-02-16",
+          "transaction_count": 8,
+          "income_cents": 26100,
+          "spent_cents": 67215,
+          "net_cents": -41115,
+          "spent_by_category": {
+            "abbonamenti": 5030,
+            "alimentari": 4995,
+            "trasporti": 57190
+          },
+          "income_by_category": {
+            "stipendio": 26100
+          },
+          "partial": false
+        },
+        "2026-02-16": {
+          "start": "2026-02-16",
+          "end": "2026-02-23",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 24716,
+          "net_cents": -24716,
+          "spent_by_category": {
+            "alimentari": 3552,
+            "tempo_libero": 2950,
+            "trasporti": 5800,
+            "utenze": 12414
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-02-23": {
+          "start": "2026-02-23",
+          "end": "2026-03-02",
+          "transaction_count": 3,
+          "income_cents": 120600,
+          "spent_cents": 5936,
+          "net_cents": 114664,
+          "spent_by_category": {
+            "alimentari": 5936
+          },
+          "income_by_category": {
+            "stipendio": 120600
+          },
+          "partial": false
+        },
+        "2026-03-02": {
+          "start": "2026-03-02",
+          "end": "2026-03-09",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 59510,
+          "net_cents": -59510,
+          "spent_by_category": {
+            "abbonamenti": 999,
+            "alimentari": 3511,
+            "casa": 55000
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-09": {
+          "start": "2026-03-09",
+          "end": "2026-03-16",
+          "transaction_count": 7,
+          "income_cents": 97500,
+          "spent_cents": 25063,
+          "net_cents": 72437,
+          "spent_by_category": {
+            "abbonamenti": 5030,
+            "alimentari": 5553,
+            "altro": 9000,
+            "trasporti": 5480
+          },
+          "income_by_category": {
+            "stipendio": 97500
+          },
+          "partial": false
+        },
+        "2026-03-16": {
+          "start": "2026-03-16",
+          "end": "2026-03-23",
+          "transaction_count": 5,
+          "income_cents": 4400,
+          "spent_cents": 15371,
+          "net_cents": -10971,
+          "spent_by_category": {
+            "alimentari": 3211,
+            "tempo_libero": 1100,
+            "trasporti": 4550,
+            "utenze": 6510
+          },
+          "income_by_category": {
+            "stipendio": 4400
+          },
+          "partial": false
+        },
+        "2026-03-23": {
+          "start": "2026-03-23",
+          "end": "2026-03-30",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 7078,
+          "net_cents": -7078,
+          "spent_by_category": {
+            "alimentari": 5948,
+            "tempo_libero": 1130
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-03-30": {
+          "start": "2026-03-30",
+          "end": "2026-04-06",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 64920,
+          "net_cents": -64920,
+          "spent_by_category": {
+            "alimentari": 3860,
+            "casa": 55000,
+            "trasporti": 6060
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-06": {
+          "start": "2026-04-06",
+          "end": "2026-04-13",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 11301,
+          "net_cents": -11301,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 2822,
+            "tempo_libero": 2450
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-04-13": {
+          "start": "2026-04-13",
+          "end": "2026-04-20",
+          "transaction_count": 4,
+          "income_cents": 127700,
+          "spent_cents": 13322,
+          "net_cents": 114378,
+          "spent_by_category": {
+            "alimentari": 2809,
+            "tempo_libero": 4500,
+            "utenze": 6013
+          },
+          "income_by_category": {
+            "stipendio": 127700
+          },
+          "partial": false
+        },
+        "2026-04-20": {
+          "start": "2026-04-20",
+          "end": "2026-04-27",
+          "transaction_count": 5,
+          "income_cents": 117900,
+          "spent_cents": 9857,
+          "net_cents": 108043,
+          "spent_by_category": {
+            "alimentari": 4007,
+            "tempo_libero": 1220,
+            "trasporti": 4630
+          },
+          "income_by_category": {
+            "stipendio": 117900
+          },
+          "partial": false
+        },
+        "2026-04-27": {
+          "start": "2026-04-27",
+          "end": "2026-05-04",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 61774,
+          "net_cents": -61774,
+          "spent_by_category": {
+            "alimentari": 5454,
+            "casa": 55000,
+            "tempo_libero": 1320
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-05-04": {
+          "start": "2026-05-04",
+          "end": "2026-05-11",
+          "transaction_count": 5,
+          "income_cents": 80600,
+          "spent_cents": 7963,
+          "net_cents": 72637,
+          "spent_by_category": {
+            "abbonamenti": 3589,
+            "alimentari": 3134,
+            "tempo_libero": 1240
+          },
+          "income_by_category": {
+            "stipendio": 80600
+          },
+          "partial": false
+        },
+        "2026-05-11": {
+          "start": "2026-05-11",
+          "end": "2026-05-18",
+          "transaction_count": 5,
+          "income_cents": 18000,
+          "spent_cents": 11405,
+          "net_cents": 6595,
+          "spent_by_category": {
+            "abbonamenti": 2440,
+            "alimentari": 3085,
+            "salute": 3120,
+            "tempo_libero": 2760
+          },
+          "income_by_category": {
+            "entrate_extra": 18000
+          },
+          "partial": false
+        },
+        "2026-05-18": {
+          "start": "2026-05-18",
+          "end": "2026-05-25",
+          "transaction_count": 7,
+          "income_cents": 122800,
+          "spent_cents": 23133,
+          "net_cents": 99667,
+          "spent_by_category": {
+            "alimentari": 5506,
+            "tempo_libero": 5670,
+            "trasporti": 5400,
+            "utenze": 6557
+          },
+          "income_by_category": {
+            "stipendio": 122800
+          },
+          "partial": false
+        },
+        "2026-05-25": {
+          "start": "2026-05-25",
+          "end": "2026-06-01",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 15469,
+          "net_cents": -15469,
+          "spent_by_category": {
+            "alimentari": 5079,
+            "trasporti": 10390
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-01": {
+          "start": "2026-06-01",
+          "end": "2026-06-08",
+          "transaction_count": 6,
+          "income_cents": 65800,
+          "spent_cents": 68264,
+          "net_cents": -2464,
+          "spent_by_category": {
+            "abbonamenti": 999,
+            "alimentari": 5995,
+            "casa": 55000,
+            "trasporti": 6270
+          },
+          "income_by_category": {
+            "stipendio": 65800
+          },
+          "partial": false
+        },
+        "2026-06-08": {
+          "start": "2026-06-08",
+          "end": "2026-06-15",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 20007,
+          "net_cents": -20007,
+          "spent_by_category": {
+            "abbonamenti": 5030,
+            "alimentari": 4077,
+            "altro": 9000,
+            "tempo_libero": 1900
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-06-15": {
+          "start": "2026-06-15",
+          "end": "2026-06-22",
+          "transaction_count": 6,
+          "income_cents": 65900,
+          "spent_cents": 11388,
+          "net_cents": 54512,
+          "spent_by_category": {
+            "alimentari": 5255,
+            "tempo_libero": 3040,
+            "utenze": 3093
+          },
+          "income_by_category": {
+            "stipendio": 65900
+          },
+          "partial": false
+        },
+        "2026-06-22": {
+          "start": "2026-06-22",
+          "end": "2026-06-29",
+          "transaction_count": 4,
+          "income_cents": 7200,
+          "spent_cents": 8752,
+          "net_cents": -1552,
+          "spent_by_category": {
+            "alimentari": 5782,
+            "tempo_libero": 2970
+          },
+          "income_by_category": {
+            "stipendio": 7200
+          },
+          "partial": false
+        },
+        "2026-06-29": {
+          "start": "2026-06-29",
+          "end": "2026-07-06",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 186654,
+          "net_cents": -186654,
+          "spent_by_category": {
+            "acquisti": 5630,
+            "alimentari": 6244,
+            "altro": 110000,
+            "casa": 55000,
+            "trasporti": 9780
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-06": {
+          "start": "2026-07-06",
+          "end": "2026-07-13",
+          "transaction_count": 7,
+          "income_cents": 0,
+          "spent_cents": 17073,
+          "net_cents": -17073,
+          "spent_by_category": {
+            "abbonamenti": 6029,
+            "alimentari": 5504,
+            "tempo_libero": 850,
+            "trasporti": 4690
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-07-13": {
+          "start": "2026-07-13",
+          "end": "2026-07-20",
+          "transaction_count": 4,
+          "income_cents": 7300,
+          "spent_cents": 7203,
+          "net_cents": 97,
+          "spent_by_category": {
+            "alimentari": 6133,
+            "tempo_libero": 1070
+          },
+          "income_by_category": {
+            "stipendio": 7300
+          },
+          "partial": false
+        },
+        "2026-07-20": {
+          "start": "2026-07-20",
+          "end": "2026-07-27",
+          "transaction_count": 5,
+          "income_cents": 241200,
+          "spent_cents": 11540,
+          "net_cents": 229660,
+          "spent_by_category": {
+            "alimentari": 6026,
+            "utenze": 5514
+          },
+          "income_by_category": {
+            "stipendio": 241200
+          },
+          "partial": false
+        },
+        "2026-07-27": {
+          "start": "2026-07-27",
+          "end": "2026-08-03",
+          "transaction_count": 1,
+          "income_cents": 0,
+          "spent_cents": 4771,
+          "net_cents": -4771,
+          "spent_by_category": {
+            "alimentari": 4771
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-03": {
+          "start": "2026-08-03",
+          "end": "2026-08-10",
+          "transaction_count": 8,
+          "income_cents": 57700,
+          "spent_cents": 73342,
+          "net_cents": -15642,
+          "spent_by_category": {
+            "abbonamenti": 999,
+            "acquisti": 2490,
+            "alimentari": 5623,
+            "casa": 55000,
+            "tempo_libero": 3320,
+            "trasporti": 5910
+          },
+          "income_by_category": {
+            "stipendio": 57700
+          },
+          "partial": false
+        },
+        "2026-08-10": {
+          "start": "2026-08-10",
+          "end": "2026-08-17",
+          "transaction_count": 4,
+          "income_cents": 0,
+          "spent_cents": 10065,
+          "net_cents": -10065,
+          "spent_by_category": {
+            "abbonamenti": 5030,
+            "alimentari": 5035
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-17": {
+          "start": "2026-08-17",
+          "end": "2026-08-24",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 62843,
+          "net_cents": -62843,
+          "spent_by_category": {
+            "alimentari": 6815,
+            "trasporti": 53660,
+            "utenze": 2368
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-24": {
+          "start": "2026-08-24",
+          "end": "2026-08-31",
+          "transaction_count": 1,
+          "income_cents": 0,
+          "spent_cents": 4102,
+          "net_cents": -4102,
+          "spent_by_category": {
+            "alimentari": 4102
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-08-31": {
+          "start": "2026-08-31",
+          "end": "2026-09-07",
+          "transaction_count": 6,
+          "income_cents": 69000,
+          "spent_cents": 66133,
+          "net_cents": 2867,
+          "spent_by_category": {
+            "abbonamenti": 999,
+            "alimentari": 5944,
+            "casa": 55000,
+            "trasporti": 4190
+          },
+          "income_by_category": {
+            "stipendio": 69000
+          },
+          "partial": false
+        },
+        "2026-09-07": {
+          "start": "2026-09-07",
+          "end": "2026-09-14",
+          "transaction_count": 9,
+          "income_cents": 22800,
+          "spent_cents": 26212,
+          "net_cents": -3412,
+          "spent_by_category": {
+            "abbonamenti": 5030,
+            "acquisti": -2490,
+            "alimentari": 5602,
+            "altro": 9000,
+            "tempo_libero": 3870,
+            "trasporti": 5200
+          },
+          "income_by_category": {
+            "stipendio": 22800
+          },
+          "partial": false
+        },
+        "2026-09-14": {
+          "start": "2026-09-14",
+          "end": "2026-09-21",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 10188,
+          "net_cents": -10188,
+          "spent_by_category": {
+            "alimentari": 5048,
+            "trasporti": 5140
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-09-21": {
+          "start": "2026-09-21",
+          "end": "2026-09-28",
+          "transaction_count": 5,
+          "income_cents": 83900,
+          "spent_cents": 13881,
+          "net_cents": 70019,
+          "spent_by_category": {
+            "alimentari": 5641,
+            "tempo_libero": 2810,
+            "utenze": 5430
+          },
+          "income_by_category": {
+            "stipendio": 83900
+          },
+          "partial": false
+        },
+        "2026-09-28": {
+          "start": "2026-09-28",
+          "end": "2026-10-05",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 60702,
+          "net_cents": -60702,
+          "spent_by_category": {
+            "alimentari": 5702,
+            "casa": 55000
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-05": {
+          "start": "2026-10-05",
+          "end": "2026-10-12",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 21068,
+          "net_cents": -21068,
+          "spent_by_category": {
+            "abbonamenti": 3589,
+            "acquisti": 5440,
+            "alimentari": 4589,
+            "salute": 1870,
+            "trasporti": 5580
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-12": {
+          "start": "2026-10-12",
+          "end": "2026-10-19",
+          "transaction_count": 7,
+          "income_cents": 214900,
+          "spent_cents": 17889,
+          "net_cents": 197011,
+          "spent_by_category": {
+            "abbonamenti": 2440,
+            "alimentari": 4919,
+            "tempo_libero": 4650,
+            "trasporti": 5880
+          },
+          "income_by_category": {
+            "stipendio": 214900
+          },
+          "partial": false
+        },
+        "2026-10-19": {
+          "start": "2026-10-19",
+          "end": "2026-10-26",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 16040,
+          "net_cents": -16040,
+          "spent_by_category": {
+            "alimentari": 4853,
+            "tempo_libero": 700,
+            "trasporti": 6250,
+            "utenze": 4237
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-10-26": {
+          "start": "2026-10-26",
+          "end": "2026-11-02",
+          "transaction_count": 3,
+          "income_cents": 0,
+          "spent_cents": 8297,
+          "net_cents": -8297,
+          "spent_by_category": {
+            "alimentari": 4737,
+            "tempo_libero": 3560
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-02": {
+          "start": "2026-11-02",
+          "end": "2026-11-09",
+          "transaction_count": 6,
+          "income_cents": 0,
+          "spent_cents": 70733,
+          "net_cents": -70733,
+          "spent_by_category": {
+            "abbonamenti": 999,
+            "alimentari": 3734,
+            "casa": 55000,
+            "tempo_libero": 5690,
+            "trasporti": 5310
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-09": {
+          "start": "2026-11-09",
+          "end": "2026-11-16",
+          "transaction_count": 5,
+          "income_cents": 0,
+          "spent_cents": 14452,
+          "net_cents": -14452,
+          "spent_by_category": {
+            "abbonamenti": 5030,
+            "alimentari": 4712,
+            "tempo_libero": 4710
+          },
+          "income_by_category": {},
+          "partial": false
+        },
+        "2026-11-16": {
+          "start": "2026-11-16",
+          "end": "2026-11-23",
+          "transaction_count": 5,
+          "income_cents": 94700,
+          "spent_cents": 11852,
+          "net_cents": 82848,
+          "spent_by_category": {
+            "alimentari": 5046,
+            "utenze": 6806
+          },
+          "income_by_category": {
+            "stipendio": 94700
+          },
+          "partial": false
+        },
+        "2026-11-23": {
+          "start": "2026-11-23",
+          "end": "2026-11-30",
+          "transaction_count": 4,
+          "income_cents": 32700,
+          "spent_cents": 10358,
+          "net_cents": 22342,
+          "spent_by_category": {
+            "alimentari": 5248,
+            "trasporti": 5110
+          },
+          "income_by_category": {
+            "stipendio": 32700
+          },
+          "partial": false
+        },
+        "2026-11-30": {
+          "start": "2026-11-30",
+          "end": "2026-12-01",
+          "transaction_count": 1,
+          "income_cents": 0,
+          "spent_cents": 85000,
+          "net_cents": -85000,
+          "spent_by_category": {
+            "altro": 85000
+          },
+          "income_by_category": {},
+          "partial": true
+        }
+      },
+      "budget_status": {
+        "2025-12": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 9000,
+            "remaining_cents": 1000,
+            "used_pct": 90.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 19255,
+            "remaining_cents": 6745,
+            "used_pct": 74.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 9940,
+            "remaining_cents": 5060,
+            "used_pct": 66.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 11090,
+            "remaining_cents": 8910,
+            "used_pct": 55.5,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-01": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 24432,
+            "remaining_cents": 1568,
+            "used_pct": 94.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 2640,
+            "remaining_cents": 12360,
+            "used_pct": 17.6,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 14580,
+            "remaining_cents": 5420,
+            "used_pct": 72.9,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-02": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 4970,
+            "remaining_cents": 5030,
+            "used_pct": 49.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 18700,
+            "remaining_cents": 7300,
+            "used_pct": 71.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 7620,
+            "remaining_cents": 7380,
+            "used_pct": 50.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 68530,
+            "remaining_cents": -48530,
+            "used_pct": 342.6,
+            "level": "critical",
+            "thresholds_reached": [
+              80,
+              100
+            ]
+          }
+        },
+        "2026-03": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 18223,
+            "remaining_cents": 7777,
+            "used_pct": 70.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 2230,
+            "remaining_cents": 12770,
+            "used_pct": 14.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 10030,
+            "remaining_cents": 9970,
+            "used_pct": 50.1,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-04": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 15626,
+            "remaining_cents": 10374,
+            "used_pct": 60.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 9490,
+            "remaining_cents": 5510,
+            "used_pct": 63.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 10690,
+            "remaining_cents": 9310,
+            "used_pct": 53.5,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-05": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 20130,
+            "remaining_cents": 5870,
+            "used_pct": 77.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 9670,
+            "remaining_cents": 5330,
+            "used_pct": 64.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 15790,
+            "remaining_cents": 4210,
+            "used_pct": 79.0,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-06": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 21109,
+            "remaining_cents": 4891,
+            "used_pct": 81.2,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 7910,
+            "remaining_cents": 7090,
+            "used_pct": 52.7,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 11380,
+            "remaining_cents": 8620,
+            "used_pct": 56.9,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-07": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 5630,
+            "remaining_cents": 4370,
+            "used_pct": 56.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 23907,
+            "remaining_cents": 2093,
+            "used_pct": 92.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 1920,
+            "remaining_cents": 13080,
+            "used_pct": 12.8,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 9360,
+            "remaining_cents": 10640,
+            "used_pct": 46.8,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-08": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 2490,
+            "remaining_cents": 7510,
+            "used_pct": 24.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 26346,
+            "remaining_cents": -346,
+            "used_pct": 101.3,
+            "level": "critical",
+            "thresholds_reached": [
+              80,
+              100
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 3320,
+            "remaining_cents": 11680,
+            "used_pct": 22.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 59570,
+            "remaining_cents": -39570,
+            "used_pct": 297.9,
+            "level": "critical",
+            "thresholds_reached": [
+              80,
+              100
+            ]
+          }
+        },
+        "2026-09": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": -2490,
+            "remaining_cents": 12490,
+            "used_pct": -24.9,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 23374,
+            "remaining_cents": 2626,
+            "used_pct": 89.9,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 6680,
+            "remaining_cents": 8320,
+            "used_pct": 44.5,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 14530,
+            "remaining_cents": 5470,
+            "used_pct": 72.7,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        },
+        "2026-10": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 5440,
+            "remaining_cents": 4560,
+            "used_pct": 54.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 23661,
+            "remaining_cents": 2339,
+            "used_pct": 91.0,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 8910,
+            "remaining_cents": 6090,
+            "used_pct": 59.4,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 17710,
+            "remaining_cents": 2290,
+            "used_pct": 88.5,
+            "level": "warning",
+            "thresholds_reached": [
+              80
+            ]
+          }
+        },
+        "2026-11": {
+          "acquisti": {
+            "limit_cents": 10000,
+            "spent_cents": 0,
+            "remaining_cents": 10000,
+            "used_pct": 0.0,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "alimentari": {
+            "limit_cents": 26000,
+            "spent_cents": 18740,
+            "remaining_cents": 7260,
+            "used_pct": 72.1,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "tempo_libero": {
+            "limit_cents": 15000,
+            "spent_cents": 10400,
+            "remaining_cents": 4600,
+            "used_pct": 69.3,
+            "level": "ok",
+            "thresholds_reached": []
+          },
+          "trasporti": {
+            "limit_cents": 20000,
+            "spent_cents": 10420,
+            "remaining_cents": 9580,
+            "used_pct": 52.1,
+            "level": "ok",
+            "thresholds_reached": []
+          }
+        }
+      },
+      "budget_alerts_by_month": {
+        "2025-12": {
+          "warning": [
+            "acquisti"
+          ],
+          "critical": []
+        },
+        "2026-01": {
+          "warning": [
+            "alimentari"
+          ],
+          "critical": []
+        },
+        "2026-02": {
+          "warning": [],
+          "critical": [
+            "trasporti"
+          ]
+        },
+        "2026-03": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-04": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-05": {
+          "warning": [],
+          "critical": []
+        },
+        "2026-06": {
+          "warning": [
+            "alimentari"
+          ],
+          "critical": []
+        },
+        "2026-07": {
+          "warning": [
+            "alimentari"
+          ],
+          "critical": []
+        },
+        "2026-08": {
+          "warning": [],
+          "critical": [
+            "alimentari",
+            "trasporti"
+          ]
+        },
+        "2026-09": {
+          "warning": [
+            "alimentari"
+          ],
+          "critical": []
+        },
+        "2026-10": {
+          "warning": [
+            "alimentari",
+            "trasporti"
+          ],
+          "critical": []
+        },
+        "2026-11": {
+          "warning": [],
+          "critical": []
+        }
+      },
+      "threshold_events_history": [
+        "B:2025-12:acquisti:80",
+        "B:2026-01:alimentari:80",
+        "B:2026-02:trasporti:80",
+        "B:2026-02:trasporti:100",
+        "B:2026-06:alimentari:80",
+        "B:2026-07:alimentari:80",
+        "B:2026-08:alimentari:80",
+        "B:2026-08:alimentari:100",
+        "B:2026-08:trasporti:80",
+        "B:2026-08:trasporti:100",
+        "B:2026-09:alimentari:80",
+        "B:2026-10:alimentari:80",
+        "B:2026-10:trasporti:80"
+      ],
+      "savings": {
+        "B_GOAL_001": {
+          "name": "Lean-month buffer",
+          "target_cents": 150000,
+          "progress_cents": 70000,
+          "remaining_cents": 80000,
+          "progress_pct": 46.7,
+          "contributions_count": 4,
+          "deadline": "2026-12-31",
+          "as_of_date": "2026-11-30"
+        }
+      },
+      "min_daily_balance": {
+        "date": "2025-12-21",
+        "balance_cents": 61048
+      },
+      "derived": {
+        "lowest_income_month": "2026-08",
+        "highest_spent_month": "2026-06",
+        "months_with_critical_budget": [
+          "2026-02",
+          "2026-08"
+        ],
+        "months_with_negative_net": [
+          "2026-01",
+          "2026-02",
+          "2026-03",
+          "2026-06",
+          "2026-08",
+          "2026-11"
+        ]
+      },
+      "demo": {
+        "month": "2026-12",
+        "steps": [
+          {
+            "transaction_id": "B_TX_9001",
+            "posted_at": "2026-12-03",
+            "amount_cents": -6000,
+            "category": "trasporti",
+            "balance_after_cents": 482427,
+            "budget": {
+              "limit_cents": 20000,
+              "spent_cents": 6000,
+              "remaining_cents": 14000,
+              "used_pct": 30.0,
+              "level": "ok",
+              "thresholds_reached": []
+            },
+            "new_alerts": [],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "B_TX_9002",
+            "posted_at": "2026-12-05",
+            "amount_cents": -10500,
+            "category": "trasporti",
+            "balance_after_cents": 471927,
+            "budget": {
+              "limit_cents": 20000,
+              "spent_cents": 16500,
+              "remaining_cents": 3500,
+              "used_pct": 82.5,
+              "level": "warning",
+              "thresholds_reached": [
+                80
+              ]
+            },
+            "new_alerts": [
+              "B:2026-12:trasporti:80"
+            ],
+            "new_alerts_on_repeated_polling": []
+          },
+          {
+            "transaction_id": "B_TX_9003",
+            "posted_at": "2026-12-07",
+            "amount_cents": -5000,
+            "category": "trasporti",
+            "balance_after_cents": 466927,
+            "budget": {
+              "limit_cents": 20000,
+              "spent_cents": 21500,
+              "remaining_cents": -1500,
+              "used_pct": 107.5,
+              "level": "critical",
+              "thresholds_reached": [
+                80,
+                100
+              ]
+            },
+            "new_alerts": [
+              "B:2026-12:trasporti:100"
+            ],
+            "new_alerts_on_repeated_polling": []
+          }
+        ],
+        "final_balance_cents": 466927
+      },
+      "documents": {
+        "latest_bill_by_service": {
+          "gas": {
+            "transaction_id": "B_TX_0226",
+            "vendor": "Gas Demo",
+            "amount_cents": 4237,
+            "issue_date": "2026-09-29",
+            "due_date": "2026-10-19",
+            "billing_period_start": "2026-08-01",
+            "billing_period_end": "2026-10-01"
+          },
+          "electricity": {
+            "transaction_id": "B_TX_0246",
+            "vendor": "Power Demo",
+            "amount_cents": 6806,
+            "issue_date": "2026-10-28",
+            "due_date": "2026-11-17",
+            "billing_period_start": "2026-09-01",
+            "billing_period_end": "2026-11-01"
+          }
+        }
+      }
+    }
+  }
+}

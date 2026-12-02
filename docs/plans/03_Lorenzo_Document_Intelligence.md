@@ -1,0 +1,119 @@
+# Penny — Lorenzo Berni’s personal plan
+
+**Agent:** Penny · **Repository:** `penny-agent`
+
+**Role:** Document Intelligence, PDF/OCR Ingestion, Classification, Document Retrieval & Reminders  
+**Goal:** Turn documents uploaded through Telegram into **structured information** the agent can retrieve, without a vector database or traditional RAG.
+
+> **Calendar and meetings:** [Shared calendar](00_Shared_Calendar.md). This note separates the **independent prototype**, **dependencies** and **integration**.
+
+## 1. Responsibilities
+
+- [ ] Read digital PDFs, scanned PDFs and receipt images, using OCR where needed.
+- [ ] Detect document types: bill, receipt, invoice; contract only if manageable with structured data.
+- [ ] Extract the main fields: amount, date, vendor/merchant, due date, period, category and description.
+- [ ] Normalize the data and **propose** saving it in SQLite through Giuseppe’s service.
+- [ ] Prepare **transaction classification** with explicit rules and a fallback for uncertain cases.
+- [ ] Expose **structured document retrieval** functions for the agent.
+- [ ] Prepare document deadline checks and reminders.
+- [ ] Create synthetic documents consistent with the history Luca generates.
+
+**Do not build:** another MCP server, another LLM agent, a separate permanent database or vector RAG. **Do not automatically change account balances** when a document is uploaded.
+
+## 2. What you can build now in independent Python files
+
+### A. Extraction pipeline — `documents/extract.py`
+
+- [ ] Write `extract_text(path)` for PDFs with selectable text.
+- [ ] Prepare `extract_text_from_image(path)` with OCR for JPG/PNG and scanned PDFs. If time is short, **finish text PDFs first**, then verify at least one OCR path.
+- [ ] Keep raw text and useful diagnostic information; do not send whole PDFs to the prompt indiscriminately.
+- [ ] Test with 2–3 sample PDFs and at least one readable photo.
+
+### B. Document type and fields — `documents/parse.py`
+
+- [ ] `detect_document_type(text)`: start with `bill`, `receipt`, `invoice`, `unknown`.
+- [ ] `extract_fields(text, document_type)`: return amount, date, due date, payee, period and category when found.
+- [ ] Mark missing or ambiguous fields as `needs_confirmation`; **do not invent values**.
+- [ ] Support at least one electricity/gas bill and one realistic receipt or invoice.
+
+Proposed exchange format, to align with Giuseppe:
+
+```json
+{
+  "document_id": "doc_A_gas_11",
+  "document_type": "bill",
+  "vendor": "Gas Demo",
+  "amount_cents": 9600,
+  "issue_date": "2026-11-10",
+  "due_date": "2026-12-10",
+  "category": "utenze",
+  "source_file": "november_gas_bill.pdf",
+  "needs_confirmation": false
+}
+```
+
+A document’s `amount_cents` is the amount **shown on the document**, not a posted bank transaction.
+
+### C. Classification — `documents/classify.py`
+
+- [ ] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
+- [ ] Use reproducible rules for known merchants and return `altro`/`needs_review` for ambiguous cases.
+- [ ] Allow category corrections without changing amounts or dates.
+- [ ] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
+
+### D. Document lookup — `documents/queries.py`
+
+- [ ] `get_latest_bill(documents, utility_type)`.
+- [ ] `get_upcoming_document_deadlines(documents, as_of_date, days)`.
+- [ ] `get_document_info(documents, document_id)` or search by type/vendor.
+- [ ] Support **factual, structured** questions such as “What was the amount of my latest gas bill?”.
+
+### E. Reminder prototype — `documents/reminders.py`
+
+- [ ] Find deadlines within a set number of days and return structured events.
+- [ ] Avoid duplicate reminders for the same document and due date.
+- [ ] Missing recurring document checks are optional: they need regular history; do not automatically assume an absent document is an error.
+
+## 3. Work with Luca before integration
+
+Luca will build two profiles (fixed salary / variable income) and the transaction history. To keep documents consistent:
+
+- [ ] Ask Luca for the financial events that need PDFs and receipts.
+- [ ] Create a small **document manifest**: `document_id`, profile, month, type, amount, due date and optional linked `transaction_id`.
+- [ ] Generate 2–3 documents per profile, preferably bills and at least one receipt, consistent with the bank data.
+- [ ] Agree expected values with Luca to check extraction quality.
+
+## 4. After Giuseppe’s base is ready
+
+- [ ] Connect the Telegram file handler to ingestion: upload → extraction → proposed data → user confirmation → persistence.
+- [ ] Save to `documents` and `document_fields` through the shared repository, referencing the original file. Do not create a private document table.
+- [ ] Expose `get_document_info` / `get_upcoming_document_deadlines` as **tools that can be registered in Giuseppe’s MCP server**.
+- [ ] Connect the tools to the **single agent loop**, so the model selects them for document and deadline questions.
+- [ ] Connect document reminders to the Telegram notification dispatcher; do not create a second independent sending scheduler without coordinating with Eugenio/Giuseppe.
+- [ ] For receipts, check for a matching bank transaction. If none exists, **propose** adding one after confirmation; never silently record an expense.
+
+## 5. Acceptance tests
+
+- [ ] Upload a text PDF bill → extract at least amount, vendor and due date correctly.
+- [ ] Upload a receipt photo, if OCR is enabled → recover amount and date or ask for corrections.
+- [ ] “How much was the latest gas bill?” → structured lookup gives the correct answer and file reference.
+- [ ] “Which bills are due in the next seven days?” → correct list.
+- [ ] Upload the same PDF again → no second account expense and no unjustified duplicate document.
+- [ ] The agent uses a document tool for document questions and does not invent an amount.
+
+## 6. Handoff
+
+- [ ] `documents/extract.py`, `parse.py`, `classify.py`, `queries.py`, `reminders.py`.
+- [ ] Test documents, manifest and expected results.
+- [ ] Automated extraction and query tests.
+- [ ] Technical note for Luca: supported formats, successful examples, known errors and OCR limits.
+
+**Intentional MVP choice:** the knowledge representation is **structured in SQLite**; retrieval is agentic because the agent chooses tools. Without full-text search we cannot promise reliable answers about free-form clauses or semantic questions on long contracts. If Luca finds this limitation, it belongs in the report.
+
+## 7. Working with Luca's simulation
+
+- [ ] Agree synthetic documents and JSON labels with Luca; keep shared test files under `simulation/datasets/`.
+- [ ] Return the actual extracted fields and mark uncertain values. Do not read the labels as extraction output.
+- [ ] Provide the proposal, confirmation and correction interface described in `documents/README.md`, so both Telegram and the simulator use the same service.
+- [ ] Keep the original result available for evaluation before user corrections, and save confirmed data without changing the account balance.
+- [ ] Work with Luca on correct, uncertain and silently incorrect extraction cases.

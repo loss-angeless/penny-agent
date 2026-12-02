@@ -208,6 +208,13 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Local Penny data
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+data/
+
 # Ruff stuff:
 .ruff_cache/
 
@@ -221,3 +228,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Simulation results
+output/

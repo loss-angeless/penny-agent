@@ -1,0 +1,37 @@
+"""Single MCP stdio server. PENNY_DB_PATH selects the database."""
+import os
+from mcp.server.fastmcp import FastMCP
+from core.db import PennyDB
+
+mcp = FastMCP("Penny")
+
+def _db():
+    path = os.environ.get("PENNY_DB_PATH")
+    if not path:
+        raise RuntimeError("Set PENNY_DB_PATH explicitly")
+    db = PennyDB(path)
+    return db
+
+@mcp.tool()
+def get_balance(account_id: str) -> dict:
+    """Return the account balance in cents."""
+    db = _db()
+    try: return db.get_balance(account_id)
+    finally: db.close()
+
+@mcp.tool()
+def get_transactions(account_id: str, start_date: str, end_date: str, category: str | None = None) -> list[dict]:
+    """Return transactions from start_date inclusive to end_date exclusive, using ISO dates."""
+    db = _db()
+    try: return db.get_transactions(account_id, start_date, end_date, category)
+    finally: db.close()
+
+@mcp.tool()
+def get_account_info(account_id: str) -> dict:
+    """Return account information."""
+    db = _db()
+    try: return db.get_account_info(account_id)
+    finally: db.close()
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")

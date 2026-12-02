@@ -1,0 +1,15 @@
+{
+  "document_id": "A_DOC_001",
+  "profile_id": "A",
+  "document_type": "bill",
+  "service_type": "gas",
+  "vendor": "Gas Demo",
+  "amount_cents": 9600,
+  "issue_date": "2026-11-10",
+  "due_date": "2026-12-10",
+  "category": "utenze",
+  "file_path": "data/documents/A/november_gas_bill.pdf",
+  "file_sha256": "0d24bf727d6324b20aa150c234806a4f6c91ee902d5e9701d23c1552f089e112",
+  "linked_transaction_id": "A_TX_0004",
+  "status": "confirmed"
+}

@@ -1,0 +1,54 @@
+import json
+import unittest
+from pathlib import Path
+
+from core.db import PennyDB
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DatabaseTests(unittest.TestCase):
+    def setUp(self):
+        self.db = PennyDB()
+        self.db.initialize()
+        profile = json.loads((ROOT / "shared/sample_profile.json").read_text(encoding="utf-8"))
+        self.rows = json.loads((ROOT / "shared/sample_transactions.json").read_text(encoding="utf-8"))
+        self.doc = json.loads((ROOT / "shared/sample_document.json").read_text(encoding="utf-8"))
+        with self.db.connection:
+            self.db.connection.execute("INSERT INTO profiles VALUES (:profile_id,:name,:employment_type,:expected_monthly_income_cents)", profile["profile"])
+            self.db.connection.execute("INSERT INTO accounts VALUES (:account_id,:profile_id,:opening_balance_cents,:currency)", profile["account"])
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_import_idempotence_and_boundaries(self):
+        self.assertEqual(self.db.import_transactions("A", self.rows, "mock_bank")["imported"], 6)
+        self.assertEqual(self.db.import_transactions("A", self.rows, "csv")["skipped_duplicates"], 6)
+        self.assertEqual(self.db.get_balance("A")["balance_cents"], 438350)
+        self.assertEqual(len(self.db.get_transactions("A", "2026-11-28", "2026-11-29")), 2)
+        self.assertEqual(len(self.db.get_transactions("A", "2026-11-01", "2026-12-01", "alimentari")), 2)
+        self.assertEqual(self.db.connection.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0], 2)
+
+    def test_collision_is_not_silently_discarded(self):
+        self.db.import_transactions("A", self.rows, "json")
+        changed = dict(self.rows[0], amount_cents=1)
+        result = self.db.import_transactions("A", [changed], "json")
+        self.assertEqual(result["imported"], 0)
+        self.assertEqual(len(result["errors"]), 1)
+        self.assertEqual(self.db.get_balance("A")["balance_cents"], 438350)
+
+    def test_document_does_not_change_balance(self):
+        self.db.import_transactions("A", self.rows, "mock_bank")
+        before = self.db.get_balance("A")
+        self.db.save_document(self.doc)
+        self.assertEqual(self.db.get_document(self.doc["document_id"]), self.doc)
+        self.assertEqual(self.db.get_balance("A"), before)
+
+    def test_invalid_filters(self):
+        for start, end, category in [("2026-11-01", "2026-11-01", None), ("2026-02-30", "2026-12-01", None), ("2026-11-01", "2026-12-01", "unknown")]:
+            with self.assertRaises(ValueError):
+                self.db.get_transactions("A", start, end, category)
+
+
+if __name__ == "__main__":
+    unittest.main()

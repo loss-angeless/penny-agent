@@ -1,0 +1,11 @@
+mode: normal
+account_id: A
+model:
+  provider: ollama
+  name: qwen3.5:2b
+  base_url: http://localhost:11434
+  temperature: 0
+paths:
+  data: data
+  output: output
+  database: data/penny.db

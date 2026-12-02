@@ -1,0 +1,181 @@
+"""Basic SQLite access, independent of Telegram and the model.
+
+Each instance has its own connection; the caller must close it.
+Transaction ranges are [start_date, end_date).
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+import json
+from pathlib import Path
+import sqlite3
+from uuid import uuid4
+
+from penny.core.contracts import validate_document, validate_transaction
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class PennyDB:
+    def __init__(self, path: str | Path = ":memory:"):
+        self.connection = sqlite3.connect(path)
+        self.connection.row_factory = sqlite3.Row
+        self.connection.execute("PRAGMA foreign_keys = ON")
+
+    def close(self) -> None:
+        self.connection.close()
+
+    def initialize(self) -> None:
+        self.connection.executescript((ROOT / "shared/schema.sql").read_text(encoding="utf-8"))
+        categories = json.loads((ROOT / "shared/categories.json").read_text(encoding="utf-8"))
+        with self.connection:
+            self.connection.executemany(
+                "INSERT OR IGNORE INTO categories(category, label, type) VALUES (:category, :label, :type)",
+                categories,
+            )
+
+    def create_profile(self, profile_data: dict, account: dict) -> None:
+        """Store a profile and its initial settings in one transaction."""
+        tables = (
+            ("settings", ("profile_id", "telegram_chat_id", "report_frequency_days",
+                          "warning_threshold_pct", "critical_threshold_pct", "notifications_enabled")),
+            ("budgets", ("budget_id", "profile_id", "month", "category", "limit_cents")),
+            ("savings_goals", ("goal_id", "profile_id", "name", "target_cents", "deadline")),
+            ("savings_contributions", ("contribution_id", "goal_id", "date", "amount_cents")),
+        )
+
+        with self.connection:
+            self.connection.execute(
+                "INSERT INTO profiles VALUES (:profile_id, :name, :employment_type, :expected_monthly_income_cents)",
+                profile_data["profile"],
+            )
+            self.connection.execute(
+                "INSERT INTO accounts VALUES (:account_id, :profile_id, :opening_balance_cents, :currency)",
+                account,
+            )
+
+            for table, columns in tables:
+                values = profile_data.get(table, [])
+                if isinstance(values, dict):
+                    values = [values]
+
+                names = ", ".join(columns)
+                placeholders = ", ".join(f":{column}" for column in columns)
+                for item in values:
+                    self.connection.execute(
+                        f"INSERT INTO {table} ({names}) VALUES ({placeholders})", item
+                    )
+
+    def get_account_info(self, account_id: str) -> dict:
+        row = self.connection.execute("SELECT * FROM accounts WHERE account_id = ?", (account_id,)).fetchone()
+
+        if row is None:
+            raise ValueError(f"Unknown account: {account_id}")
+
+        return dict(row)
+
+    def get_balance(self, account_id: str) -> dict:
+        account = self.get_account_info(account_id)
+        total = self.connection.execute(
+            "SELECT COALESCE(SUM(amount_cents), 0) FROM transactions WHERE account_id = ?", (account_id,)
+        ).fetchone()[0]
+
+        return {
+            "account_id": account_id,
+            "balance_cents": account["opening_balance_cents"] + total,
+            "currency": account["currency"],
+        }
+
+    def get_transactions(self, account_id: str, start_date: str, end_date: str, category: str | None = None) -> list[dict]:
+        self.get_account_info(account_id)
+
+        for value in (start_date, end_date):
+            try:
+                if date.fromisoformat(value).isoformat() != value:
+                    raise ValueError
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Dates must be YYYY-MM-DD") from exc
+
+        if start_date >= end_date:
+            raise ValueError("start_date must be before end_date")
+
+        if category is not None and not self.connection.execute(
+            "SELECT 1 FROM categories WHERE category = ?", (category,)
+        ).fetchone():
+            raise ValueError(f"Unknown category: {category}")
+
+        sql = "SELECT * FROM transactions WHERE account_id = ? AND posted_at >= ? AND posted_at < ?"
+        params = [account_id, start_date, end_date]
+
+        if category is not None:
+            sql += " AND category = ?"
+            params.append(category)
+
+        sql += " ORDER BY posted_at, transaction_id"
+        return [dict(row) for row in self.connection.execute(sql, params)]
+
+    def import_transactions(self, account_id: str, rows: list[dict], channel: str) -> dict:
+        """Import valid rows and report ID collisions with different data.
+
+        Exact duplicates are skipped. Amount or date alone does not identify a duplicate.
+        The import channel does not change the transaction source.
+        """
+        if channel not in ("csv", "json", "mock_bank"):
+            raise ValueError("Invalid import channel")
+
+        self.get_account_info(account_id)
+        imported = skipped = 0
+        errors = []
+
+        with self.connection:
+            for index, value in enumerate(rows, 1):
+                try:
+                    row = validate_transaction(value)
+                    if row["account_id"] != account_id:
+                        raise ValueError("account_id does not match the requested account")
+
+                    matches = self.connection.execute(
+                        "SELECT * FROM transactions WHERE transaction_id = ? OR (account_id = ? AND external_id = ?)",
+                        (row["transaction_id"], account_id, row["external_id"]),
+                    ).fetchall()
+
+                    if matches:
+                        # An external identity may be re-exported with a different internal ID.
+                        comparable = lambda item: {k: v for k, v in item.items() if k != "transaction_id"}
+                        if len(matches) == 1 and (dict(matches[0]) == row or (
+                            row["external_id"] and comparable(dict(matches[0])) == comparable(row)
+                        )):
+                            skipped += 1
+                            continue
+                        raise ValueError("ID collision with different data")
+
+                    columns = tuple(row)
+                    self.connection.execute(
+                        f"INSERT INTO transactions ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)})",
+                        tuple(row.values()),
+                    )
+                    imported += 1
+                except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
+                    errors.append({"row": index, "error": str(exc)})
+
+            self.connection.execute(
+                "INSERT INTO import_batches(batch_id, account_id, channel, imported_at, status) VALUES (?, ?, ?, ?, ?)",
+                (str(uuid4()), account_id, channel, datetime.now(timezone.utc).isoformat(),
+                 "partial" if errors else "completed"),
+            )
+
+        return {"imported": imported, "skipped_duplicates": skipped, "errors": errors}
+
+    def save_document(self, document: dict) -> None:
+        """Save validated metadata without creating bank transactions."""
+        row = validate_document(document)
+        columns = tuple(row)
+        with self.connection:
+            self.connection.execute(
+                f"INSERT INTO documents ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)})",
+                tuple(row.values()),
+            )
+
+    def get_document(self, document_id: str) -> dict | None:
+        row = self.connection.execute("SELECT * FROM documents WHERE document_id = ?", (document_id,)).fetchone()
+        return dict(row) if row else None

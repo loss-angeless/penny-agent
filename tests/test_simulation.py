@@ -2,15 +2,63 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import io
+import sys
+from contextlib import redirect_stdout, redirect_stderr
+from datetime import datetime, timezone
 import yaml
 
-from core.db import PennyDB
-from core.services import PennyService
-from simulation.runner import evaluate_document, run
+from penny.core.db import PennyDB
+from penny.core.services import PennyService
+from penny.simulation.runner import _run_identity, evaluate_document, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
 class SimulationTests(unittest.TestCase):
+    def test_rome_timestamp_in_winter_and_summer(self):
+        winter, metadata = _run_identity(datetime(2026, 12, 2, 19, 5, 24, tzinfo=timezone.utc))
+        self.assertEqual(winter, "2026-12-02_20-05-24")
+        self.assertEqual(metadata["started_at_rome"], "2026-12-02T20:05:24+01:00")
+        self.assertEqual(metadata["started_at_utc"], "2026-12-02T19:05:24Z")
+        summer, metadata = _run_identity(datetime(2026, 7, 2, 19, 5, 24, tzinfo=timezone.utc))
+        self.assertEqual(summer, "2026-07-02_21-05-24")
+        self.assertEqual(metadata["started_at_rome"], "2026-07-02T21:05:24+02:00")
+
+    def test_terminal_streams_and_failure_are_captured(self):
+        class NoisyService(PennyService):
+            def handle_message(self, text):
+                print("sample stdout")
+                print("sample stderr", file=sys.stderr)
+                return super().handle_message(text)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            config = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
+            config["paths"]["output"] = str(folder / "runs")
+            config["simulation"]["duration_days"] = 1
+            config_path = folder / "config.yml"
+            config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                result = run(config_path, service_factory=NoisyService)
+            log = (result / "run.log").read_text(encoding="utf-8")
+            self.assertIn("sample stdout", out.getvalue())
+            self.assertIn("sample stderr", err.getvalue())
+            self.assertIn("sample stdout", log)
+            self.assertIn("sample stderr", log)
+            self.assertFalse((result / "snapshots").exists())
+            self.assertTrue((result / "state.db").exists())
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                other = run(config_path)
+            self.assertNotEqual(result, other)
+            def broken(db, account):
+                print("initialization failed", file=sys.stderr)
+                raise RuntimeError("sample failure")
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with self.assertRaises(RuntimeError):
+                    run(config_path, service_factory=broken)
+            logs = [(p / "run.log").read_text(encoding="utf-8") for p in (folder / "runs").iterdir()]
+            self.assertTrue(any("initialization failed" in log and "sample failure" in log for log in logs))
+
     def test_review_failure_is_recorded_without_hiding_extraction_error(self):
         class UnavailableReview:
             def confirm_document(self, document_id, corrections):
@@ -37,7 +85,8 @@ class SimulationTests(unittest.TestCase):
             self.assertFalse((folder / "normal.db").exists())
             events = json.loads((result / "events.json").read_text(encoding="utf-8"))
             self.assertTrue(next(event for event in events if event["type"] == "message")["passed"])
-            self.assertTrue((result / "snapshots/final.db").exists())
+            self.assertTrue((result / "state.db").exists())
+            self.assertFalse((result / "snapshots").exists())
             config["simulation"]["duration_days"] = 1
             scenario = folder / "outside.yml"
             scenario.write_text(yaml.safe_dump({
@@ -70,7 +119,7 @@ class SimulationTests(unittest.TestCase):
                 proposal = self.pending[document_id]
                 doc = {"document_id": document_id, "profile_id": "A", "document_type": "bill",
                        "service_type": "gas", "vendor": "Example", "amount_cents": proposal["amount_cents"],
-                       "issue_date": None, "due_date": None, "category": "utenze", "file_path": document_id,
+                       "issue_date": None, "due_date": None, "category": "utilities", "file_path": document_id,
                        "file_sha256": (document_id[-1] * 64), "linked_transaction_id": None, "status": "confirmed"}
                 doc.update(corrections)
                 self.db.save_document(doc)

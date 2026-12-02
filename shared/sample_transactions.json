@@ -7,7 +7,7 @@
     "currency": "EUR",
     "description": "November salary",
     "merchant": "Public employer",
-    "category": "stipendio",
+    "category": "salary",
     "kind": "income",
     "source": "mock_bank",
     "external_id": "BANK_A_0001"
@@ -20,7 +20,7 @@
     "currency": "EUR",
     "description": "November rent",
     "merchant": "Landlord",
-    "category": "casa",
+    "category": "housing",
     "kind": "expense",
     "source": "mock_bank",
     "external_id": "BANK_A_0002"
@@ -33,7 +33,7 @@
     "currency": "EUR",
     "description": "Grocery shopping",
     "merchant": "Conad",
-    "category": "alimentari",
+    "category": "groceries",
     "kind": "expense",
     "source": "mock_bank",
     "external_id": "BANK_A_0003"
@@ -46,7 +46,7 @@
     "currency": "EUR",
     "description": "November gas bill",
     "merchant": "Gas Demo",
-    "category": "utenze",
+    "category": "utilities",
     "kind": "expense",
     "source": "mock_bank",
     "external_id": "BANK_A_0004"
@@ -59,7 +59,7 @@
     "currency": "EUR",
     "description": "Streaming",
     "merchant": "Stream Demo",
-    "category": "abbonamenti",
+    "category": "subscriptions",
     "kind": "expense",
     "source": "mock_bank",
     "external_id": "BANK_A_0005"
@@ -72,7 +72,7 @@
     "currency": "EUR",
     "description": "Grocery refund",
     "merchant": "Conad",
-    "category": "alimentari",
+    "category": "groceries",
     "kind": "refund",
     "source": "mock_bank",
     "external_id": "BANK_A_0006"

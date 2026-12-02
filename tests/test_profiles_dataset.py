@@ -8,12 +8,12 @@ import unittest
 
 import yaml
 
-from core.contracts import validate_budget, validate_transaction
-from simulation import build_scenarios, generate_profiles as gen, reference_outputs as ref
-from simulation.runner import run
+from penny.core.contracts import validate_budget, validate_transaction
+from penny.simulation import build_scenarios, generate_profiles as gen, reference_outputs as ref
+from penny.simulation.runner import run
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "simulation/datasets"
+DATA = ROOT / "penny/simulation/datasets"
 PROFILES = ("A", "B")
 
 
@@ -33,7 +33,7 @@ class DatasetTest(unittest.TestCase):
                             self.dataset["A"]["transactions"])
 
     def test_committed_files_match_generator(self):
-        """Files in simulation/datasets come from the default seed and were not edited by hand."""
+        """Files in penny/simulation/datasets come from the default seed and were not edited by hand."""
         for pid in PROFILES:
             with self.subTest(pid):
                 self.assertEqual(read_json(DATA / f"profile_{pid}.json"), self.dataset[pid]["transactions"])
@@ -90,7 +90,7 @@ class DatasetTest(unittest.TestCase):
             for doc in self.dataset[pid]["documents"]:
                 tx = by_id[doc["transaction_id"]]
                 self.assertEqual(doc["amount_cents"], -tx["amount_cents"])
-                self.assertEqual((tx["category"], doc["due_date"]), ("utenze", tx["posted_at"]))
+                self.assertEqual((tx["category"], doc["due_date"]), ("utilities", tx["posted_at"]))
                 self.assertLess(doc["issue_date"], doc["due_date"])
 
     def test_legitimate_duplicates_present(self):
@@ -101,7 +101,7 @@ class DatasetTest(unittest.TestCase):
 
     def test_expected_files_up_to_date(self):
         self.assertEqual(read_json(DATA / "expected_results.json"), json.loads(json.dumps(self.expected)))
-        questions = read_json(ROOT / "simulation/llm_questions.json")
+        questions = read_json(ROOT / "penny/simulation/llm_questions.json")
         resolved = ref.resolve_questions(self.expected, questions)
         self.assertEqual(len({q["id"] for q in questions}), len(questions))
         self.assertEqual(read_json(DATA / "llm_questions_expected.json"), json.loads(json.dumps(resolved)))
@@ -136,10 +136,10 @@ class DatasetTest(unittest.TestCase):
 
 class ScenarioRunTest(unittest.TestCase):
     def test_scenarios_up_to_date(self):
-        questions = read_json(ROOT / "simulation/llm_questions.json")
+        questions = read_json(ROOT / "penny/simulation/llm_questions.json")
         expected = read_json(DATA / "expected_results.json")
         for pid in PROFILES:
-            stored = yaml.safe_load((ROOT / f"simulation/scenarios/profile_{pid}.yml").read_text(encoding="utf-8"))
+            stored = yaml.safe_load((ROOT / f"penny/simulation/scenarios/profile_{pid}.yml").read_text(encoding="utf-8"))
             self.assertEqual(stored, build_scenarios.scenario_for(pid, expected, questions))
 
     def test_runner_balances_match_ground_truth(self):

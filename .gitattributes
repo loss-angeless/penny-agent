@@ -1,0 +1,3 @@
+# Generated datasets must keep their bytes for the manifest hashes.
+penny/simulation/datasets/*.csv text eol=lf
+penny/simulation/datasets/*.json text eol=lf

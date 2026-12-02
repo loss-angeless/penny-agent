@@ -1,8 +1,9 @@
 import json
+import sqlite3
 import unittest
 from pathlib import Path
 
-from core.db import PennyDB
+from penny.core.db import PennyDB
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,12 +22,25 @@ class DatabaseTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+    def test_create_profile_rolls_back_if_settings_are_invalid(self):
+        profile_data = json.loads((ROOT / "shared/sample_profile.json").read_text(encoding="utf-8"))
+        profile_data["budgets"][0]["limit_cents"] = -1
+        db = PennyDB()
+        self.addCleanup(db.close)
+        db.initialize()
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.create_profile(profile_data, profile_data["account"])
+
+        self.assertEqual(db.connection.execute("SELECT COUNT(*) FROM profiles").fetchone()[0], 0)
+        self.assertEqual(db.connection.execute("SELECT COUNT(*) FROM accounts").fetchone()[0], 0)
+
     def test_import_idempotence_and_boundaries(self):
         self.assertEqual(self.db.import_transactions("A", self.rows, "mock_bank")["imported"], 6)
         self.assertEqual(self.db.import_transactions("A", self.rows, "csv")["skipped_duplicates"], 6)
         self.assertEqual(self.db.get_balance("A")["balance_cents"], 438350)
         self.assertEqual(len(self.db.get_transactions("A", "2026-11-28", "2026-11-29")), 2)
-        self.assertEqual(len(self.db.get_transactions("A", "2026-11-01", "2026-12-01", "alimentari")), 2)
+        self.assertEqual(len(self.db.get_transactions("A", "2026-11-01", "2026-12-01", "groceries")), 2)
         self.assertEqual(self.db.connection.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0], 2)
 
     def test_collision_is_not_silently_discarded(self):

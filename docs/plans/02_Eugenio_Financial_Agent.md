@@ -18,7 +18,7 @@
 
 Use local fixtures (lists of dictionaries) with the **transaction contract** agreed with Giuseppe. Build self-contained Python files; once the structure is ready, we can move them into the repository without rewriting the logic.
 
-### A. Financial calculations — `finance/calculations.py`
+### A. Financial calculations — `penny/finance/calculations.py`
 
 - [ ] `compute_expense_report(transactions, start_date, end_date)`: total expenses, income and net balance for the period.
 - [ ] `group_expenses_by_category(transactions, start_date, end_date)`: amounts by category.
@@ -28,20 +28,20 @@ Use local fixtures (lists of dictionaries) with the **transaction contract** agr
 
 **Example:** expenses of −1200 and −800 cents in the same category produce `spent_cents = 2000`.
 
-### B. Budget and allocation — `finance/budgets.py`
+### B. Budget and allocation — `penny/finance/budgets.py`
 
 - [ ] `propose_budget(income_cents, history, fixed_expenses)`: a deterministic proposal using stated rules, to be **approved in the wizard**.
 - [ ] `budget_status(budgets, transactions, period)`: allocated, spent, remaining and percentage used by category.
 - [ ] Keep **initial setup** (saved by Giuseppe) separate from **later monitoring** (your logic).
 - [ ] Do not automatically change an approved allocation because the model suggests it.
 
-### C. Savings — `finance/savings.py`
+### C. Savings — `penny/finance/savings.py`
 
 - [ ] `savings_progress(goal, contributions, as_of_date)`: target, actual contributions, remaining gap and required pace where applicable.
 - [ ] Separate **money available in the account** from **recorded savings contributions**.
 - [ ] Handle invalid input and goals that cannot be reached by the deadline.
 
-### D. Thresholds — `finance/alerts.py`
+### D. Thresholds — `penny/finance/alerts.py`
 
 - [ ] `evaluate_thresholds(budget_status, configured_thresholds, previous_alerts)`: warning and over-limit events.
 - [ ] Support proposed default thresholds of 80% and 100%, configurable by the user.
@@ -70,7 +70,7 @@ Prepare `run_financial_check(...)` to combine reports, budgets, savings and aler
 ```json
 {
   "report": {"spent_cents": 45000},
-  "budget_alerts": [{"category": "alimentari", "level": "warning"}],
+  "budget_alerts": [{"category": "groceries", "level": "warning"}],
   "savings_status": [],
   "suggestions_data": []
 }
@@ -101,7 +101,7 @@ The agent may write the message to the user, **using only numbers supplied by yo
 
 ## 6. Deliverables
 
-- [ ] `finance/*.py` modules that also work without the bot.
+- [ ] `penny/finance/*.py` modules that also work without the bot.
 - [ ] `pytest` tests and sample fixtures.
 - [ ] Financial adapters/tools ready for MCP and the shared agent loop.
 - [ ] A short note for Luca with rules, limits and expected results for the report.

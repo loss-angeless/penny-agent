@@ -26,8 +26,8 @@ You own the **MCP server** and its connection to the mock bank. Eugenio should n
 
 ### A. Shared data contract (essential first delivery)
 
-- [ ] Publish `core/contracts.py` with the minimum models and JSON/CSV examples.
-- [ ] Agree on default category codes such as `alimentari`, `casa`, `utenze`, `trasporti`, `tempo_libero`, `altro`.
+- [ ] Publish `penny/core/contracts.py` with the minimum models and JSON/CSV examples.
+- [ ] Agree on default category codes such as `groceries`, `housing`, `utilities`, `transport`, `leisure`, `other`.
 - [ ] Use **integer cents**, `EUR`, ISO dates and stable IDs; expenses are negative and income is positive.
 - [ ] Keep a **posted bank transaction** separate from **data extracted from a document**. Uploading a bill must not automatically reduce the balance.
 
@@ -40,7 +40,7 @@ Minimum example to share:
   "posted_at": "2026-11-28",
   "amount_cents": -7250,
   "currency": "EUR",
-  "category": "alimentari",
+  "category": "groceries",
   "description": "Supermarket",
   "source": "mock_bank",
   "external_id": "A-bank-001"
@@ -51,14 +51,14 @@ Minimum example to share:
 
 ### B. Schema and data access
 
-- [ ] Create `core/db.py` and a minimal migration/SQL schema with `accounts`, `transactions`, `categories`, `budgets`, `savings_goals`, `savings_contributions`, `documents`, `document_fields`, `notifications`, `import_batches` and `settings`.
+- [ ] Create `penny/core/db.py` and a minimal migration/SQL schema with `accounts`, `transactions`, `categories`, `budgets`, `savings_goals`, `savings_contributions`, `documents`, `document_fields`, `notifications`, `import_batches` and `settings`.
 - [ ] Define shared accessors for Eugenio and Lorenzo: read transactions and settings, save documents and record events.
 - [ ] Provide a small `demo.db`, **empty or with sample data**, without depending on Luca’s final dataset.
 - [ ] Prepare `reset_demo(profile)` to run the two scenarios separately, without mixing results.
 
 ### C. First working MCP
 
-- [ ] Implement `mcp/server.py` with the three required bank tools and parameter checks (`date_from`, `date_to`, `category`).
+- [ ] Implement `penny/mcp_server/server.py` with the three required bank tools and parameter checks (`date_from`, `date_to`, `category`).
 - [ ] Test the tools directly with an MCP client before connecting the LLM: they must return real data read from the store.
 - [ ] Provide a registration point for tools added later (`get_expense_report`, `get_budget_status`, `get_document_info`, etc.), **without implementing their logic yourself**.
 - [ ] Provide startup instructions: a minimal README, pinned dependencies and environment variables.
@@ -102,7 +102,7 @@ This handoff is the critical dependency, due **by the end of December 3**. The f
 
 ## 6. Interfaces and communication
 
-**Expected from the others:** Eugenio delivers self-contained calculations and jobs; Lorenzo delivers `extract_document`, lookup and reminders; Luca provides datasets and expected cases. Nobody changes `mcp/server.py` or the main Telegram handler without coordinating with you.
+**Expected from the others:** Eugenio delivers self-contained calculations and jobs; Lorenzo delivers `extract_document`, lookup and reminders; Luca provides datasets and expected cases. Nobody changes `penny/mcp_server/server.py` or the main Telegram handler without coordinating with you.
 
 **Share with the group early:** table locations, transaction format, repository structure, method signatures, command names and startup/reset steps.
 

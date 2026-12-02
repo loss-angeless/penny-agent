@@ -21,7 +21,7 @@
 
 ## 2. What you can prepare now in separate files
 
-### A. Two profiles — `simulation/generate_profiles.py`
+### A. Two profiles — `penny/simulation/generate_profiles.py`
 
 **Profile A — Public employee:** fairly stable recurring income, fixed expenses, predictable budgets and regular savings.  
 **Profile B — Variable-income worker:** less regular income, low-cash months, higher risk of crossing thresholds and more difficulty saving.
@@ -34,7 +34,7 @@
 
 **Files that can be delivered before the final schema:** `profile_A.json`, `profile_B.json`, `profile_A.csv`, `profile_B.csv`, `profiles_manifest.json`.
 
-### B. Expected results — `simulation/reference_outputs.py`
+### B. Expected results — `penny/simulation/reference_outputs.py`
 
 - [ ] Calculate balances, period income/expenses and category totals **independently**.
 - [ ] Prepare budgets, savings goals and threshold examples with known expected results.
@@ -42,7 +42,7 @@
 - [ ] Save `expected_results.json` and document **how** it was calculated.
 - [ ] Suggest numerical test cases to Eugenio.
 
-### C. Test matrix and experiment protocol — `simulation/test_plan.md`
+### C. Test matrix and experiment protocol — `penny/simulation/test_plan.md`
 
 Define at least these checks **before** seeing the results:
 
@@ -112,9 +112,9 @@ You can also draft the slide outline and a short demo script, without inventing 
 ## 7. Time-based simulation
 
 - [ ] Prepare a YAML scenario for each profile with user actions and external events on specific simulated days. Write same-day events in the order they happen; do not script Penny's tool choices or answers.
-- [ ] Work with Lorenzo on synthetic PDFs/images and JSON labels in `simulation/datasets/`. The labels contain the correct fields and must be independent of OCR output.
+- [ ] Work with Lorenzo on synthetic PDFs/images and JSON labels in `penny/simulation/datasets/`. The labels contain the correct fields and must be independent of OCR output.
 - [ ] Mark document events with `review: true` when the simulated user should check and correct the proposal. Agree the fields and review flow with Lorenzo and Giuseppe.
 - [ ] Run scenarios, keep the initial extraction results as well as later corrections, compare expected and observed behavior, and document failures and improvements.
 - [ ] Include days without user actions, document questions after upload and a separate real Telegram test.
 
-See `simulation/README.md` for the event format and current implementation limits.
+See `penny/simulation/README.md` for the event format and current implementation limits.

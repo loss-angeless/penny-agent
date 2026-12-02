@@ -1,6 +1,6 @@
 # Documents
 
-Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels in `penny/simulation/datasets/`. No OCR or document extraction is implemented yet.
+Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). No OCR or document extraction is implemented yet.
 
 ## Shared service interface
 

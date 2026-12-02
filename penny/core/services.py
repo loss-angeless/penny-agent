@@ -11,14 +11,22 @@ class PennyService:
 
     def handle_message(self, text):
         if text.strip() in ("/balance", "/saldo"):
+            try:
+                self.db.get_account_info(self.account_id)
+            except ValueError:
+                return {"type": "setup_required", "text": "Set up a profile before checking the balance."}
             return {"type": "balance", **self.db.get_balance(self.account_id)}
         if text.strip() in ("/start", "/help"):
-            return {"type": "help", "text": "Available commands: /balance, /help. Import a canonical CSV or JSON file."}
+            return {"type": "help", "text": "Available commands: /balance, /help. Profile setup is not available yet."}
         return {"type": "unsupported", "text": "The conversational agent is not connected yet."}
 
     def handle_file(self, path):
         path = Path(path)
         if path.suffix.lower() in (".csv", ".json"):
+            try:
+                self.db.get_account_info(self.account_id)
+            except ValueError:
+                return {"type": "setup_required", "text": "Set up a profile before importing transactions."}
             rows, channel = read_transactions(path)
             return {"type": "import", **self.db.import_transactions(self.account_id, rows, channel)}
         if self.document_pipeline is not None:

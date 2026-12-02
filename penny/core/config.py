@@ -13,9 +13,16 @@ def load_config(path):
     if config.get("model", {}).get("provider") != "ollama":
         raise ValueError("supported model provider: ollama")
     paths = config.get("paths", {})
-    for key in ("data", "output", "database"):
+    for key in ("output",):
         if not isinstance(paths.get(key), str) or not paths[key]:
             raise ValueError(f"paths.{key} is required")
+    if config["mode"] == "normal":
+        session = config.get("session", {})
+        if not isinstance(session, dict):
+            raise ValueError("session must be a mapping")
+        resume = session.get("resume")
+        if resume is not None and (not isinstance(resume, str) or not resume.strip()):
+            raise ValueError("session.resume must be a path or null")
     if config["mode"] == "simulation":
         sim = config.get("simulation", {})
         if not isinstance(sim.get("profile"), str) or not sim["profile"]:

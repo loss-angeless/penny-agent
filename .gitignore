@@ -18,6 +18,7 @@ conda-meta/
 # Local data and simulation output
 /data/
 /output/
+/simulation/documents/
 *.db
 *.db-journal
 *.db-shm

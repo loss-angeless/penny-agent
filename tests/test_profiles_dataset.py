@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -9,11 +10,11 @@ import unittest
 import yaml
 
 from penny.core.contracts import validate_budget, validate_transaction
-from penny.simulation import build_scenarios, generate_profiles as gen, reference_outputs as ref
-from penny.simulation.runner import run
+from simulation import build_scenarios, generate_profiles as gen, reference_outputs as ref
+from simulation.runner import run
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "penny/simulation/datasets"
+DATA = ROOT / "simulation/datasets"
 PROFILES = ("A", "B")
 
 
@@ -33,7 +34,7 @@ class DatasetTest(unittest.TestCase):
                             self.dataset["A"]["transactions"])
 
     def test_committed_files_match_generator(self):
-        """Files in penny/simulation/datasets come from the default seed and were not edited by hand."""
+        """Files in simulation/datasets come from the default seed and were not edited by hand."""
         for pid in PROFILES:
             with self.subTest(pid):
                 self.assertEqual(read_json(DATA / f"profile_{pid}.json"), self.dataset[pid]["transactions"])
@@ -101,7 +102,7 @@ class DatasetTest(unittest.TestCase):
 
     def test_expected_files_up_to_date(self):
         self.assertEqual(read_json(DATA / "expected_results.json"), json.loads(json.dumps(self.expected)))
-        questions = read_json(ROOT / "penny/simulation/llm_questions.json")
+        questions = read_json(ROOT / "simulation/llm_questions.json")
         resolved = ref.resolve_questions(self.expected, questions)
         self.assertEqual(len({q["id"] for q in questions}), len(questions))
         self.assertEqual(read_json(DATA / "llm_questions_expected.json"), json.loads(json.dumps(resolved)))
@@ -136,10 +137,10 @@ class DatasetTest(unittest.TestCase):
 
 class ScenarioRunTest(unittest.TestCase):
     def test_scenarios_up_to_date(self):
-        questions = read_json(ROOT / "penny/simulation/llm_questions.json")
+        questions = read_json(ROOT / "simulation/llm_questions.json")
         expected = read_json(DATA / "expected_results.json")
         for pid in PROFILES:
-            stored = yaml.safe_load((ROOT / f"penny/simulation/scenarios/profile_{pid}.yml").read_text(encoding="utf-8"))
+            stored = yaml.safe_load((ROOT / f"simulation/scenarios/profile_{pid}.yml").read_text(encoding="utf-8"))
             self.assertEqual(stored, build_scenarios.scenario_for(pid, expected, questions))
 
     def test_runner_balances_match_ground_truth(self):
@@ -151,11 +152,24 @@ class ScenarioRunTest(unittest.TestCase):
                     config["paths"]["output"] = str(Path(temp) / f"runs_{pid}")
                     config_file = Path(temp) / f"config_{pid}.yml"
                     config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-                    records = read_json(run(config_file) / "events.json")
+                    run_dir = run(config_file)
+                    records = read_json(run_dir / "events.json")
                     checks = [r for r in records if "expected_balance_cents" in r]
                     self.assertEqual(len(checks), 5)
                     self.assertTrue(all(r.get("passed") for r in checks), checks)
                     self.assertFalse([r for r in records if "error" in r])
+                    self.assertEqual(len([r for r in records if r["type"] == "bank_sync"]), 14)
+                    events = [r for r in records if r["type"] == "bank_transaction"]
+                    self.assertTrue(all(r["sync"]["imported"] == 1 for r in events))
+
+                    for db_name in ("bank.db", "state.db"):
+                        connection = sqlite3.connect(run_dir / db_name)
+                        try:
+                            count = connection.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
+                        finally:
+                            connection.close()
+                        expected = read_json(DATA / "expected_results.json")
+                        self.assertEqual(count, expected["profiles"][pid]["transaction_count"] + 3)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
-  "generator": "penny/simulation/generate_profiles.py",
+  "generator": "simulation/generate_profiles.py",
   "generator_version": "1.0",
   "contract_version": "2.0",
   "seed": 20261201,

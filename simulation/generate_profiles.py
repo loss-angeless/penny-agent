@@ -2,7 +2,7 @@
 
 Run from the project root:
 
-    python -m penny.simulation.generate_profiles --seed 20261201
+    python -m simulation.generate_profiles --seed 20261201
 
 Profile A: public employee, fixed salary and predictable spending.
 Profile B: variable-income worker, low-cash months and budgets that are exceeded.
@@ -449,7 +449,7 @@ def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
     written.append("document_candidates.json")
 
     manifest = {
-        "generator": "penny/simulation/generate_profiles.py",
+        "generator": "simulation/generate_profiles.py",
         "generator_version": GENERATOR_VERSION,
         "contract_version": "2.0",
         "seed": seed,

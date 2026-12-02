@@ -112,7 +112,7 @@ Luca will build two profiles (fixed salary / variable income) and the transactio
 
 ## 7. Working with Luca's simulation
 
-- [ ] Agree synthetic documents and JSON labels with Luca; keep shared test files under `penny/simulation/datasets/`.
+- [ ] Agree synthetic documents and JSON labels with Luca; share test files separately under `simulation/documents/`.
 - [ ] Return the actual extracted fields and mark uncertain values. Do not read the labels as extraction output.
 - [ ] Provide the proposal, confirmation and correction interface described in `penny/documents/README.md`, so both Telegram and the simulator use the same service.
 - [ ] Keep the original result available for evaluation before user corrections, and save confirmed data without changing the account balance.

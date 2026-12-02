@@ -1,5 +1,5 @@
 {
-  "generated_by": "penny/simulation/reference_outputs.py",
+  "generated_by": "simulation/reference_outputs.py",
   "source_seed": 20261201,
   "source_files_sha256": {
     "demo_events_A.csv": "2f63378bc4b136df03eb4a3805c734d795d95542a340fb17e837a59b6e136031",

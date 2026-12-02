@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 import json
-from pathlib import Path
+from importlib.resources import files
 import re
 from typing import Any, Literal, Mapping, TypedDict
 
@@ -95,11 +95,14 @@ class Document(TypedDict):
     status: DocumentStatus
 
 
+def load_categories() -> list[dict[str, str]]:
+    """Read the category vocabulary shared with the mock bank."""
+    resource = files("penny.resources").joinpath("categories.json")
+    return json.loads(resource.read_text(encoding="utf-8"))
+
+
 def _category_types() -> dict[str, str]:
-    categories_path = Path(__file__).resolve().parents[2] / "shared" / "categories.json"
-    with categories_path.open(encoding="utf-8") as handle:
-        data = json.load(handle)
-    return {entry["category"]: entry["type"] for entry in data}
+    return {entry["category"]: entry["type"] for entry in load_categories()}
 
 
 def _must_be_int(value: Any, label: str) -> None:

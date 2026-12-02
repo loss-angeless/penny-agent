@@ -6,11 +6,9 @@ model:
   temperature: 0
 simulation:
   profile: A
-  scenario: penny/simulation/scenarios/example.yml
+  scenario: simulation/scenarios/profile_A.yml
   start_date: '2026-12-01'
   duration_days: 90
   history_months: 12
 paths:
-  data: data
   output: output
-  database: data/penny.db

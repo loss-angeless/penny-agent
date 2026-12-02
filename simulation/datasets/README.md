@@ -1,20 +1,20 @@
 # Simulation datasets
 
-Luca and Lorenzo put agreed synthetic documents, their expected field labels and profile data here. Keep documents consistent with the transaction history. These are test inputs, not real financial documents. See `penny/simulation/README.md` for the scenario and label formats.
+Profile data is stored here. Luca and Lorenzo share agreed synthetic documents and labels separately in `simulation/documents/`, which is ignored by Git. Keep documents consistent with the transaction history. These are test inputs, not real financial documents. See `simulation/README.md` for the scenario and label formats.
 
 ## Profile A/B data (generated, do not edit by hand)
 
-Every file below comes from `python -m penny.simulation.generate_profiles` (seed `20261201`) and `python -m penny.simulation.reference_outputs`. The same seed gives byte-identical files; hashes are in `profiles_manifest.json` and a test fails if a file is edited by hand.
+Every file below comes from `python -m simulation.generate_profiles` (seed `20261201`) and `python -m simulation.reference_outputs`. The same seed gives byte-identical files; hashes are in `profiles_manifest.json` and a test fails if a file is edited by hand.
 
 | File | Content | Used by |
 |---|---|---|
 | `profile_A.csv` / `.json`, `profile_B.csv` / `.json` | 12-month history, **the same rows** in both formats | Mock bank, CSV/JSON import, Finance |
-| `profile_A_config.json`, `profile_B_config.json` | Profile, account, settings, monthly budgets, savings goal and contributions (same format as `shared/sample_profile.json`) | Scenarios, `reset_demo`, Finance |
+| `profile_A_config.json`, `profile_B_config.json` | Profile, account, settings, monthly budgets, savings goal and contributions  | Scenarios, Finance |
 | `demo_events_A.*`, `demo_events_B.*` | Three December 2026 transactions to inject **after** startup, in order | Alert demo |
 | `document_candidates.json` | Every bill in the history with amount, issue date, due date, billing period and linked `transaction_id` | Lorenzo's synthetic PDFs and labels |
 | `profiles_manifest.json` | Seed, versions, period, counts, sha256 of each file | Everyone |
 | `expected_results.json` | Ground truth: balances, totals by month/week/category, budgets, alerts, savings, demo steps | Tests and report |
-| `llm_questions_expected.json` | The 15 questions in `penny/simulation/llm_questions.json` with their expected facts | Agent evaluation |
+| `llm_questions_expected.json` | The 15 questions in `simulation/llm_questions.json` with their expected facts | Agent evaluation |
 
 ### Assumptions
 

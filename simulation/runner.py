@@ -1,6 +1,7 @@
 """Run local scenarios in isolation. No Telegram access."""
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
 import sys
@@ -8,8 +9,11 @@ import sys
 from penny.core.config import load_config, resolve
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
-from penny.simulation.output import RunOutput, _run_identity
-from penny.simulation.scenario import load_scenario
+from penny.bank.client import connect_bank
+from mock_bank.store import MockBankStore
+from penny.bank.sync import sync_transactions
+from simulation.output import RunOutput, _run_identity
+from simulation.scenario import load_scenario
 
 
 def evaluate_document(service, response, labels, review, result):
@@ -81,7 +85,7 @@ def _handle_document(event, service, output, result):
         evaluate_document(service, response, labels, bool(event.get("review", False)), result)
 
 
-def _handle_event(event, day, current_date, service, db, account_id, output):
+async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output):
     kind = event["type"]
     result = {"day": day, "date": current_date.isoformat(), "type": kind}
 
@@ -92,7 +96,8 @@ def _handle_event(event, day, current_date, service, db, account_id, output):
         elif kind in ("file", "upload_document"):
             _handle_document(event, service, output, result)
         elif kind == "bank_transaction":
-            result["response"] = db.import_transactions(account_id, [event["transaction"]], "mock_bank")
+            result["response"] = bank.add_transactions(account_id, [event["transaction"]])
+            result["sync"] = await sync_transactions(session, db, account_id, current_date)
 
         if "expected_balance_cents" in event:
             result["expected_balance_cents"] = event["expected_balance_cents"]
@@ -105,11 +110,15 @@ def _handle_event(event, day, current_date, service, db, account_id, output):
     return result
 
 
-def _run_days(scenario, service, db, output, results):
+async def _run_days(scenario, service, db, bank, session, output, results):
     account_id = scenario.account["account_id"]
 
     for day in range(1, scenario.duration_days + 1):
         current_date = scenario.start + timedelta(days=day - 1)
+
+        bank.set_date(current_date)
+        sync = await sync_transactions(session, db, account_id, current_date)
+        results.append({"day": day, "date": current_date.isoformat(), "type": "bank_sync", "response": sync})
 
         # Run the daily scheduler before user events, even on quiet days.
         try:
@@ -120,7 +129,7 @@ def _run_days(scenario, service, db, output, results):
             print(f"Day {day} scheduler error: {exc}", file=sys.stderr, flush=True)
 
         for event in scenario.events_by_day.get(day, []):
-            result = _handle_event(event, day, current_date, service, db, account_id, output)
+            result = await _handle_event(event, day, current_date, service, db, bank, session, account_id, output)
             results.append(result)
             print(json.dumps(result, ensure_ascii=False), flush=True)
 
@@ -136,6 +145,7 @@ def _execute_run(config, scenario, output, service_factory):
         output.record_input(path, label)
 
     db = PennyDB(output.path / "state.db")
+    bank = MockBankStore(output.path / "bank.db")
     results = []
 
     try:
@@ -143,15 +153,23 @@ def _execute_run(config, scenario, output, service_factory):
         db.create_profile(scenario.profile_data, scenario.account)
 
         account_id = scenario.account["account_id"]
+        bank.initialize(scenario.account, scenario.start)
+        bank.add_transactions(account_id, scenario.history)
         imported = db.import_transactions(account_id, scenario.history, "mock_bank")
         if imported["errors"]:
             raise ValueError(f"History import error: {imported['errors']}")
 
         service = service_factory(db, account_id)
-        _run_days(scenario, service, db, output, results)
+
+        async def run_with_bank():
+            async with connect_bank(output.path / "bank.db") as session:
+                await _run_days(scenario, service, db, bank, session, output, results)
+
+        asyncio.run(run_with_bank())
         return output.path
 
     finally:
+        bank.close()
         db.close()
         output.save_results(results)
 

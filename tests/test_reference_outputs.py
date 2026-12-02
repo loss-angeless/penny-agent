@@ -1,12 +1,12 @@
-"""The reference calculation must match the hand-worked edge cases in penny/simulation/edge_cases.json."""
+"""The reference calculation must match the hand-worked edge cases in simulation/edge_cases.json."""
 import json
 from pathlib import Path
 import unittest
 
-from penny.simulation import reference_outputs as ref
+from simulation import reference_outputs as ref
 
 ROOT = Path(__file__).resolve().parents[1]
-EDGE = json.loads((ROOT / "penny/simulation/edge_cases.json").read_text(encoding="utf-8"))
+EDGE = json.loads((ROOT / "simulation/edge_cases.json").read_text(encoding="utf-8"))
 CASES = {case["id"]: case for case in EDGE["cases"]}
 
 

@@ -1,12 +1,12 @@
 """Penny ground truth, calculated independently of the generator and of the LLM.
 
-Run from the project root, after `python -m penny.simulation.generate_profiles`:
+Run from the project root, after `python -m simulation.generate_profiles`:
 
-    python -m penny.simulation.reference_outputs
+    python -m simulation.reference_outputs
 
 It reads ONLY the exported files (history CSV, config, demo events, document
 candidates) and writes `expected_results.json` and `llm_questions_expected.json`
-to `penny/simulation/datasets/`. It imports nothing from the generator, so the expected
+to `simulation/datasets/`. It imports nothing from the generator, so the expected
 numbers do not inherit generation bugs, and it never uses LLM output.
 
 Definitions (data contract v2.0 proposal):
@@ -261,7 +261,7 @@ def expected_results(data_dir: Path = DATASET_DIR) -> dict:
         demo = load_transactions_csv(data_dir / f"demo_events_{profile_id}.csv")
         profiles[profile_id] = profile_results(profile_id, config, history, demo, documents)
     return {
-        "generated_by": "penny/simulation/reference_outputs.py",
+        "generated_by": "simulation/reference_outputs.py",
         "source_seed": manifest["seed"],
         "source_files_sha256": manifest["files_sha256"],
         "definitions": __doc__.split("Definitions (data contract v2.0 proposal):")[1].strip(),

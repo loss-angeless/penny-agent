@@ -3,21 +3,21 @@
 **Agent:** Penny · **Repository:** `penny-agent`  
 **For:** Giuseppe Rudi, Eugenio, Lorenzo and Luca.  
 **Purpose:** Make sure all four modules exchange the same objects, field names and rules.  
-**Status:** Proposed v2.0. Category codes were changed from the Italian v1.0 codes to English. This is a breaking change and needs the group’s agreement before adoption. Existing datasets and databases using v1.0 need a coordinated migration; the project does not migrate them automatically.
+**Status:** Proposed v2.0. Category codes were changed from the Italian v1.0 codes to English, and the mock bank is now a separate SQLite database. These changes need the group’s agreement before adoption. Existing datasets and databases using v1.0 need a coordinated migration; the project does not migrate them automatically.
 
 > **This is the shared reference for data formats.** The personal plans describe *who does what*; this document defines *how data is represented*. If an illustrative example in a personal plan differs from this approved contract, the contract wins. Nobody should add mandatory columns or rename fields on their own.
 
 ## 1. Shared decisions
 
-- **Storage:** one **SQLite** database. PDF/image files stay on disk, with paths and hashes in SQLite. No Neo4j, vector database or FTS5 in the MVP.
-- **Test users:** profile `A` (public employee) and profile `B` (variable income). **One active profile per run**, one authorized Telegram chat; use `reset_demo(profile_id)` to change scenarios.
+- **Storage:** Penny has one **SQLite** database for its ledger, settings and documents. The mock bank has a separate SQLite database and exposes banking data through MCP. PDF/image files stay on disk, with paths and hashes in Penny's database. No Neo4j, vector database or FTS5 in the MVP.
+- **Test users:** profile `A` (public employee) and profile `B` (variable income). **One active profile per run**, one authorized Telegram chat; start a new simulation to change scenarios.
 - **Accounts:** one account per profile, with `account_id = "A"` or `"B"` in the demo. Account and profile are separate entities even when their IDs have the same value.
 - **Money:** `INTEGER` **cents** in every schema and call; `EUR` is the only currency. Never use `float` for money; convert to euros only for display in Telegram.
 - **Sign:** income `> 0`, expenses `< 0`, refunds `> 0` and identified by `kind`.
 - **Dates:** `YYYY-MM-DD`; month `YYYY-MM`; event timestamps in ISO 8601 with offset or `Z`. Report and budget days use **Europe/Rome**.
 - **Intervals:** `[start_date, end_date)`, **start included, end excluded**. November 2026: `2026-11-01` → `2026-12-01`.
 - **Missing fields:** `null` in JSON and `None` in Python; the LLM must not invent data. Date, amount and account are required for a posted transaction.
-- **Official source of expenses:** `transactions`. A PDF may contain an amount or due date, but uploading it **does not create a posted expense**.
+- **Official source of expenses:** Penny's `transactions` table. In bank mode it is synchronized from the mock bank through MCP; in file-import mode it is populated from the uploaded file. A PDF may contain an amount or due date, but uploading it **does not create a posted expense**.
 - **Calculations:** deterministic SQL/Python, not LLM-generated text. The agent chooses tools and explains results.
 
 ## 2. Shared files already prepared
@@ -25,14 +25,13 @@
 | File | Use |
 |---|---|
 | `penny/core/contracts.py` | Common Python types and basic transaction/document validation |
-| `shared/categories.json` | Category vocabulary: **identical codes** in every module |
-| `shared/sample_transactions.csv` | Exact columns for the canonical structured file |
-| `shared/sample_transactions.json` | The **same transactions** as the CSV |
-| `shared/sample_profile.json` | Profile A with account, settings, budgets and savings |
-| `shared/sample_document.json` | Example object from Lorenzo’s pipeline |
-| `shared/schema.sql` | Starting SQLite schema with main keys and constraints |
+| `penny/resources/categories.json` | Category vocabulary: **identical codes** in every module |
+| `simulation/datasets/profile_A.csv`, `profile_B.csv` | Synthetic transaction histories |
+| `simulation/datasets/profile_A.json`, `profile_B.json` | The same histories in JSON |
+| `simulation/datasets/profile_A_config.json`, `profile_B_config.json` | Synthetic profiles and settings |
+| `penny/resources/schema.sql` | Starting SQLite schema with main keys and constraints |
 
-**Note:** the examples contain only a few transactions, **not** 12 months of history; Luca must generate the 12 months in the same formats. `sample_document.json` is only a format fixture: the PDF referenced by `file_path` is not included and the hash is illustrative. For real ingestion, Lorenzo must calculate `file_sha256` from the received file bytes.
+Luca and Lorenzo share synthetic documents and labels separately in `simulation/documents/`. For real ingestion, Lorenzo must calculate `file_sha256` from the received file bytes.
 
 ## 3. Transaction contract (`transactions`)
 
@@ -45,7 +44,7 @@
 | `currency` | `TEXT` | Yes | `EUR` |
 | `description` | `TEXT` | Yes | Short text, also used for classification |
 | `merchant` | `TEXT`, nullable | JSON key required | Merchant/payee or `null` |
-| `category` | `TEXT` | Yes | Code from `shared/categories.json` |
+| `category` | `TEXT` | Yes | Code from `penny/resources/categories.json` |
 | `kind` | `TEXT` | Yes | `income`, `expense`, `refund` |
 | `source` | `TEXT` | Yes | `mock_bank`, `csv`, `json`, `manual` |
 | `external_id` | `TEXT`, nullable | JSON key required | Original ID, if available |
@@ -103,7 +102,7 @@
 
 ## 5. Database tables and data ownership
 
-The executable reference schema is `shared/schema.sql`.
+The executable reference schema is `penny/resources/schema.sql`.
 
 | Table | Main fields | Functional owner |
 |---|---|---|
@@ -199,7 +198,7 @@ Use **Python functions taking and returning validated dictionaries / `contracts.
 - Export `profile_A.csv/.json` and `profile_B.csv/.json` from one canonical list. Mock bank data must be **the same**.
 - Prepare some **separate future events** to inject after startup for alerts and updates; do not accidentally add them to the initial history.
 - Prepare independent ground truth for balance, period/category totals, budgets, savings and alerts.
-- Run both scenarios separately with `reset_demo("A")` and `reset_demo("B")`.
+- Run the A and B scenarios in separate simulations.
 
 ## 8. Minimum shared contract tests
 
@@ -217,9 +216,9 @@ Use **Python functions taking and returning validated dictionaries / `contracts.
 ## 9. Contract changes
 
 1. **Giuseppe** shares the proposed contract with the group before the final generators start.
-2. Eugenio, Lorenzo and Luca check that their modules produce/consume the examples in `shared/`.
+2. Eugenio, Lorenzo and Luca check that their modules produce/consume the datasets and the contract.
 3. New **optional** fields may be proposed, but must not break existing structures.
 4. Renaming a field, changing its type or changing amount signs requires explicit agreement, a version update, migration and tests.
-5. Every approved change updates `05_Shared_Data_Contract.md`, `penny/core/contracts.py`, `shared/schema.sql` and affected fixtures in the same commit.
+5. Every approved change updates `05_Shared_Data_Contract.md`, `penny/core/contracts.py`, `penny/resources/schema.sql` and affected datasets in the same commit.
 
 **Practical decision:** share this contract and the examples with the group first. Giuseppe’s SQLite structure implements the contract; it does not redefine it unilaterally after the others have written their modules.

@@ -11,7 +11,7 @@
 
 You own the **MCP server** and its connection to the mock bank. Eugenio should not build another MCP server: he builds the financial logic that connects to yours. Lorenzo should not build a second agent: he builds document functions that are registered in the same system.
 
-- [ ] Define **one SQLite schema** for banking and structured knowledge.
+- [ ] Maintain separate SQLite stores for the mock bank and Penny's ledger and structured knowledge.
 - [ ] Build a **mock bank** with a fictional balance and transactions, without real accounts.
 - [ ] Expose a **real MCP server** with at least three separately testable tools: `get_balance`, `get_transactions`, `get_account_info`.
 - [ ] Add **CSV/JSON expense ingestion** with validation and deduplication.
@@ -54,11 +54,11 @@ Minimum example to share:
 - [ ] Create `penny/core/db.py` and a minimal migration/SQL schema with `accounts`, `transactions`, `categories`, `budgets`, `savings_goals`, `savings_contributions`, `documents`, `document_fields`, `notifications`, `import_batches` and `settings`.
 - [ ] Define shared accessors for Eugenio and Lorenzo: read transactions and settings, save documents and record events.
 - [ ] Provide a small `demo.db`, **empty or with sample data**, without depending on Luca’s final dataset.
-- [ ] Prepare `reset_demo(profile)` to run the two scenarios separately, without mixing results.
+- [ ] Keep the two simulation profiles in separate runs, without mixing results.
 
 ### C. First working MCP
 
-- [ ] Implement `penny/mcp_server/server.py` with the three required bank tools and parameter checks (`date_from`, `date_to`, `category`).
+- [ ] Implement `mock_bank/server.py` with the three required bank tools and parameter checks (`date_from`, `date_to`, `category`).
 - [ ] Test the tools directly with an MCP client before connecting the LLM: they must return real data read from the store.
 - [ ] Provide a registration point for tools added later (`get_expense_report`, `get_budget_status`, `get_document_info`, etc.), **without implementing their logic yourself**.
 - [ ] Provide startup instructions: a minimal README, pinned dependencies and environment variables.
@@ -77,7 +77,7 @@ This handoff is the critical dependency, due **by the end of December 3**. The f
 |---|---|---|
 | Eugenio | `contracts.py`, read functions, mock transactions, budget/savings schema, MCP registry | Reads three test transactions and produces an external report |
 | Lorenzo | Document schema, persistence service, file handler and tool registry | Saves and reads an extracted bill without changing the balance |
-| Luca | CSV/JSON schema, mock bank loader, `reset_demo`, sample data | Loads two isolated profiles and repeats the same test |
+| Luca | CSV/JSON schema, mock bank loader and synthetic datasets | Loads two isolated profiles and repeats the same test |
 
 **If something is not ready:** still share the function signatures, formats and examples. The others can work with fixtures and temporary adapters.
 
@@ -102,7 +102,7 @@ This handoff is the critical dependency, due **by the end of December 3**. The f
 
 ## 6. Interfaces and communication
 
-**Expected from the others:** Eugenio delivers self-contained calculations and jobs; Lorenzo delivers `extract_document`, lookup and reminders; Luca provides datasets and expected cases. Nobody changes `penny/mcp_server/server.py` or the main Telegram handler without coordinating with you.
+**Expected from the others:** Eugenio delivers self-contained calculations and jobs; Lorenzo delivers `extract_document`, lookup and reminders; Luca provides datasets and expected cases. Nobody changes `mock_bank/server.py` or the main Telegram handler without coordinating with you.
 
 **Share with the group early:** table locations, transaction format, repository structure, method signatures, command names and startup/reset steps.
 

@@ -1,8 +1,0 @@
-profile: A
-profile_file: shared/sample_profile.json
-history_file: shared/sample_transactions.json
-events:
-  - day: 1
-    type: message
-    text: /balance
-    expected_balance_cents: 438350

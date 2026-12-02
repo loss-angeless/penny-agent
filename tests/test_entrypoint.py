@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class EntrypointTests(unittest.TestCase):
     def test_simulation_dispatch(self):
         path = str(ROOT / "config/simulation.yml")
-        with patch("penny.simulation.runner.run") as run:
+        with patch("simulation.runner.run") as run:
             self.assertEqual(main(["--config", path]), 0)
             run.assert_called_once_with(path)
 

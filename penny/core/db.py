@@ -6,14 +6,12 @@ Transaction ranges are [start_date, end_date).
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-import json
+from importlib.resources import files
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
-from penny.core.contracts import validate_document, validate_transaction
-
-ROOT = Path(__file__).resolve().parents[2]
+from penny.core.contracts import load_categories, validate_document, validate_transaction
 
 
 class PennyDB:
@@ -26,8 +24,9 @@ class PennyDB:
         self.connection.close()
 
     def initialize(self) -> None:
-        self.connection.executescript((ROOT / "shared/schema.sql").read_text(encoding="utf-8"))
-        categories = json.loads((ROOT / "shared/categories.json").read_text(encoding="utf-8"))
+        schema = files("penny.resources").joinpath("schema.sql").read_text(encoding="utf-8")
+        self.connection.executescript(schema)
+        categories = load_categories()
         with self.connection:
             self.connection.executemany(
                 "INSERT OR IGNORE INTO categories(category, label, type) VALUES (:category, :label, :type)",

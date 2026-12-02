@@ -10,7 +10,7 @@ import yaml
 
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
-from penny.simulation.runner import _run_identity, evaluate_document, run
+from simulation.runner import _run_identity, evaluate_document, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +35,9 @@ class SimulationTests(unittest.TestCase):
             config = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
             config["paths"]["output"] = str(folder / "runs")
             config["simulation"]["duration_days"] = 1
+            scenario = folder / "one_day.yml"
+            scenario.write_text(yaml.safe_dump({"profile": "A", "profile_file": str(ROOT / "simulation/datasets/profile_A_config.json"), "history_file": str(ROOT / "simulation/datasets/profile_A.json"), "events": [{"day": 1, "type": "message", "text": "/balance", "expected_balance_cents": 1293497}]}), encoding="utf-8")
+            config["simulation"]["scenario"] = str(scenario)
             config_path = folder / "config.yml"
             config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
             out, err = io.StringIO(), io.StringIO()
@@ -90,8 +93,8 @@ class SimulationTests(unittest.TestCase):
             config["simulation"]["duration_days"] = 1
             scenario = folder / "outside.yml"
             scenario.write_text(yaml.safe_dump({
-                "profile": "A", "profile_file": str(ROOT / "shared/sample_profile.json"),
-                "history_file": str(ROOT / "shared/sample_transactions.json"),
+                "profile": "A", "profile_file": str(ROOT / "simulation/datasets/profile_A_config.json"),
+                "history_file": str(ROOT / "simulation/datasets/profile_A.json"),
                 "events": [{"day": 2, "type": "message", "text": "/balance"}],
             }), encoding="utf-8")
             config["simulation"]["scenario"] = str(scenario)
@@ -151,8 +154,8 @@ class SimulationTests(unittest.TestCase):
                                "expected": str(labels), "review": True})
             events.append({"day": 7, "type": "message", "text": "check"})
             scenario = folder / "scenario.yml"
-            scenario.write_text(yaml.safe_dump({"profile": "A", "profile_file": str(ROOT / "shared/sample_profile.json"),
-                "history_file": str(ROOT / "shared/sample_transactions.json"), "events": events}), encoding="utf-8")
+            scenario.write_text(yaml.safe_dump({"profile": "A", "profile_file": str(ROOT / "simulation/datasets/profile_A_config.json"),
+                "history_file": str(ROOT / "simulation/datasets/profile_A.json"), "events": events}), encoding="utf-8")
             config["simulation"]["scenario"] = str(scenario)
             config_file = folder / "config.yml"
             config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
@@ -168,13 +171,13 @@ class SimulationTests(unittest.TestCase):
             self.assertTrue(all(r["final_matches_labels"] for r in docs))
             self.assertFalse((folder / "normal.db").exists())
             db = PennyDB(result / "state.db")
-            try: self.assertEqual(db.get_balance("A")["balance_cents"], 438350)
+            try: self.assertEqual(db.get_balance("A")["balance_cents"], 1293497)
             finally: db.close()
 
     def test_missing_pipeline_is_reported_and_profile_b_is_separate(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            profile = json.loads((ROOT / "shared/sample_profile.json").read_text(encoding="utf-8"))
+            profile = json.loads((ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8"))
             profile["profile"]["profile_id"] = "B"
             profile["account"]["account_id"] = "B"
             profile["account"]["profile_id"] = "B"
@@ -212,14 +215,14 @@ class SimulationTests(unittest.TestCase):
         db = PennyDB()
         self.addCleanup(db.close)
         db.initialize()
-        data = json.loads((ROOT / "shared/sample_profile.json").read_text(encoding="utf-8"))
+        data = json.loads((ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8"))
         with db.connection:
             db.connection.execute("INSERT INTO profiles VALUES (:profile_id,:name,:employment_type,:expected_monthly_income_cents)", data["profile"])
             db.connection.execute("INSERT INTO accounts VALUES (:account_id,:profile_id,:opening_balance_cents,:currency)", data["account"])
         service = PennyService(db, "A")
-        self.assertEqual(service.handle_file(ROOT / "shared/sample_transactions.csv")["imported"], 6)
-        self.assertEqual(service.handle_message("/balance")["balance_cents"], 438350)
-        self.assertEqual(service.handle_file(ROOT / "shared/sample_transactions.json")["skipped_duplicates"], 6)
+        self.assertEqual(service.handle_file(ROOT / "simulation/datasets/profile_A.csv")["imported"], 264)
+        self.assertEqual(service.handle_message("/balance")["balance_cents"], 1293497)
+        self.assertEqual(service.handle_file(ROOT / "simulation/datasets/profile_A.json")["skipped_duplicates"], 264)
         self.assertEqual(service.handle_file("document.pdf")["type"], "unsupported_document")
 
 if __name__ == "__main__": unittest.main()

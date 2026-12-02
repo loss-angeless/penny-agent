@@ -17,4 +17,7 @@ dependencies = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["penny", "penny.*"]
+include = ["penny", "penny.*", "simulation", "simulation.*", "mock_bank", "mock_bank.*"]
+
+[tool.setuptools.package-data]
+"penny.resources" = ["*.sql", "*.json"]

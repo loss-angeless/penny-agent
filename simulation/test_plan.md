@@ -1,6 +1,6 @@
 # Penny — Test plan and experiment protocol
 
-Defined **before** the results. The numerical reference is `penny/simulation/datasets/expected_results.json`, computed without the LLM. Edge cases are in `penny/simulation/edge_cases.json`, worked out by hand.
+Defined **before** the results. The numerical reference is `simulation/datasets/expected_results.json`, computed without the LLM. Edge cases are in `simulation/edge_cases.json`, worked out by hand.
 
 ## 1. Test matrix
 
@@ -11,7 +11,7 @@ Results are filled in after code freeze. "Auto" means an executable test exists 
 | T01 | CSV/JSON | Import the same file twice | 2nd import: `imported=0`, `skipped_duplicates=N`; balance unchanged | EC09 | Auto | |
 | T02 | CSV/JSON | Import CSV and JSON of the same profile | Same IDs, amounts, categories; no double counting | `profile_X.*` | Auto | |
 | T03 | CSV/JSON | Row with a category outside the vocabulary | Rejected, error reported | EC16 | Auto | |
-| T04 | MCP | `get_balance("A")` / `("B")` after `reset_demo` | `closing_balance_cents` | expected_results | Auto | |
+| T04 | MCP | `get_balance("A")` / `("B")` in a fresh simulation | `closing_balance_cents` | expected_results | Auto | |
 | T05 | MCP | `get_transactions` for November 2026, also filtered by category | Same row count and sum as `months.2026-11` | expected_results | Auto | |
 | T06 | MCP | `get_account_info` | Account data matches `profile_X_config.json` | config | Auto | |
 | T07 | Reports | Totals by month, week and category | Equal to `months`, `weeks`, `spent_by_category` | expected_results | Auto | |
@@ -23,13 +23,13 @@ Results are filled in after code freeze. "Auto" means an executable test exists 
 | T13 | PDF | Latest gas bill | Does not return the electricity bill | `documents.latest_bill_by_service` | Auto | |
 | T14 | Agentic retrieval | Questions Q01–Q15 | Expected tool chosen, expected facts mentioned, no invented numbers | llm_questions_expected | Semi-auto | |
 | T15 | Telegram | Automatic summary | One message per period or event | notifications | Manual | |
-| T16 | Isolation | `reset_demo("A")` → tests → `reset_demo("B")` → tests | No A data visible in B and vice versa | expected_results | Auto | |
+| T16 | Isolation | Run A → tests → run B → tests | No A data visible in B and vice versa | expected_results | Auto | |
 
 Already automated against the shared runner (`tests/test_profiles_dataset.py`): T04 through `/balance`, the balance part of T10 and the A/B isolation of T16 (each profile runs in its own database).
 
 ## 2. Standard LLM questions
 
-The 15 questions are in `penny/simulation/llm_questions.json`: 8 for profile A and 7 for B, including 2 abstention questions (Q08 IBAN, Q15 cryptocurrency). Each one has an intent, expected tools and facts to mention; expected values are resolved in `penny/simulation/datasets/llm_questions_expected.json`. No single wording is required. Tool names other than `get_balance`, `get_transactions` and `get_account_info` are provisional until Finance and Documents register theirs.
+The 15 questions are in `simulation/llm_questions.json`: 8 for profile A and 7 for B, including 2 abstention questions (Q08 IBAN, Q15 cryptocurrency). Each one has an intent, expected tools and facts to mention; expected values are resolved in `simulation/datasets/llm_questions_expected.json`. No single wording is required. Tool names other than `get_balance`, `get_transactions` and `get_account_info` are provisional until Finance and Documents register theirs.
 
 **A question passes only if all of these hold:**
 1. **Tool**: at least one expected tool was called (from the invocation log).

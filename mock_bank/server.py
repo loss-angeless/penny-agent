@@ -1,16 +1,20 @@
-"""Single MCP stdio server. PENNY_DB_PATH selects the database."""
+"""Single MCP stdio server. PENNY_BANK_DB_PATH selects the mock bank."""
 import os
+import logging
+from pathlib import Path
 from mcp.server.fastmcp import FastMCP
-from penny.core.db import PennyDB
+from mock_bank.store import MockBankStore
 
 mcp = FastMCP("Penny")
+logging.getLogger("mcp.server.lowlevel.server").setLevel(logging.WARNING)
 
 def _db():
-    path = os.environ.get("PENNY_DB_PATH")
+    path = os.environ.get("PENNY_BANK_DB_PATH")
     if not path:
-        raise RuntimeError("Set PENNY_DB_PATH explicitly")
-    db = PennyDB(path)
-    return db
+        raise RuntimeError("Set PENNY_BANK_DB_PATH explicitly")
+    if not Path(path).is_file():
+        raise FileNotFoundError("The mock bank database does not exist")
+    return MockBankStore(path)
 
 @mcp.tool()
 def get_balance(account_id: str) -> dict:

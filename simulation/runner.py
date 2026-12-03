@@ -12,6 +12,8 @@ from penny.core.services import PennyService
 from penny.bank.client import connect_bank
 from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
+from penny.agent.bank_tools import bank_tools
+from penny.agent.graph import Conversation, build_graph
 from simulation.output import RunOutput, _run_identity
 from simulation.scenario import load_scenario
 
@@ -85,14 +87,17 @@ def _handle_document(event, service, output, result):
         evaluate_document(service, response, labels, bool(event.get("review", False)), result)
 
 
-async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output):
+async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent):
     kind = event["type"]
     result = {"day": day, "date": current_date.isoformat(), "type": kind}
 
     try:
         if kind == "message":
             result["input"] = event["text"]
-            result["response"] = service.handle_message(event["text"])
+            if agent is None or event["text"].startswith("/"):
+                result["response"] = service.handle_message(event["text"])
+            else:
+                result["response"] = await agent.ask(event["text"], current_date)
         elif kind in ("file", "upload_document"):
             _handle_document(event, service, output, result)
         elif kind == "bank_transaction":
@@ -110,11 +115,12 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
     return result
 
 
-async def _run_days(scenario, service, db, bank, session, output, results):
+async def _run_days(scenario, service, db, bank, session, output, results, agent, clock):
     account_id = scenario.account["account_id"]
 
     for day in range(1, scenario.duration_days + 1):
         current_date = scenario.start + timedelta(days=day - 1)
+        clock["date"] = current_date
 
         bank.set_date(current_date)
         sync = await sync_transactions(session, db, account_id, current_date)
@@ -129,12 +135,12 @@ async def _run_days(scenario, service, db, bank, session, output, results):
             print(f"Day {day} scheduler error: {exc}", file=sys.stderr, flush=True)
 
         for event in scenario.events_by_day.get(day, []):
-            result = await _handle_event(event, day, current_date, service, db, bank, session, account_id, output)
+            result = await _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent)
             results.append(result)
             print(json.dumps(result, ensure_ascii=False), flush=True)
 
 
-def _execute_run(config, scenario, output, service_factory):
+def _execute_run(config, scenario, output, service_factory, agent_factory):
     output.prepare(config)
 
     for path, label in (
@@ -163,7 +169,9 @@ def _execute_run(config, scenario, output, service_factory):
 
         async def run_with_bank():
             async with connect_bank(output.path / "bank.db") as session:
-                await _run_days(scenario, service, db, bank, session, output, results)
+                clock = {"date": scenario.start}
+                agent = agent_factory(config["model"], bank_tools(db, session, account_id, clock))
+                await _run_days(scenario, service, db, bank, session, output, results, agent, clock)
 
         asyncio.run(run_with_bank())
         return output.path
@@ -174,7 +182,7 @@ def _execute_run(config, scenario, output, service_factory):
         output.save_results(results)
 
 
-def run(config_path, service_factory=PennyService):
+def run(config_path, service_factory=PennyService, agent_factory=lambda config, tools: Conversation(build_graph(config, tools))):
     config = load_config(config_path)
     if config["mode"] != "simulation":
         raise ValueError("Simulation requires mode: simulation")
@@ -184,7 +192,7 @@ def run(config_path, service_factory=PennyService):
 
     with output.capture_terminal():
         print(f"Simulation output: {output.path}", flush=True)
-        return _execute_run(config, scenario, output, service_factory)
+        return _execute_run(config, scenario, output, service_factory, agent_factory)
 
 
 if __name__ == "__main__":

@@ -152,7 +152,7 @@ class ScenarioRunTest(unittest.TestCase):
                     config["paths"]["output"] = str(Path(temp) / f"runs_{pid}")
                     config_file = Path(temp) / f"config_{pid}.yml"
                     config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-                    run_dir = run(config_file)
+                    run_dir = run(config_file, agent_factory=lambda *_: None)
                     records = read_json(run_dir / "events.json")
                     checks = [r for r in records if "expected_balance_cents" in r]
                     self.assertEqual(len(checks), 5)

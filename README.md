@@ -18,7 +18,7 @@ Install and start Ollama separately. Download the model named in the YAML config
 ollama pull qwen3.5:2b
 ```
 
-The LangGraph conversation is not connected yet, so the current bot and simulation do not use the model to answer questions.
+Natural-language messages use the configured local model and read-only bank tools. Financial analysis and document extraction are still in development.
 
 ## Telegram setup
 
@@ -39,7 +39,7 @@ Start the bot:
 python -m penny --config config/normal.yml
 ```
 
-Send `/start` in the same private chat. The bot replies with the current help message. Stop it with `Ctrl+C`. The setup wizard and LangGraph conversation are not connected yet; a new Telegram session does not load a synthetic profile.
+Send `/start` in the same private chat and follow the setup wizard. Choose Revoloot to create a fictional bank from the dataset paths in `config/normal.yml`, or upload a CSV in Penny's transaction format. Stop the bot with `Ctrl+C`.
 
 ## Simulation setup
 

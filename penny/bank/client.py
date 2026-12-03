@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -23,10 +24,13 @@ async def connect_bank(bank_path: str | Path):
         env=env,
     )
 
-    async with stdio_client(server) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            yield session
+    # The MCP subprocess needs a real file descriptor, even when the caller
+    # captures Python's stderr with an in-memory stream.
+    with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as errors:
+        async with stdio_client(server, errlog=errors) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                yield session
 
 
 async def call_bank(session, name: str, arguments: dict):

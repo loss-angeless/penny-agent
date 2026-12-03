@@ -42,7 +42,7 @@ class SimulationTests(unittest.TestCase):
             config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
             out, err = io.StringIO(), io.StringIO()
             with redirect_stdout(out), redirect_stderr(err):
-                result = run(config_path, service_factory=NoisyService)
+                result = run(config_path, service_factory=NoisyService, agent_factory=lambda *_: None)
             log = (result / "run.log").read_text(encoding="utf-8")
             self.assertIn("sample stdout", out.getvalue())
             self.assertIn("sample stderr", err.getvalue())
@@ -51,14 +51,14 @@ class SimulationTests(unittest.TestCase):
             self.assertFalse((result / "snapshots").exists())
             self.assertTrue((result / "state.db").exists())
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                other = run(config_path)
+                other = run(config_path, agent_factory=lambda *_: None)
             self.assertNotEqual(result, other)
             def broken(db, account):
                 print("initialization failed", file=sys.stderr)
                 raise RuntimeError("sample failure")
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 with self.assertRaises(RuntimeError):
-                    run(config_path, service_factory=broken)
+                    run(config_path, service_factory=broken, agent_factory=lambda *_: None)
             logs = [(p / "run.log").read_text(encoding="utf-8") for p in (folder / "runs").iterdir()]
             self.assertTrue(any("initialization failed" in log and "sample failure" in log for log in logs))
 
@@ -84,7 +84,7 @@ class SimulationTests(unittest.TestCase):
             config["simulation"]["history_months"] = 1
             config_path = folder / "config.yml"
             config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
-            result = run(config_path)
+            result = run(config_path, agent_factory=lambda *_: None)
             self.assertFalse((folder / "normal.db").exists())
             events = json.loads((result / "events.json").read_text(encoding="utf-8"))
             self.assertTrue(next(event for event in events if event["type"] == "message")["passed"])
@@ -100,7 +100,7 @@ class SimulationTests(unittest.TestCase):
             config["simulation"]["scenario"] = str(scenario)
             config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "outside the simulation period"):
-                run(config_path)
+                run(config_path, agent_factory=lambda *_: None)
 
     def test_timeline_documents_review_and_isolation(self):
         class FakePipeline:
@@ -159,7 +159,7 @@ class SimulationTests(unittest.TestCase):
             config["simulation"]["scenario"] = str(scenario)
             config_file = folder / "config.yml"
             config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-            result = run(config_file, service_factory=FakeService)
+            result = run(config_file, service_factory=FakeService, agent_factory=lambda *_: None)
             records = json.loads((result / "events.json").read_text(encoding="utf-8"))
             self.assertEqual(len([r for r in records if r["type"] == "day_tick"]), 9)
             messages = [r for r in records if r["type"] == "message"]
@@ -200,7 +200,7 @@ class SimulationTests(unittest.TestCase):
             config["simulation"].update({"profile": "B", "scenario": str(scenario), "duration_days": 1})
             config_file = folder / "config.yml"
             config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-            result = run(config_file)
+            result = run(config_file, agent_factory=lambda *_: None)
             records = json.loads((result / "events.json").read_text(encoding="utf-8"))
             event = next(r for r in records if r["type"] == "upload_document")
             self.assertEqual(event["document_evaluation"]["status"], "unavailable")

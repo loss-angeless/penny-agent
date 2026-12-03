@@ -73,6 +73,42 @@ class PennyDB:
 
         return dict(row)
 
+    def initialize_ledger(self, profile_data: dict, account: dict, rows: list[dict], channel: str) -> None:
+        """Set up the initial ledger atomically, including a safe retry after a failed wizard."""
+        if channel not in ("csv", "mock_bank"):
+            raise ValueError("Invalid initial import channel")
+        rows = [validate_transaction(row) for row in rows]
+        if any(row["account_id"] != account["account_id"] for row in rows):
+            raise ValueError("Transactions do not match the account")
+
+        profile = profile_data["profile"]
+        with self.connection:
+            existing = self.connection.execute("SELECT * FROM accounts WHERE account_id = ?", (account["account_id"],)).fetchone()
+            if existing is None:
+                self.connection.execute("INSERT INTO profiles VALUES (:profile_id,:name,:employment_type,:expected_monthly_income_cents)", profile)
+                self.connection.execute("INSERT INTO accounts VALUES (:account_id,:profile_id,:opening_balance_cents,:currency)", account)
+            else:
+                saved = self.connection.execute("SELECT * FROM profiles WHERE profile_id = ?", (existing["profile_id"],)).fetchone()
+                related = (
+                    self.connection.execute("SELECT COUNT(*) FROM transactions WHERE account_id = ?", (account["account_id"],)).fetchone()[0]
+                    + self.connection.execute("SELECT COUNT(*) FROM import_batches WHERE account_id = ?", (account["account_id"],)).fetchone()[0]
+                    + self.connection.execute("SELECT COUNT(*) FROM documents WHERE profile_id = ?", (account["profile_id"],)).fetchone()[0]
+                    + self.connection.execute("SELECT COUNT(*) FROM budgets WHERE profile_id = ?", (account["profile_id"],)).fetchone()[0]
+                    + self.connection.execute("SELECT COUNT(*) FROM savings_goals WHERE profile_id = ?", (account["profile_id"],)).fetchone()[0]
+                )
+                if saved is None or dict(saved) != profile or existing["profile_id"] != account["profile_id"] or related:
+                    raise ValueError("The account already contains data; its initial setup cannot be replaced")
+                self.connection.execute("UPDATE accounts SET opening_balance_cents = ?, currency = ? WHERE account_id = ?",
+                                        (account["opening_balance_cents"], account["currency"], account["account_id"]))
+
+            for row in rows:
+                columns = tuple(row)
+                self.connection.execute(f"INSERT INTO transactions ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)})", tuple(row.values()))
+            self.connection.execute(
+                "INSERT INTO import_batches(batch_id, account_id, channel, imported_at, status) VALUES (?, ?, ?, ?, ?)",
+                (str(uuid4()), account["account_id"], channel, datetime.now(timezone.utc).isoformat(), "completed"),
+            )
+
     def get_balance(self, account_id: str) -> dict:
         account = self.get_account_info(account_id)
         total = self.connection.execute(

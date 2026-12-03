@@ -1,23 +1,32 @@
 """Telegram adapter for Penny's session and shared service."""
 import argparse
+from contextlib import AsyncExitStack
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import uuid
 
 from dotenv import load_dotenv
+from langchain_core.messages import messages_from_dict, messages_to_dict
 from telegram.ext import Application, CommandHandler, MessageHandler, filters
 
 from penny.core.config import ROOT, load_config, resolve
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
+from penny.core.wizard import Wizard, today
+from penny.bank.client import connect_bank
+from penny.bank.sync import sync_transactions
+from penny.agent.bank_tools import bank_tools
+from penny.agent.graph import Conversation, build_graph
+from revoloot.store import MockBankStore
 
 
 def format_response(response):
     """Turn shared service results into messages for the Telegram user."""
     if response.get("type") == "help":
-        return "Hello, I'm Penny!\n\nAvailable commands:\n/balance - Show your balance\n/help - Show this message\n\nProfile setup is not available yet."
+        return "Hello, I'm Penny!\n\nAvailable commands:\n/balance - Show your balance\n/help - Show this message"
 
     if isinstance(response.get("text"), str):
         return response["text"]
@@ -36,10 +45,11 @@ def format_response(response):
 
 
 class TelegramHandlers:
-    def __init__(self, session, account_id, authorized_chat_id):
+    def __init__(self, session, account_id, authorized_chat_id, config=None):
         self.session = session
         self.account_id = account_id
         self.authorized_chat_id = authorized_chat_id
+        self.config = config
 
     def authorized(self, update):
         chat = update.effective_chat
@@ -49,9 +59,20 @@ class TelegramHandlers:
         if not self.authorized(update):
             return
 
+        text = update.effective_message.text
+        if self.config is not None:
+            wizard = Wizard(self.session, self.account_id, self.config)
+            if not wizard.done:
+                await update.effective_message.reply_text(await wizard.message(text))
+                return
+            if not text.startswith("/") or text.strip() in ("/balance", "/saldo"):
+                question = "What is my current account balance?" if text.strip() in ("/balance", "/saldo") else text
+                await update.effective_message.reply_text(await self.ask_agent(question, wizard))
+                return
+
         db = PennyDB(self.session.database)
         try:
-            response = PennyService(db, self.account_id).handle_message(update.effective_message.text)
+            response = PennyService(db, self.account_id).handle_message(text)
         finally:
             db.close()
 
@@ -71,6 +92,13 @@ class TelegramHandlers:
         telegram_file = await context.bot.get_file(document.file_id)
         await telegram_file.download_to_drive(custom_path=str(destination))
 
+        if self.config is not None:
+            wizard = Wizard(self.session, self.account_id, self.config)
+            if not wizard.done:
+                response = wizard.receive_csv(destination) if suffix == ".csv" else wizard.prompt()
+                await update.effective_message.reply_text(response)
+                return
+
         db = PennyDB(self.session.database)
         try:
             response = PennyService(db, self.account_id).handle_file(destination)
@@ -78,6 +106,52 @@ class TelegramHandlers:
             db.close()
 
         await update.effective_message.reply_text(format_response(response))
+
+    async def ask_agent(self, text, wizard):
+        db = PennyDB(self.session.database)
+        history_file = self.session.path / "conversation.json"
+        history = messages_from_dict(json.loads(history_file.read_text(encoding="utf-8"))) if history_file.exists() else []
+        clock = {"date": today()}
+        sync_file = self.session.path / "bank_sync.json"
+        last_sync = json.loads(sync_file.read_text(encoding="utf-8")).get("date") if sync_file.exists() else None
+
+        async def answer(bank, stale=None):
+            agent = Conversation(build_graph(self.config["model"], bank_tools(db, bank, self.account_id, clock, stale)))
+            agent.history = history
+            response = await agent.ask(text, clock["date"])
+            history_file.write_text(json.dumps(messages_to_dict(agent.history), ensure_ascii=False, indent=2), encoding="utf-8")
+            with (self.session.path / "agent_events.jsonl").open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"input": text, "model": self.config["model"], "response": response}, ensure_ascii=False) + "\n")
+            return response["text"]
+
+        try:
+            if wizard.data["source"] == "csv":
+                warning = "Some CSV rows were rejected; transaction history is incomplete." if wizard.data.get("rejected") else None
+                reply = await answer(None, warning)
+                return (warning + "\n" if warning else "") + reply
+            bank_path = self.session.path / "bank.db"
+            async with AsyncExitStack() as stack:
+                try:
+                    if not bank_path.is_file():
+                        raise FileNotFoundError("Bank database is missing")
+                    bank = MockBankStore(bank_path)
+                    try:
+                        bank.set_date(clock["date"])
+                    finally:
+                        bank.close()
+                    mcp = await stack.enter_async_context(connect_bank(bank_path))
+                    await sync_transactions(mcp, db, self.account_id, clock["date"])
+                    sync_file.write_text(json.dumps({"date": clock["date"].isoformat()}), encoding="utf-8")
+                except (OSError, RuntimeError, ValueError, ExceptionGroup):
+                    warning = f"Bank unavailable; data may be out of date. Last sync: {last_sync or 'unknown'}."
+                    return warning + "\n" + await answer(None, warning)
+                return await answer(mcp)
+        except Exception as exc:
+            with (self.session.path / "agent_events.jsonl").open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"input": text, "error": type(exc).__name__}) + "\n")
+            return "Penny could not answer right now. Please try again."
+        finally:
+            db.close()
 
 
 def run(config_path):
@@ -98,7 +172,7 @@ def run(config_path):
 
     resume = config.get("session", {}).get("resume")
     session = TelegramSession.open(resolve(config["paths"]["output"]), resume, account_id)
-    handlers = TelegramHandlers(session, account_id, allowed)
+    handlers = TelegramHandlers(session, account_id, allowed, config)
 
     with capture_terminal(session.path / "run.log", append=True):
         print(f"Telegram session started at {datetime.now(timezone.utc).isoformat()}: {session.path}", flush=True)

@@ -13,6 +13,7 @@ dependencies = [
     "langchain-ollama>=0.2,<2",
     "mcp>=1.9,<2",
     "python-telegram-bot>=21,<23",
+    "python-dotenv>=1,<2",
     "tzdata>=2024.1",
 ]
 

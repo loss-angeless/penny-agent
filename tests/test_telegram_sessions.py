@@ -2,6 +2,7 @@
 import asyncio
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -17,6 +18,44 @@ from penny.telegram_bot.bot import TelegramHandlers, run
 
 
 class TelegramSessionTests(unittest.TestCase):
+    def test_dotenv_credentials_and_environment_priority(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / ".env").write_text("TELEGRAM_BOT_TOKEN=file-token\nTELEGRAM_CHAT_ID=42\n", encoding="utf-8")
+            config = yaml.safe_load((Path(__file__).resolve().parents[1] / "config/normal.yml").read_text(encoding="utf-8"))
+            config["paths"]["output"] = str(folder / "output")
+            config_path = folder / "normal.yml"
+            config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+            app = MagicMock()
+            with patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "environment-token"}, clear=True), \
+                    patch("penny.telegram_bot.bot.ROOT", folder), \
+                    patch("penny.telegram_bot.bot.Application") as application:
+                application.builder.return_value.token.return_value.build.return_value = app
+                run(config_path)
+                application.builder.return_value.token.assert_called_with("environment-token")
+                self.assertEqual(os.environ["TELEGRAM_CHAT_ID"], "42")
+
+    def test_missing_credentials_report_names_without_values(self):
+        with tempfile.TemporaryDirectory() as temp, \
+                patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "private-token"}, clear=True), \
+                patch("penny.telegram_bot.bot.ROOT", Path(temp)):
+            config = Path(__file__).resolve().parents[1] / "config/normal.yml"
+            with self.assertRaises(ValueError) as error:
+                run(config)
+            self.assertIn("TELEGRAM_CHAT_ID", str(error.exception))
+            self.assertNotIn("private-token", str(error.exception))
+
+    def test_unauthorized_chats_receive_no_responses_or_files(self):
+        handlers = TelegramHandlers(None, "A", "42")
+        for chat in (None, SimpleNamespace(id=43, type="private"), SimpleNamespace(id=42, type="group")):
+            message = SimpleNamespace(text="/start", reply_text=AsyncMock())
+            update = SimpleNamespace(effective_chat=chat, effective_message=message)
+            context = SimpleNamespace(bot=SimpleNamespace(get_file=AsyncMock()))
+            asyncio.run(handlers.message(update, context))
+            asyncio.run(handlers.file(update, context))
+            message.reply_text.assert_not_awaited()
+            context.bot.get_file.assert_not_awaited()
+
     def test_new_resume_upload_and_log(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "output"

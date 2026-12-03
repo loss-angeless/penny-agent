@@ -6,9 +6,10 @@ import os
 from pathlib import Path
 import uuid
 
+from dotenv import load_dotenv
 from telegram.ext import Application, CommandHandler, MessageHandler, filters
 
-from penny.core.config import load_config, resolve
+from penny.core.config import ROOT, load_config, resolve
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
@@ -64,10 +65,12 @@ def run(config_path):
     if config["mode"] != "normal":
         raise ValueError("Telegram bot requires mode: normal")
 
-    token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    allowed = os.environ.get("TELEGRAM_CHAT_ID")
-    if not token or not allowed:
-        raise RuntimeError("Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
+    load_dotenv(ROOT / ".env", override=False)
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    allowed = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    missing = [name for name, value in (("TELEGRAM_BOT_TOKEN", token), ("TELEGRAM_CHAT_ID", allowed)) if not value]
+    if missing:
+        raise ValueError(f"Set {', '.join(missing)} in .env or your environment")
 
     account_id = config.get("account_id")
     if not account_id:

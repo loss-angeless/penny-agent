@@ -16,9 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 class EntrypointTests(unittest.TestCase):
     def test_simulation_dispatch(self):
         path = str(ROOT / "config/simulation.yml")
-        with patch("simulation.runner.run") as run:
+        with patch("simulation.runner.run") as run, patch("dotenv.load_dotenv") as load_dotenv, patch.dict("os.environ", {}, clear=True):
             self.assertEqual(main(["--config", path]), 0)
             run.assert_called_once_with(path)
+            load_dotenv.assert_not_called()
 
     def test_normal_dispatch_without_starting_telegram(self):
         path = str(ROOT / "config/normal.yml")

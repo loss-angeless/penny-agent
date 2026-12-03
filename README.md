@@ -1,10 +1,10 @@
 # Penny Agent
 
-Penny is a personal finance assistant. The agent, application services and Telegram adapter are in `penny/`. `mock_bank/` provides a separate simulated bank and MCP server; `simulation/` contains Luca’s test scenarios and datasets. `penny/resources/` holds the shared SQLite schema and categories. `docs/` contains the team plans and data contract.
+Penny is a personal finance assistant in development. It uses a Telegram bot, a local language model and a simulated bank. You can also run scenarios with synthetic financial data.
 
 ## Setup
 
-Create a Conda environment with Python 3.11 or newer, activate it, and install the project:
+Install Anaconda or Miniconda, open Anaconda Prompt or PowerShell, and go to the project folder. Create and activate the environment, then install Penny:
 
 ```powershell
 conda create -n penny-agent python=3.11
@@ -12,38 +12,47 @@ conda activate penny-agent
 python -m pip install -e .
 ```
 
-Install and run Ollama separately and download the model selected in the YAML. The LangGraph conversation is not connected yet.
-
-## Simulation
+Install and start Ollama separately. Download the model named in the YAML configuration, for example:
 
 ```powershell
-python -m penny --config config/simulation.yml
+ollama pull qwen3.5:2b
 ```
 
-The default uses Luca’s profile A and 12 months of synthetic history. Change profile, start date, duration and history in the YAML; use `config/simulation_profile_B.yml` for profile B. Each run creates a new folder in `output/`, with separate `bank.db` and `state.db`, input copies, events and `run.log`. Simulations cannot be resumed. See [the simulation guide](simulation/README.md).
+The LangGraph conversation is not connected yet, so the current bot and simulation do not use the model to answer questions.
 
-Luca and Lorenzo share synthetic PDFs, images and labels separately in `simulation/documents/`; that folder is ignored by Git. Document extraction and the scheduler are not connected yet.
+## Telegram setup
 
-## Telegram sessions
+1. Open Telegram and talk to [BotFather](https://t.me/BotFather). Send `/newbot`, follow the instructions and keep the bot token private.
+2. In your project folder, copy `.env.example` to `.env`. Open `.env` and put the token after `TELEGRAM_BOT_TOKEN=`. Do not share or commit this file.
+3. Open a private chat with your new bot and send `/start`. Keep Penny stopped while obtaining the chat ID.
+4. From the project folder, run this command to print the IDs of private chats with pending messages. Use the ID of your own chat:
 
-Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as environment variables and run:
+```powershell
+python -m penny.telegram_bot.chat_id
+```
+
+If no ID appears, send another message to the bot and run the command again. Put your ID after `TELEGRAM_CHAT_ID=` in `.env`. Penny also accepts variables set in your environment; those take priority over `.env`.
+
+Start the bot:
 
 ```powershell
 python -m penny --config config/normal.yml
 ```
 
-With `session.resume: null`, each start creates a fresh session in `output/`, with an empty `state.db`, `uploads/`, metadata and `run.log`. No synthetic profile is loaded. The profile setup wizard is not implemented, so balance and transaction import report that setup is required.
+Send `/start` in the same private chat. The bot replies with the current help message. Stop it with `Ctrl+C`. The setup wizard and LangGraph conversation are not connected yet; a new Telegram session does not load a synthetic profile.
 
-To resume a Telegram session, set `session.resume` in `config/normal.yml` to the session folder name inside `output/`, or its absolute path inside `output/`. The same database and uploaded files are reused and logs are appended. Invalid paths or a different account produce an error. Existing files in `data/` are not moved or deleted. Telegram integration needs a separate real-bot test.
+## Simulation setup
 
-## Mock bank
-
-The bank and Penny use separate databases and communicate over local MCP stdio. For a standalone synthetic bank:
+Run a simulation without Telegram credentials:
 
 ```powershell
-python -m mock_bank.bootstrap --database output/bank_B.db --profile simulation/datasets/profile_B_config.json --history simulation/datasets/profile_B.csv --as-of 2026-12-01
+python -m penny --config config/simulation.yml
 ```
 
-The command refuses to overwrite a database. Set `PENNY_BANK_DB_PATH` and start `python -m mock_bank.server` from an MCP client. The normal-mode import wizard and full agent are still to be implemented.
+The default uses synthetic profile A. To try profile B, run:
 
-Run checks with `python -m unittest discover -s tests`.
+```powershell
+python -m penny --config config/simulation_profile_B.yml
+```
+
+Each simulation creates a new folder in `output/`. Adjust the simulation settings in the YAML files.

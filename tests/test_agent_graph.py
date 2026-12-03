@@ -28,6 +28,11 @@ class FakeModel:
         return AIMessage(content="", tool_calls=[{"name": "get_balance", "args": {}, "id": "balance"}])
 
 
+class FakeGuard:
+    async def ainvoke(self, messages):
+        return AIMessage(content='{"decision":"allow","reason":"test"}')
+
+
 class GraphIntegrationTests(unittest.TestCase):
     def test_model_failure_and_repeated_tool_calls_are_bounded(self):
         class FailingModel(FakeModel):
@@ -39,10 +44,10 @@ class GraphIntegrationTests(unittest.TestCase):
                 return AIMessage(content="", tool_calls=[{"name": "missing", "args": {}, "id": "loop"}])
 
         async def run_case(model):
-            conversation = Conversation(build_graph({}, [], model))
+            conversation = Conversation(build_graph({}, [], model, FakeGuard()))
             from datetime import date
             with self.assertRaises(Exception):
-                await conversation.ask("Hello", date(2026, 12, 1))
+                await conversation.ask("What is my balance?", date(2026, 12, 1))
             self.assertEqual(conversation.history, [])
 
         asyncio.run(run_case(FailingModel()))
@@ -65,7 +70,7 @@ class GraphIntegrationTests(unittest.TestCase):
             config["simulation"].update({"scenario": str(scenario_path), "duration_days": 1})
             config_path = folder / "config.yml"
             config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
-            output = run(config_path, agent_factory=lambda config, tools: Conversation(build_graph(config, tools, FakeModel())))
+            output = run(config_path, agent_factory=lambda config, tools: Conversation(build_graph(config, tools, FakeModel(), FakeGuard())))
             events = json.loads((output / "events.json").read_text(encoding="utf-8"))
             messages = [event for event in events if event["type"] == "message"]
             self.assertEqual(len(messages), 2)

@@ -7,16 +7,20 @@
 
 > **The calendar is in a separate note:** [Shared calendar](00_Shared_Calendar.md). This note explains **what to build**, **what to share with the others** and **what to integrate later**; it does not repeat the daily schedule.
 
+## Current handoff
+
+Penny has the Telegram wizard, Revoloot MCP, a shared LangGraph loop and check-in settings. The scheduler starts with each bot session; `/checkin` must be enabled first. No real financial or document providers are registered yet. Keep bank, agent and scheduler integration in Giuseppe's scope. Finance and document tools are Python tools in Penny, not bank MCP tools.
+
 ## 1. Your scope
 
 You own the **MCP server** and its connection to the mock bank. Eugenio should not build another MCP server: he builds the financial logic that connects to yours. Lorenzo should not build a second agent: he builds document functions that are registered in the same system.
 
 - [ ] Maintain separate SQLite stores for the mock bank and Penny's ledger and structured knowledge.
-- [ ] Build a **mock bank** with a fictional balance and transactions, without real accounts.
-- [ ] Expose a **real MCP server** with at least three separately testable tools: `get_balance`, `get_transactions`, `get_account_info`.
+- [x] Build a **mock bank** with a fictional balance and transactions, without real accounts.
+- [x] Expose a **real MCP server** with at least three separately testable tools: `get_balance`, `get_transactions`, `get_account_info`.
 - [ ] Add **CSV/JSON expense ingestion** with validation and deduplication.
-- [ ] Build **one Telegram bot**: a private chat authorized with `TELEGRAM_CHAT_ID`, commands and file uploads. **No dashboard or multi-user support**.
-- [ ] Build the **initial wizard**: mock bank/import mode, income confirmation, categories, budgets, savings goals, thresholds and report frequency.
+- [x] Build **one Telegram bot**: a private chat authorized with `TELEGRAM_CHAT_ID`, commands and file uploads. **No dashboard or multi-user support**.
+- [ ] Maintain the **initial wizard** for profile, income and Revoloot/CSV. Use separate mini-wizards for later preferences.
 - [ ] Prepare the **shared harness**: instruct LLM ≤10B, system prompt, memory/context, MCP dispatcher, tool-calling loop and integration points for Finance and Documents.
 - [ ] Integrate Eugenio’s and Lorenzo’s work into the single bot and agent loop.
 
@@ -60,7 +64,7 @@ Minimum example to share:
 
 - [ ] Implement `revoloot/server.py` with the three required bank tools and parameter checks (`date_from`, `date_to`, `category`).
 - [ ] Test the tools directly with an MCP client before connecting the LLM: they must return real data read from the store.
-- [ ] Provide a registration point for tools added later (`get_expense_report`, `get_budget_status`, `get_document_info`, etc.), **without implementing their logic yourself**.
+- [ ] Provide a registration point in Penny for read-only financial and document tools, without implementing their logic yourself.
 - [ ] Provide startup instructions: a minimal README, pinned dependencies and environment variables.
 
 ### D. Minimal Telegram and wizard
@@ -75,7 +79,7 @@ This handoff is the critical dependency, due **by the end of December 3**. The f
 
 | Recipient | Deliverables | Minimum check |
 |---|---|---|
-| Eugenio | `contracts.py`, read functions, mock transactions, budget/savings schema, MCP registry | Reads three test transactions and produces an external report |
+| Eugenio | `contracts.py`, read functions, mock transactions, budget/savings schema, Python tool registry | Reads three test transactions and produces an external report |
 | Lorenzo | Document schema, persistence service, file handler and tool registry | Saves and reads an extracted bill without changing the balance |
 | Luca | CSV/JSON schema, mock bank loader and synthetic datasets | Loads two isolated profiles and repeats the same test |
 
@@ -95,7 +99,7 @@ This handoff is the critical dependency, due **by the end of December 3**. The f
 
 - [ ] The MCP server exposes **at least three callable tools**.
 - [ ] Mock bank and CSV/JSON imports use the same transactions without duplicates.
-- [ ] The wizard saves budgets, goals and thresholds confirmed by the user.
+- [ ] The initial wizard saves profile and source; later mini-wizards save user-confirmed preferences.
 - [ ] A natural-language Telegram message selects the right tool and gets a consistent answer.
 - [ ] The bot uses one active profile per run and data can be reset between scenarios.
 - [ ] Finance and Documents integrate without another MCP server or bot.

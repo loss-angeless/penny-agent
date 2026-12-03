@@ -7,6 +7,10 @@
 
 > **Calendar and meetings:** [Shared calendar](00_Shared_Calendar.md). This note separates the **independent prototype**, **dependencies** and **integration**.
 
+## Current handoff
+
+The document extraction and confirmation pipeline is still unimplemented. Build document functions and return structured reminder candidates to the shared scheduler; do not send Telegram notifications directly. A candidate has `source`, stable `event_id`, and JSON-safe `facts`. The scheduler and guardrails are already prepared, but no document provider is enabled.
+
 ## 1. Responsibilities
 
 - [ ] Read digital PDFs, scanned PDFs and receipt images, using OCR where needed.
@@ -87,7 +91,7 @@ Luca will build two profiles (fixed salary / variable income) and the transactio
 
 - [ ] Connect the Telegram file handler to ingestion: upload → extraction → proposed data → user confirmation → persistence.
 - [ ] Save to `documents` and `document_fields` through the shared repository, referencing the original file. Do not create a private document table.
-- [ ] Expose `get_document_info` / `get_upcoming_document_deadlines` as **tools that can be registered in Giuseppe’s MCP server**.
+- [ ] Expose `get_document_info` / `get_upcoming_document_deadlines` as read-only Python tools registered in Penny; Revoloot is the bank MCP server.
 - [ ] Connect the tools to the **single agent loop**, so the model selects them for document and deadline questions.
 - [ ] Connect document reminders to the Telegram notification dispatcher; do not create a second independent sending scheduler without coordinating with Eugenio/Giuseppe.
 - [ ] For receipts, check for a matching bank transaction. If none exists, **propose** adding one after confirmation; never silently record an expense.

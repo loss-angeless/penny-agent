@@ -7,6 +7,10 @@
 
 > **Calendar and meetings:** [Shared calendar](00_Shared_Calendar.md). This note separates **independent work you can start now** from **integration after Giuseppe delivers the skeleton**.
 
+## Current handoff
+
+Penny now has a daily check-in scheduler and guardrails. No financial provider is registered yet. Implement deterministic calculations and an asynchronous provider returning events with `source`, stable `event_id`, and JSON-safe `facts`; use the account, date, session database and freshness information in the supplied context. Register it with Giuseppe when ready. `/checkin` controls the weekly maximum; the agent may decide not to send.
+
 ## 1. Responsibilities and boundaries
 
 - **Giuseppe** owns SQLite, the mock bank, Telegram, the wizard, the MCP server and the agent-loop skeleton.
@@ -30,7 +34,7 @@ Use local fixtures (lists of dictionaries) with the **transaction contract** agr
 
 ### B. Budget and allocation — `penny/finance/budgets.py`
 
-- [ ] `propose_budget(income_cents, history, fixed_expenses)`: a deterministic proposal using stated rules, to be **approved in the wizard**.
+- [ ] `propose_budget(income_cents, history, fixed_expenses)`: a deterministic proposal using stated rules, to be approved in a future dedicated flow.
 - [ ] `budget_status(budgets, transactions, period)`: allocated, spent, remaining and percentage used by category.
 - [ ] Keep **initial setup** (saved by Giuseppe) separate from **later monitoring** (your logic).
 - [ ] Do not automatically change an approved allocation because the model suggests it.
@@ -80,11 +84,11 @@ The agent may write the message to the user, **using only numbers supplied by yo
 
 ## 4. After Giuseppe’s base is ready
 
-- [ ] Replace fixtures with real reads from Giuseppe’s **bank MCP server** (`get_transactions`, `get_balance`, etc.).
-- [ ] Connect your methods to his MCP tool registry; Giuseppe owns the server.
+- [ ] Replace fixtures with reads from Penny’s synchronized ledger through the shared data access services.
+- [ ] Expose read-only Python tools through Penny’s agent registry; Revoloot remains the only bank MCP server.
 - [ ] Read `budgets`, `savings_goals`, `settings` and `notifications` from shared SQLite through the agreed services.
 - [ ] Integrate your behavior into the **single agent loop**: user request → relevant tool → calculation → response. Do not build another LLM agent.
-- [ ] Build the scheduled daily/weekly summary and new-transaction check: generate content or events and pass them to Giuseppe’s Telegram dispatcher.
+- [ ] Build financial checks that return structured candidate events. The shared scheduler chooses when to evaluate them and Penny may remain silent.
 - [ ] Handle no new transactions and missing budgets; avoid notification spam.
 - [ ] Test that MCP returns the expected database transactions and alerts fire only when they should.
 
@@ -97,13 +101,13 @@ The agent may write the message to the user, **using only numbers supplied by yo
 - [ ] “How much of my transport budget is left?” → allocation, spent and remaining.
 - [ ] “How is my €3,600 goal going?” → progress based on contributions, not guesses.
 - [ ] New expense crosses 80% or 100% → **one Telegram alert**.
-- [ ] Automatic periodic report → results match the on-demand report.
+- [ ] When Penny sends a financial report, its results match the deterministic on-demand report.
 
 ## 6. Deliverables
 
 - [ ] `penny/finance/*.py` modules that also work without the bot.
 - [ ] `pytest` tests and sample fixtures.
-- [ ] Financial adapters/tools ready for MCP and the shared agent loop.
+- [ ] Financial Python adapters/tools and event providers ready for the shared agent loop.
 - [ ] A short note for Luca with rules, limits and expected results for the report.
 
 **Outside the initial scope:** real payments, Alpaca trading, extra prediction models and arbitrary budget changes without user confirmation.

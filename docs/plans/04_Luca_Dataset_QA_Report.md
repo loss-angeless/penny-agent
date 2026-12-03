@@ -7,11 +7,15 @@
 
 > **Full calendar:** [Shared calendar](00_Shared_Calendar.md). This note separates work you can do **now** from work that depends on final integration.
 
+## Current handoff
+
+Keep using isolated A/B simulations and independent expected results. Include check-in candidates with `source`, `event_id`, and `facts`; test no events, multiple candidates, weekly limits, repeated IDs, stale data and guardrail decisions. Telegram retries can duplicate an uncertain message; record the result honestly. Document extraction and real financial providers remain to be integrated.
+
 ## 1. Your work starts now, not after code freeze
 
-- [ ] Design **two fictional financial profiles** that are different but realistic.
-- [ ] Generate about **12 months of transactions** per profile, with consistent IDs and amounts.
-- [ ] Export the same data for the mock bank and as **CSV/JSON** for import tests.
+- [x] Design **two fictional financial profiles** that are different but realistic.
+- [x] Generate about **12 months of transactions** per profile, with consistent IDs and amounts.
+- [x] Export the same data for the mock bank and as **CSV/JSON** for import tests.
 - [ ] Prepare tests and **ground truth** independent of the LLM’s answers.
 - [ ] Work with Lorenzo on consistent synthetic documents.
 - [ ] Run simulations, measure correctness and stability, and collect evidence.
@@ -55,7 +59,7 @@ Define at least these checks **before** seeing the results:
 | Savings | Actual contributions vs target | Correct progress |
 | PDF | Upload a bill | Correct amount/due date, unchanged balance |
 | Agentic retrieval | Ask about a balance or bill | Select the right tool |
-| Telegram | Automatic summary | One message per period/event |
+| Telegram | Proactive check-in | No message without an event; respect the weekly limit and record retries |
 
 Also prepare standard LLM questions (for example 10–15 across both profiles), with *intent*, *expected tool* and *facts to mention*, without requiring one exact wording.
 

@@ -1,6 +1,8 @@
 """Telegram adapter for Penny's session and shared service."""
 import argparse
+import asyncio
 from contextlib import AsyncExitStack
+from contextlib import suppress
 from datetime import datetime, timezone
 import json
 import os
@@ -16,11 +18,11 @@ from penny.core.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
 from penny.core.wizard import Wizard, today
-from penny.bank.client import connect_bank
-from penny.bank.sync import sync_transactions
+from penny.core.checkin import Checkin
+from penny.core.proactive import ProactiveScheduler, parse_time
+from penny.bank.sync import synced_bank
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
-from revoloot.store import MockBankStore
 
 
 def format_response(response):
@@ -64,6 +66,15 @@ class TelegramHandlers:
             wizard = Wizard(self.session, self.account_id, self.config)
             if not wizard.done:
                 await update.effective_message.reply_text(await wizard.message(text))
+                return
+            db = PennyDB(self.session.database)
+            try:
+                checkin = Checkin(db, self.account_id)
+                reply = checkin.handle(text) if checkin.handles(text) else None
+            finally:
+                db.close()
+            if reply is not None:
+                await update.effective_message.reply_text(reply)
                 return
             if not text.startswith("/") or text.strip() in ("/balance", "/saldo"):
                 question = "What is my current account balance?" if text.strip() in ("/balance", "/saldo") else text
@@ -129,19 +140,11 @@ class TelegramHandlers:
                 warning = "Some CSV rows were rejected; transaction history is incomplete." if wizard.data.get("rejected") else None
                 reply = await answer(None, warning)
                 return (warning + "\n" if warning else "") + reply
-            bank_path = self.session.path / "bank.db"
             async with AsyncExitStack() as stack:
                 try:
-                    if not bank_path.is_file():
-                        raise FileNotFoundError("Bank database is missing")
-                    bank = MockBankStore(bank_path)
-                    try:
-                        bank.set_date(clock["date"])
-                    finally:
-                        bank.close()
-                    mcp = await stack.enter_async_context(connect_bank(bank_path))
-                    await sync_transactions(mcp, db, self.account_id, clock["date"])
-                    sync_file.write_text(json.dumps({"date": clock["date"].isoformat()}), encoding="utf-8")
+                    mcp = await stack.enter_async_context(
+                        synced_bank(self.session.path, db, self.account_id, clock["date"])
+                    )
                 except (OSError, RuntimeError, ValueError, ExceptionGroup):
                     warning = f"Bank unavailable; data may be out of date. Last sync: {last_sync or 'unknown'}."
                     return warning + "\n" + await answer(None, warning)
@@ -171,13 +174,26 @@ def run(config_path):
         raise ValueError("account_id is required in normal mode")
 
     resume = config.get("session", {}).get("resume")
+    parse_time(config.get("proactive", {}).get("daily_time", "09:00"))
     session = TelegramSession.open(resolve(config["paths"]["output"]), resume, account_id)
     handlers = TelegramHandlers(session, account_id, allowed, config)
 
+    async def start_proactive(application):
+        scheduler = ProactiveScheduler(session, account_id, config, application.bot, allowed, resumed=bool(resume))
+        application.bot_data["proactive_task"] = asyncio.create_task(scheduler.run())
+
+    async def stop_proactive(application):
+        task = application.bot_data.pop("proactive_task", None)
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
     with capture_terminal(session.path / "run.log", append=True):
         print(f"Telegram session started at {datetime.now(timezone.utc).isoformat()}: {session.path}", flush=True)
-        app = Application.builder().token(token).build()
-        app.add_handler(CommandHandler(["start", "help", "balance", "saldo"], handlers.message))
+        app = (Application.builder().token(token).post_init(start_proactive)
+               .post_stop(stop_proactive).post_shutdown(stop_proactive).build())
+        app.add_handler(CommandHandler(["start", "help", "balance", "saldo", "checkin"], handlers.message))
         app.add_handler(MessageHandler(filters.Document.ALL, handlers.file))
         app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handlers.message))
         try:

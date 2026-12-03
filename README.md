@@ -4,7 +4,7 @@ Penny is a personal finance assistant in development. It uses a Telegram bot, a 
 
 ## Setup
 
-Install Anaconda or Miniconda, open Anaconda Prompt or PowerShell, and go to the project folder. Create and activate the environment, then install Penny:
+Install Anaconda or Miniconda, open a terminal, and go to the project folder. Create and activate the environment, then install Penny:
 
 ```powershell
 conda create -n penny-agent python=3.11
@@ -40,6 +40,8 @@ python -m penny --config config/normal.yml
 ```
 
 Send `/start` in the same private chat and follow the setup wizard. Choose Revoloot to create a fictional bank from the dataset paths in `config/normal.yml`, or upload a CSV in Penny's transaction format. Stop the bot with `Ctrl+C`.
+
+After setup, use `/checkin` to enable or pause proactive checks and set a weekly limit. The scheduler starts with the bot and checks at 09:00 Europe/Rome by default; change `proactive.daily_time` in `config/normal.yml` if needed. No financial or document event providers are connected yet, so it will not invent or send reports. Each new session starts with check-ins disabled. To keep an existing session, set `session.resume` to its folder name in `output/`.
 
 ## Simulation setup
 

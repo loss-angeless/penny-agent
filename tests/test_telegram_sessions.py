@@ -42,7 +42,7 @@ class TelegramSessionTests(unittest.TestCase):
             with patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "environment-token"}, clear=True), \
                     patch("penny.telegram_bot.bot.ROOT", folder), \
                     patch("penny.telegram_bot.bot.Application") as application:
-                application.builder.return_value.token.return_value.build.return_value = app
+                application.builder.return_value.token.return_value.post_init.return_value.post_stop.return_value.post_shutdown.return_value.build.return_value = app
                 run(config_path)
                 application.builder.return_value.token.assert_called_with("environment-token")
                 self.assertEqual(os.environ["TELEGRAM_CHAT_ID"], "42")
@@ -116,7 +116,7 @@ class TelegramSessionTests(unittest.TestCase):
             app = MagicMock()
             app.run_polling.side_effect = lambda: print("fake polling")
             with patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "fake", "TELEGRAM_CHAT_ID": "42"}), patch("penny.telegram_bot.bot.Application") as application:
-                application.builder.return_value.token.return_value.build.return_value = app
+                application.builder.return_value.token.return_value.post_init.return_value.post_stop.return_value.post_shutdown.return_value.build.return_value = app
                 run(path)
                 folder = next(root.iterdir())
                 config["session"]["resume"] = folder.name
@@ -125,6 +125,33 @@ class TelegramSessionTests(unittest.TestCase):
             self.assertEqual(len(list(root.iterdir())), 1)
             self.assertEqual((folder / "run.log").read_text(encoding="utf-8").count("fake polling"), 2)
             self.assertEqual(app.run_polling.call_count, 2)
+
+    def test_bot_lifecycle_starts_and_stops_scheduler(self):
+        with tempfile.TemporaryDirectory() as temp:
+            config = yaml.safe_load((Path(__file__).resolve().parents[1] / "config/normal.yml").read_text(encoding="utf-8"))
+            config["paths"]["output"] = str(Path(temp) / "runs")
+            path = Path(temp) / "normal.yml"
+            path.write_text(yaml.safe_dump(config), encoding="utf-8")
+            app = MagicMock()
+            app.bot_data = {}
+            with patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "fake", "TELEGRAM_CHAT_ID": "42"}), \
+                    patch("penny.telegram_bot.bot.Application") as application, \
+                    patch("penny.telegram_bot.bot.ProactiveScheduler") as scheduler:
+                chain = application.builder.return_value.token.return_value
+                chain.post_init.return_value.post_stop.return_value.post_shutdown.return_value.build.return_value = app
+                scheduler.return_value.run = AsyncMock()
+                run(path)
+                start = chain.post_init.call_args.args[0]
+                stop = chain.post_init.return_value.post_stop.call_args.args[0]
+
+                async def lifecycle():
+                    await start(app)
+                    task = app.bot_data["proactive_task"]
+                    await asyncio.sleep(0)
+                    await stop(app)
+                    self.assertTrue(task.done())
+                    self.assertNotIn("proactive_task", app.bot_data)
+                asyncio.run(lifecycle())
 
 
 if __name__ == "__main__":

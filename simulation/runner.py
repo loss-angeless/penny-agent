@@ -14,6 +14,8 @@ from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
+from penny.core.checkin import Checkin, evaluate_candidates
+from penny.core.proactive import ProactiveDecision, normalize_candidate
 from simulation.output import RunOutput, _run_identity
 from simulation.scenario import load_scenario
 
@@ -87,14 +89,16 @@ def _handle_document(event, service, output, result):
         evaluate_document(service, response, labels, bool(event.get("review", False)), result)
 
 
-async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent):
+async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, checkin):
     kind = event["type"]
     result = {"day": day, "date": current_date.isoformat(), "type": kind}
 
     try:
         if kind == "message":
             result["input"] = event["text"]
-            if agent is None or event["text"].startswith("/"):
+            if checkin.handles(event["text"]):
+                result["response"] = {"type": "checkin_setup", "text": checkin.handle(event["text"])}
+            elif agent is None or event["text"].startswith("/"):
                 result["response"] = service.handle_message(event["text"])
             else:
                 result["response"] = await agent.ask(event["text"], current_date)
@@ -103,6 +107,9 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
         elif kind == "bank_transaction":
             result["response"] = bank.add_transactions(account_id, [event["transaction"]])
             result["sync"] = await sync_transactions(session, db, account_id, current_date)
+        elif kind == "checkin_candidate":
+            result["candidate"] = event.get("candidate")
+            result["response"] = {"type": "candidate_queued"}
 
         if "expected_balance_cents" in event:
             result["expected_balance_cents"] = event["expected_balance_cents"]
@@ -115,7 +122,7 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
     return result
 
 
-async def _run_days(scenario, service, db, bank, session, output, results, agent, clock):
+async def _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider):
     account_id = scenario.account["account_id"]
 
     for day in range(1, scenario.duration_days + 1):
@@ -135,12 +142,26 @@ async def _run_days(scenario, service, db, bank, session, output, results, agent
             print(f"Day {day} scheduler error: {exc}", file=sys.stderr, flush=True)
 
         for event in scenario.events_by_day.get(day, []):
-            result = await _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent)
+            result = await _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, checkin)
             results.append(result)
             print(json.dumps(result, ensure_ascii=False), flush=True)
 
+        candidates = [event for event in scenario.events_by_day.get(day, []) if event["type"] == "checkin_candidate"]
+        if candidates:
+            items = []
+            for event in candidates:
+                try:
+                    candidate = normalize_candidate(event.get("candidate"), allow_legacy=True)
+                except ValueError:
+                    candidate = None
+                items.append(candidate)
+            response = await evaluate_candidates(checkin, decider, current_date, items)
+            results.append({"day": day, "date": current_date.isoformat(), "type": "checkin", "response": response})
+        elif checkin.state()["enabled"]:
+            results.append({"day": day, "date": current_date.isoformat(), "type": "checkin", "response": {"status": "no_candidate"}})
 
-def _execute_run(config, scenario, output, service_factory, agent_factory):
+
+def _execute_run(config, scenario, output, service_factory, agent_factory, decider_factory):
     output.prepare(config)
 
     for path, label in (
@@ -166,12 +187,14 @@ def _execute_run(config, scenario, output, service_factory, agent_factory):
             raise ValueError(f"History import error: {imported['errors']}")
 
         service = service_factory(db, account_id)
+        checkin = Checkin(db, account_id)
+        decider = decider_factory(config["model"])
 
         async def run_with_bank():
             async with connect_bank(output.path / "bank.db") as session:
                 clock = {"date": scenario.start}
                 agent = agent_factory(config["model"], bank_tools(db, session, account_id, clock))
-                await _run_days(scenario, service, db, bank, session, output, results, agent, clock)
+                await _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider)
 
         asyncio.run(run_with_bank())
         return output.path
@@ -182,7 +205,7 @@ def _execute_run(config, scenario, output, service_factory, agent_factory):
         output.save_results(results)
 
 
-def run(config_path, service_factory=PennyService, agent_factory=lambda config, tools: Conversation(build_graph(config, tools))):
+def run(config_path, service_factory=PennyService, agent_factory=lambda config, tools: Conversation(build_graph(config, tools)), decider_factory=ProactiveDecision):
     config = load_config(config_path)
     if config["mode"] != "simulation":
         raise ValueError("Simulation requires mode: simulation")
@@ -192,7 +215,7 @@ def run(config_path, service_factory=PennyService, agent_factory=lambda config, 
 
     with output.capture_terminal():
         print(f"Simulation output: {output.path}", flush=True)
-        return _execute_run(config, scenario, output, service_factory, agent_factory)
+        return _execute_run(config, scenario, output, service_factory, agent_factory, decider_factory)
 
 
 if __name__ == "__main__":

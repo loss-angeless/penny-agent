@@ -5,6 +5,12 @@
 **Purpose:** Make sure all four modules exchange the same objects, field names and rules.  
 **Status:** Proposed v2.0. Category codes were changed from the Italian v1.0 codes to English, and the mock bank is now a separate SQLite database. These changes need the group’s agreement before adoption. Existing datasets and databases using v1.0 need a coordinated migration; the project does not migrate them automatically.
 
+## Proactive event interface
+
+Production providers implement `async collect(context) -> list[dict]` and return events like `{"source": "finance", "event_id": "stable-id", "facts": {"description": "..."}}`. `source` is nonempty and cannot contain `:`. `event_id` must remain stable for the same event; the scheduler prefixes it with the source to avoid collisions. Facts must be JSON-serializable. Monetary calculations use integer cents, and providers should include formatted amounts for display.
+
+The context supplies `account_id`, `current_date`, the Penny database path, `stale`, `last_bank_sync`, and `history_incomplete` for partial CSV imports. Providers read data and return facts; they do not send messages or mutate transactions. An empty list means no event. The production provider registry is empty until a real implementation is explicitly registered. The simulator accepts this event shape, while older scenarios without `source` remain supported. Pending delivery, retry and weekly-limit state stay in the session database.
+
 > **This is the shared reference for data formats.** The personal plans describe *who does what*; this document defines *how data is represented*. If an illustrative example in a personal plan differs from this approved contract, the contract wins. Nobody should add mandatory columns or rename fields on their own.
 
 ## 1. Shared decisions

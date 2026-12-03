@@ -17,7 +17,7 @@ from penny.core.session import TelegramSession
 from penny.core.wizard import Wizard
 from penny.telegram_bot.bot import TelegramHandlers
 from penny.agent.graph import build_graph
-from test_agent_graph import FakeModel
+from test_agent_graph import FakeGuard, FakeModel
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -143,7 +143,7 @@ with contextlib.redirect_stderr(io.StringIO()):
         self.fill_profile(wizard)
         asyncio.run(wizard.message('revoloot'))
         handler = TelegramHandlers(self.session, 'A', '42', self.config)
-        factory = lambda config, tools: build_graph(config, tools, FakeModel())
+        factory = lambda config, tools: build_graph(config, tools, FakeModel(), FakeGuard())
         with patch('penny.telegram_bot.bot.build_graph', side_effect=factory), \
                 patch('penny.telegram_bot.bot.today', return_value=date(2026, 12, 1)):
             reply = asyncio.run(handler.ask_agent('What is my balance?', wizard))

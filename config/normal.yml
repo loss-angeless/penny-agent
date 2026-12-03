@@ -12,3 +12,5 @@ session:
 bank:
   profile: simulation/datasets/profile_A_config.json
   history: simulation/datasets/profile_A.csv
+proactive:
+  daily_time: '09:00'

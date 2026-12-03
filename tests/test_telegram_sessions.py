@@ -14,10 +14,22 @@ import yaml
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
-from penny.telegram_bot.bot import TelegramHandlers, run
+from penny.telegram_bot.bot import TelegramHandlers, format_response, run
 
 
 class TelegramSessionTests(unittest.TestCase):
+    def test_user_messages_are_readable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            session = TelegramSession.open(Path(temp) / "output", None, "A")
+            message = SimpleNamespace(text="/start", reply_text=AsyncMock())
+            update = SimpleNamespace(effective_chat=SimpleNamespace(id=42, type="private"), effective_message=message)
+            asyncio.run(TelegramHandlers(session, "A", "42").message(update, None))
+            reply = message.reply_text.await_args.args[0]
+            self.assertIn("Hello, I'm Penny", reply)
+            self.assertNotIn('"type"', reply)
+            self.assertEqual(format_response({"type": "balance", "balance_cents": -125, "currency": "EUR"}), "Your balance is -1.25 EUR.")
+            self.assertIn("Could not import 1 rows", format_response({"type": "import", "imported": 2, "skipped_duplicates": 1, "errors": [{}]}))
+
     def test_dotenv_credentials_and_environment_priority(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)

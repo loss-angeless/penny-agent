@@ -1,7 +1,6 @@
 """Telegram adapter for Penny's session and shared service."""
 import argparse
 from datetime import datetime, timezone
-import json
 import os
 from pathlib import Path
 import uuid
@@ -13,6 +12,27 @@ from penny.core.config import ROOT, load_config, resolve
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
+
+
+def format_response(response):
+    """Turn shared service results into messages for the Telegram user."""
+    if response.get("type") == "help":
+        return "Hello, I'm Penny!\n\nAvailable commands:\n/balance - Show your balance\n/help - Show this message\n\nProfile setup is not available yet."
+
+    if isinstance(response.get("text"), str):
+        return response["text"]
+
+    if response.get("type") == "balance":
+        amount = response["balance_cents"]
+        sign = "-" if amount < 0 else ""
+        return f"Your balance is {sign}{abs(amount) // 100}.{abs(amount) % 100:02d} {response['currency']}."
+
+    if response.get("type") == "import":
+        errors = response.get("errors", [])
+        message = f"Imported {response['imported']} transactions. Skipped {response['skipped_duplicates']} duplicates."
+        return message + (f" Could not import {len(errors)} rows." if errors else "")
+
+    return "This feature is not available yet."
 
 
 class TelegramHandlers:
@@ -35,7 +55,7 @@ class TelegramHandlers:
         finally:
             db.close()
 
-        await update.effective_message.reply_text(json.dumps(response, ensure_ascii=False))
+        await update.effective_message.reply_text(format_response(response))
 
     async def file(self, update, context):
         if not self.authorized(update):
@@ -57,7 +77,7 @@ class TelegramHandlers:
         finally:
             db.close()
 
-        await update.effective_message.reply_text(json.dumps(response, ensure_ascii=False))
+        await update.effective_message.reply_text(format_response(response))
 
 
 def run(config_path):

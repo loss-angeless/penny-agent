@@ -18,7 +18,7 @@ async def connect_bank(bank_path: str | Path):
     env["PENNY_BANK_DB_PATH"] = str(Path(bank_path).resolve())
     server = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "mock_bank.server"],
+        args=["-m", "revoloot.server"],
         cwd=str(ROOT),
         env=env,
     )

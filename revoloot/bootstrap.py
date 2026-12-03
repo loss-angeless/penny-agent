@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from penny.bank.ingestion import read_transactions
-from mock_bank.store import MockBankStore
+from revoloot.store import MockBankStore
 
 
 def create_bank(database: Path, profile_file: Path, history_file: Path, as_of: date):

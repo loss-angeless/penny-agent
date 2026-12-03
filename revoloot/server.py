@@ -3,9 +3,9 @@ import os
 import logging
 from pathlib import Path
 from mcp.server.fastmcp import FastMCP
-from mock_bank.store import MockBankStore
+from revoloot.store import MockBankStore
 
-mcp = FastMCP("Penny")
+mcp = FastMCP("Revoloot")
 logging.getLogger("mcp.server.lowlevel.server").setLevel(logging.WARNING)
 
 def _db():

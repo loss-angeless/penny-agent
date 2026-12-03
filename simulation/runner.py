@@ -10,7 +10,7 @@ from penny.core.config import load_config, resolve
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
 from penny.bank.client import connect_bank
-from mock_bank.store import MockBankStore
+from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
 from simulation.output import RunOutput, _run_identity
 from simulation.scenario import load_scenario

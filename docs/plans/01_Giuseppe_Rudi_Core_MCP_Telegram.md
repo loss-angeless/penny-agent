@@ -58,7 +58,7 @@ Minimum example to share:
 
 ### C. First working MCP
 
-- [ ] Implement `mock_bank/server.py` with the three required bank tools and parameter checks (`date_from`, `date_to`, `category`).
+- [ ] Implement `revoloot/server.py` with the three required bank tools and parameter checks (`date_from`, `date_to`, `category`).
 - [ ] Test the tools directly with an MCP client before connecting the LLM: they must return real data read from the store.
 - [ ] Provide a registration point for tools added later (`get_expense_report`, `get_budget_status`, `get_document_info`, etc.), **without implementing their logic yourself**.
 - [ ] Provide startup instructions: a minimal README, pinned dependencies and environment variables.
@@ -102,7 +102,7 @@ This handoff is the critical dependency, due **by the end of December 3**. The f
 
 ## 6. Interfaces and communication
 
-**Expected from the others:** Eugenio delivers self-contained calculations and jobs; Lorenzo delivers `extract_document`, lookup and reminders; Luca provides datasets and expected cases. Nobody changes `mock_bank/server.py` or the main Telegram handler without coordinating with you.
+**Expected from the others:** Eugenio delivers self-contained calculations and jobs; Lorenzo delivers `extract_document`, lookup and reminders; Luca provides datasets and expected cases. Nobody changes `revoloot/server.py` or the main Telegram handler without coordinating with you.
 
 **Share with the group early:** table locations, transaction format, repository structure, method signatures, command names and startup/reset steps.
 

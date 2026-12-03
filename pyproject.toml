@@ -18,7 +18,8 @@ dependencies = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["penny", "penny.*", "simulation", "simulation.*", "mock_bank", "mock_bank.*"]
+include = ["penny", "penny.*", "simulation", "simulation.*", "revoloot", "revoloot.*"]
 
 [tool.setuptools.package-data]
-"penny.resources" = ["*.sql", "*.json"]
+"penny.resources" = ["*.sql", "*.json", "*.png"]
+"revoloot" = ["*.png"]

@@ -1,6 +1,6 @@
 # Penny Agent
 
-Penny is a personal finance assistant in development. It uses a Telegram bot, a local language model and a simulated bank. You can also run scenarios with synthetic financial data.
+Penny is a personal finance assistant in development. It uses a Telegram bot, a local language model and [Revoloot](revoloot/README.md), a fictional mock bank. You can also run scenarios with synthetic financial data.
 
 ## Setup
 

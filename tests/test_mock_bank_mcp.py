@@ -6,10 +6,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mock_bank.bootstrap import create_bank
+from revoloot.bootstrap import create_bank
 from penny.bank.client import call_bank, connect_bank
 from penny.bank.ingestion import read_transactions
-from mock_bank.store import MockBankStore
+from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
 from penny.core.db import PennyDB
 

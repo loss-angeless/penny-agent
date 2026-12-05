@@ -27,8 +27,9 @@ def test_registered_tools(db):
         "get_budget_status",
         "get_savings_progress",
         "get_financial_summary",
+        "get_budget_proposal",
+        "get_period_comparison",
     }
-
 
 def test_expense_report(db):
     result = invoke(
@@ -121,3 +122,72 @@ def test_future_period(db):
 
     assert result["transaction_count"] == 0
     assert result["spent_cents"] == 0
+
+def test_budget_proposal(db):
+    result = invoke(
+        make_tools(db),
+        "get_budget_proposal",
+        income_cents=200000,
+        history_start="2026-11-01",
+        history_end="2026-11-30",
+        fixed_expenses={"housing": 80000},
+    )
+
+    assert result["feasible"]
+    assert result["allocated_cents"] == 200000
+    assert result["allocations"]["housing"] == 80000
+    assert result["allocations_display"]["housing"] == "800.00 EUR"
+    assert result["requires_approval"] is True
+
+
+def test_proposal_read_only(db):
+    before = db.connection.total_changes
+
+    invoke(
+        make_tools(db),
+        "get_budget_proposal",
+        income_cents=200000,
+        history_start="2026-11-01",
+        history_end="2026-11-30",
+        fixed_expenses={},
+    )
+
+    assert db.connection.total_changes == before
+
+
+def test_period_comparison(db):
+    result = invoke(
+        make_tools(db),
+        "get_period_comparison",
+        start_a="2026-10-01",
+        end_a="2026-10-31",
+        start_b="2026-11-01",
+        end_b="2026-11-30",
+    )
+
+    a = result["period_a"]
+    b = result["period_b"]
+
+    assert b["spent_cents"] == 131054
+
+    assert result["spent_delta_cents"] == (
+        b["spent_cents"] - a["spent_cents"]
+    )
+
+    assert "spent_delta_display" in result
+    assert "category_deltas_display" in result
+
+
+def test_identical_periods(db):
+    result = invoke(
+        make_tools(db),
+        "get_period_comparison",
+        start_a="2026-11-01",
+        end_a="2026-11-30",
+        start_b="2026-11-01",
+        end_b="2026-11-30",
+    )
+
+    assert result["spent_delta_cents"] == 0
+    assert result["income_delta_cents"] == 0
+    assert result["net_delta_cents"] == 0

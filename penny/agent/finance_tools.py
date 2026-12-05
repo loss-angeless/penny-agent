@@ -8,6 +8,11 @@ from penny.finance.repository import FinancialRepository
 from penny.finance.calculations import compute_expense_report
 from penny.finance.budgets import budget_status
 from penny.finance.savings import savings_progress
+from penny.finance.calculations import (
+    compute_expense_report,
+    compare_periods,
+)
+from penny.finance.budgets import budget_status, propose_budget
 
 
 def finance_tools(db, session, account_id, clock, stale=None):
@@ -177,9 +182,105 @@ def finance_tools(db, session, account_id, clock, stale=None):
             repo.financial_check(clock["date"].isoformat())
         )
 
+    @tool
+    async def get_budget_proposal(
+        income_cents: int,
+        history_start: str,
+        history_end: str,
+        fixed_expenses: dict[str, int],
+    ) -> dict:
+        """Propose a budget without saving it.
+        Income and fixed expenses must be in integer cents.
+        Use user-provided or tool-provided amounts only.
+        History dates are inclusive, in YYYY-MM-DD format.
+        """
+
+        start = date.fromisoformat(history_start)
+        end = min(
+            date.fromisoformat(history_end),
+            clock["date"],
+        )
+
+        if start > end:
+            raise ValueError("Invalid history period")
+
+        await refresh()
+
+        exclusive_end = (end + timedelta(days=1)).isoformat()
+
+        rows = repo.get_transactions(
+            start.isoformat(), exclusive_end
+        )
+
+        report = compute_expense_report(
+            rows, start.isoformat(), exclusive_end
+        )
+
+        proposal = propose_budget(
+            income_cents,
+            report["spent_by_category"],
+            fixed_expenses,
+        )
+
+        proposal["requires_approval"] = True
+        proposal["allocations_display"] = {
+            category: money(amount, currency)
+            for category, amount in proposal["allocations"].items()
+        }
+
+        return response(proposal)
+
+    @tool
+    async def get_period_comparison(
+        start_a: str,
+        end_a: str,
+        start_b: str,
+        end_b: str,
+    ) -> dict:
+        """Compare two financial periods.
+        All dates are inclusive, in YYYY-MM-DD format.
+        Changes are calculated as period B minus period A.
+        """
+
+        def period(start_date, end_date):
+            start = date.fromisoformat(start_date)
+            end = min(
+                date.fromisoformat(end_date),
+                clock["date"],
+            )
+
+            if start > end:
+                raise ValueError("Invalid comparison period")
+
+            return (
+                start.isoformat(),
+                (end + timedelta(days=1)).isoformat(),
+            )
+
+        a = period(start_a, end_a)
+        b = period(start_b, end_b)
+
+        await refresh()
+
+        rows = repo.get_transactions(
+            min(a[0], b[0]),
+            max(a[1], b[1]),
+        )
+
+        result = compare_periods(rows, a, b)
+
+        result["category_deltas_display"] = {
+            category: money(amount, currency)
+            for category, amount in result["category_deltas"].items()
+        }
+
+        return response(result)
+
     return [
         get_expense_report,
         get_budget_status,
         get_savings_progress,
         get_financial_summary,
+        get_budget_proposal,
+        get_period_comparison,
     ]

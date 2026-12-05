@@ -33,6 +33,8 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
     "get_budget_status",
     "get_savings_progress",
     "get_financial_summary",
+    "get_budget_proposal",
+    "get_period_comparison",
     )
 
     allowed = set(
@@ -82,6 +84,10 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             "For a range, both start_date and end_date include the specified days. "
             "If a tool reports a data_warning, tell the user exactly what the warning says. "
             "If a requested capability is not available, say so. Use the date in the user's context."
+            "Use get_budget_proposal to suggest budget allocations without saving them. "
+            "Never invent income or fixed expenses; ask for missing information. "
+            "Use get_period_comparison to compare financial periods. "
+            "Budget proposals require explicit user approval and are not saved by this tool. "
         ))
         return {"messages": [await bound.ainvoke([prompt, *state["messages"]])]}
 

@@ -96,3 +96,4 @@ def test_explicit_allowlist(db):
     )
 
     assert model.registered == {"get_expense_report"}
+

@@ -25,4 +25,4 @@ The simulation evaluator records extraction errors before review and only passes
 
 ## Proactive reminders
 
-Lorenzo can add a Python event provider with `async collect(context) -> list[dict]`. Return stable `source` and `event_id` values plus JSON-safe `facts`; use the context date and flag stale data when relevant. Register it with the shared scheduler after it is ready. Do not send Telegram messages directly. The query helpers are not yet registered as agent tools. The document pipeline integration and reminder logic remain to be implemented.
+`DocumentReminderProvider.collect(context)` returns stable, structured candidates for confirmed document deadlines over the next seven days by default. It reuses the shared SQLite database and scheduler event format; it does not send Telegram messages or report missing recurring documents. The provider is not registered with the scheduler yet, and the query helpers are not registered as agent tools.

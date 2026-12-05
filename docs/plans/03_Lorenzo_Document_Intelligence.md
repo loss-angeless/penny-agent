@@ -74,9 +74,9 @@ A document’s `amount_cents` is the amount **shown on the document**, not a pos
 
 ### E. Reminder prototype — `penny/documents/reminders.py`
 
-- [ ] Find deadlines within a set number of days and return structured events.
-- [ ] Avoid duplicate reminders for the same document and due date.
-- [ ] Missing recurring document checks are optional: they need regular history; do not automatically assume an absent document is an error.
+- [x] Find deadlines within a set number of days and return structured events.
+- [x] Avoid duplicate reminders for the same document and due date.
+- [x] Missing recurring document checks are optional: they need regular history; do not automatically assume an absent document is an error.
 
 ## 3. Work with Luca before integration
 

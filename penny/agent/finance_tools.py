@@ -1,3 +1,4 @@
+
 from datetime import date, timedelta
 
 from langchain_core.tools import tool
@@ -5,14 +6,12 @@ from langchain_core.tools import tool
 from penny.agent.bank_tools import money
 from penny.bank.sync import sync_transactions
 from penny.finance.repository import FinancialRepository
-from penny.finance.calculations import compute_expense_report
-from penny.finance.budgets import budget_status
-from penny.finance.savings import savings_progress
 from penny.finance.calculations import (
     compute_expense_report,
     compare_periods,
 )
 from penny.finance.budgets import budget_status, propose_budget
+from penny.finance.savings import savings_progress
 
 
 def finance_tools(db, session, account_id, clock, stale=None):
@@ -68,10 +67,16 @@ def finance_tools(db, session, account_id, clock, stale=None):
         end_date: str,
         category: str | None = None,
     ) -> dict:
-        """Calculate income, expenses and net balance.
+        """Calculate total spending, income and net balance.
+        Use this tool for all spending totals, including daily,
+        weekly, monthly and per-category spending.
+        Do not use get_transactions to calculate totals.
         Both dates are inclusive, in YYYY-MM-DD format.
-        Optionally filter by spending category.
+        Category is optional.
         """
+
+        if category is not None:
+            category = category.strip().lower()
 
         await refresh()
 
@@ -102,7 +107,12 @@ def finance_tools(db, session, account_id, clock, stale=None):
         """Get allocated, spent and remaining budget.
         Month format: YYYY-MM. Defaults to the current month.
         Optionally filter by category.
+        An empty budget_status means no matching budget exists,
+        not that the remaining budget is zero.
         """
+
+        if category is not None:
+            category = category.strip().lower()
 
         await refresh()
 
@@ -147,6 +157,8 @@ def finance_tools(db, session, account_id, clock, stale=None):
     ) -> dict:
         """Get savings progress from recorded contributions.
         Omit goal_id to retrieve all savings goals.
+        required_daily_display is the future daily contribution
+        needed to reach the deadline, not a historical average.
         """
 
         goals = repo.get_savings_goals()

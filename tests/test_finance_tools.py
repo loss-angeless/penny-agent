@@ -191,3 +191,51 @@ def test_identical_periods(db):
     assert result["spent_delta_cents"] == 0
     assert result["income_delta_cents"] == 0
     assert result["net_delta_cents"] == 0
+
+def test_budget_category_normalization(db):
+    result = invoke(
+        make_tools(db),
+        "get_budget_status",
+        month="2026-11",
+        category=" Transport ",
+    )
+
+    rows = result["budget_status"]
+
+    assert len(rows) == 1
+    assert rows[0]["remaining_cents"] == 3460
+
+
+def test_expense_category_normalization(db):
+    result = invoke(
+        make_tools(db),
+        "get_expense_report",
+        start_date="2026-11-01",
+        end_date="2026-11-30",
+        category=" Groceries ",
+    )
+
+    assert result["spent_cents"] == 23776
+
+
+def test_weekly_expenses(db):
+    result = invoke(
+        make_tools(db),
+        "get_expense_report",
+        start_date="2026-11-23",
+        end_date="2026-11-29",
+    )
+
+    assert result["spent_cents"] == 18661
+    assert result["net_cents"] == 181339
+
+
+def test_unknown_budget_category(db):
+    result = invoke(
+        make_tools(db),
+        "get_budget_status",
+        month="2026-11",
+        category="nonexistent",
+    )
+
+    assert result["budget_status"] == []

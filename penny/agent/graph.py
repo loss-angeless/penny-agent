@@ -88,6 +88,12 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             "Never invent income or fixed expenses; ask for missing information. "
             "Use get_period_comparison to compare financial periods. "
             "Budget proposals require explicit user approval and are not saved by this tool. "
+            "Always call the appropriate financial tool for each new financial question, even if similar data appears in conversation history. "
+            "For spending totals over any period, always use get_expense_report. "
+            "Use get_transactions only to retrieve individual transactions, never to calculate totals. "
+            "An empty budget_status means no matching budget was found, not a zero remaining budget. "
+            "The required_daily_display field describes future savings needed per day, not past average contributions. "
+            "Never infer financial facts that are absent from tool results. "
         ))
         return {"messages": [await bound.ainvoke([prompt, *state["messages"]])]}
 

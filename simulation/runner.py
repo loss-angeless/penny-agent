@@ -18,6 +18,7 @@ from penny.core.checkin import Checkin, evaluate_candidates
 from penny.core.proactive import ProactiveDecision, normalize_candidate
 from simulation.output import RunOutput, _run_identity
 from simulation.scenario import load_scenario
+from penny.agent.finance_tools import finance_tools
 
 
 def evaluate_document(service, response, labels, review, result):
@@ -193,7 +194,12 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
         async def run_with_bank():
             async with connect_bank(output.path / "bank.db") as session:
                 clock = {"date": scenario.start}
-                agent = agent_factory(config["model"], bank_tools(db, session, account_id, clock))
+                tools = [
+                    *bank_tools(db, session, account_id, clock),
+                    *finance_tools(db, session, account_id, clock),
+                ]
+
+                agent = agent_factory(config["model"], tools)
                 await _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider)
 
         asyncio.run(run_with_bank())

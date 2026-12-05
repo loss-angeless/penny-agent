@@ -28,17 +28,17 @@ The document extraction and confirmation pipeline is still unimplemented. Build 
 
 ### A. Extraction pipeline — `penny/documents/extract.py`
 
-- [ ] Write `extract_text(path)` for PDFs with selectable text.
-- [ ] Prepare `extract_text_from_image(path)` with OCR for JPG/PNG and scanned PDFs. If time is short, **finish text PDFs first**, then verify at least one OCR path.
-- [ ] Keep raw text and useful diagnostic information; do not send whole PDFs to the prompt indiscriminately.
-- [ ] Test with 2–3 sample PDFs and at least one readable photo.
+- [x] Write `extract_text(path)` for PDFs with selectable text.
+- [ ] Prepare `extract_text_from_image(path)` with OCR for JPG/PNG and scanned PDFs. OCR code is present, but validation is pending because Tesseract is not installed/on `PATH`; verify at least one OCR path.
+- [ ] Keep raw text and useful diagnostic information; raw text and contextual errors are available, but page/OCR diagnostics are not yet reported.
+- [ ] Test with 2–3 sample PDFs and at least one readable photo; representative sample files have not yet been tested.
 
 ### B. Document type and fields — `penny/documents/parse.py`
 
-- [ ] `detect_document_type(text)`: start with `bill`, `receipt`, `invoice`, `unknown`.
-- [ ] `extract_fields(text, document_type)`: return amount, date, due date, payee, period and category when found.
-- [ ] Mark missing or ambiguous fields as `needs_confirmation`; **do not invent values**.
-- [ ] Support at least one electricity/gas bill and one realistic receipt or invoice.
+- [x] `detect_document_type(text)`: start with `bill`, `receipt`, `invoice`, `unknown`.
+- [x] `extract_fields(text, document_type)`: return amount, date, due date, payee, period and category when found.
+- [x] Mark missing or ambiguous fields as `needs_confirmation`; **do not invent values**.
+- [x] Support at least one electricity/gas bill and one realistic receipt or invoice.
 
 Proposed exchange format, to align with Giuseppe:
 

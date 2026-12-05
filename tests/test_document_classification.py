@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from penny.documents.classify import classify_transaction, correct_transaction_category
 
@@ -68,6 +69,23 @@ class DocumentClassificationTests(unittest.TestCase):
             correct_transaction_category(transaction, "unknown")
         with self.assertRaisesRegex(ValueError, "invalid for transaction kind"):
             correct_transaction_category(transaction, "salary")
+
+    def test_classification_resolves_categories_from_the_shared_italian_vocabulary(self):
+        italian_categories = [
+            {"category": "stipendio", "type": "income"},
+            {"category": "utenze", "type": "expense"},
+            {"category": "alimentari", "type": "expense"},
+            {"category": "altro", "type": "expense"},
+        ]
+
+        with patch("penny.documents.classify.load_categories", return_value=italian_categories):
+            known = classify_transaction("utility payment", "Gas Demo", {"Gas Demo": "utenze"})
+            keyword = classify_transaction("Electricity bill", None)
+            fallback = classify_transaction("Unknown transaction", None)
+
+        self.assertEqual(known, {"category": "utenze", "needs_review": False})
+        self.assertEqual(keyword, {"category": "utenze", "needs_review": False})
+        self.assertEqual(fallback, {"category": "altro", "needs_review": True})
 
 
 if __name__ == "__main__":

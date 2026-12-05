@@ -52,6 +52,14 @@ class DocumentQueryTests(unittest.TestCase):
                 "due_date": "2026-12-07",
                 "status": "rejected",
             },
+            {
+                "document_id": "invalid-status",
+                "document_type": "bill",
+                "service_type": "gas",
+                "issue_date": "2026-12-03",
+                "due_date": "2026-12-07",
+                "status": None,
+            },
         ]
 
     def test_latest_bill_matches_utility_and_ignores_unconfirmed_documents(self):

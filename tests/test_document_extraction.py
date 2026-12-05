@@ -34,6 +34,26 @@ class DocumentExtractionTests(unittest.TestCase):
         self.assertIn("96.00 EUR", text)
         self.assertIn("10/12/2026", text)
 
+    def test_extract_text_ocr_fills_scanned_pages_in_mixed_pdf(self):
+        fake_page_1 = type("Page", (), {"extract_text": lambda self: "Selectable page"})
+        fake_page_2 = type("Page", (), {"extract_text": lambda self: ""})
+        fake_reader = type("Reader", (), {"pages": [fake_page_1(), fake_page_2()]})
+        fake_pypdf = type("PyPdf", (), {"PdfReader": lambda self, path: fake_reader()})
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "mixed.pdf"
+            path.write_bytes(b"%PDF")
+            with patch(
+                "penny.documents.extract._extract_pdf_with_ocr",
+                return_value=["OCR page", "Scanned page"],
+            ):
+                with patch("penny.documents.extract.importlib.import_module", return_value=fake_pypdf()):
+                    text = extract_text(path)
+
+        self.assertIn("Selectable page", text)
+        self.assertIn("Scanned page", text)
+        self.assertNotIn("OCR page", text)
+
     def test_extract_text_from_image_rejects_missing_file(self):
         with self.assertRaises(FileNotFoundError):
             extract_text_from_image("missing.jpg")

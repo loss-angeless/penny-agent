@@ -5,6 +5,7 @@ import unicodedata
 from typing import Any, Mapping, TypedDict
 
 from penny.core.contracts import load_categories
+from penny.documents.category_vocab import resolve_category
 
 
 class ClassificationResult(TypedDict):
@@ -59,23 +60,26 @@ def classify_transaction(
     rules = known_rules or {}
     normalized_merchant = _normalize(merchant or "")
     for known_merchant, category in rules.items():
-        if category not in category_types:
+        resolved_category = resolve_category(category, category_types)
+        if resolved_category is None:
             raise ValueError(f"Unknown category in merchant rules: {category}")
         if normalized_merchant and normalized_merchant == _normalize(known_merchant):
-            return {"category": category, "needs_review": False}
+            return {"category": resolved_category, "needs_review": False}
 
     text = _normalize(f"{merchant or ''} {description or ''}")
     matched_categories = {
         category
         for category, phrases in _KEYWORD_RULES.items()
-        if category in category_types
-        and any(_contains_phrase(text, _normalize(phrase)) for phrase in phrases)
+        if any(_contains_phrase(text, _normalize(phrase)) for phrase in phrases)
     }
     if len(matched_categories) == 1:
-        return {"category": matched_categories.pop(), "needs_review": False}
-    if "other" not in category_types:
+        category = resolve_category(matched_categories.pop(), category_types)
+        if category is not None:
+            return {"category": category, "needs_review": False}
+    other = resolve_category("other", category_types)
+    if other is None:
         raise ValueError("Shared category vocabulary does not contain 'other'")
-    return {"category": "other", "needs_review": True}
+    return {"category": other, "needs_review": True}
 
 
 def correct_transaction_category(
@@ -84,14 +88,19 @@ def correct_transaction_category(
 ) -> dict[str, Any]:
     """Return a copy with only its category corrected."""
     category_types = _category_types()
-    if category not in category_types:
+    resolved_category = resolve_category(category, category_types)
+    if resolved_category is None:
         raise ValueError(f"Unknown category: {category}")
 
     kind = transaction.get("kind")
-    expected_type = "income" if kind == "income" else "expense" if kind in ("expense", "refund") else None
-    if expected_type and category_types[category] != expected_type:
+    expected_type = None
+    if kind == "income":
+        expected_type = "income"
+    elif kind in ("expense", "refund"):
+        expected_type = "expense"
+    if expected_type and category_types[resolved_category] != expected_type:
         raise ValueError(f"Category '{category}' is invalid for transaction kind '{kind}'")
 
     corrected = dict(transaction)
-    corrected["category"] = category
+    corrected["category"] = resolved_category
     return corrected

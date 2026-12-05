@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from penny.documents.parse import detect_document_type, extract_fields
 
@@ -74,6 +75,23 @@ TOTALE: 1.234,56 EUR
             detect_document_type("Invoice for monthly utility bill"),
             "invoice",
         )
+
+    def test_uses_category_codes_from_the_shared_italian_vocabulary(self):
+        italian_categories = [
+            {"category": "utenze", "type": "expense"},
+            {"category": "alimentari", "type": "expense"},
+        ]
+        text = """BOLLETTA GAS
+Gas Demo
+Totale: 96,00 EUR
+Data emissione: 10/11/2026
+Scadenza: 10/12/2026
+"""
+
+        with patch("penny.documents.parse.load_categories", return_value=italian_categories):
+            result = extract_fields(text)
+
+        self.assertEqual(result["category"], "utenze")
 
 
 if __name__ == "__main__":

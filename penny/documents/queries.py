@@ -27,8 +27,7 @@ def _document_date(document: Mapping[str, Any], field: str) -> date | None:
 
 
 def _is_available(document: Mapping[str, Any]) -> bool:
-    status = document.get("status")
-    return status is None or status == "confirmed"
+    return "status" not in document or document["status"] == "confirmed"
 
 
 def get_latest_bill(

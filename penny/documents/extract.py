@@ -23,9 +23,9 @@ def extract_text_from_image(path: str | Path) -> str:
     pytesseract = _optional_module("pytesseract")
 
     try:
-        image = Image.open(image_path)
-        image.load()
-        text = pytesseract.image_to_string(image)
+        with Image.open(image_path) as image:
+            image.load()
+            text = pytesseract.image_to_string(image)
     except pytesseract.TesseractNotFoundError as exc:
         raise RuntimeError(
             "Tesseract OCR is not installed or is not available on PATH"
@@ -46,34 +46,44 @@ def extract_text(path: str | Path) -> str:
 
     pypdf = _optional_module("pypdf")
     try:
-        reader = pypdf.PdfReader(str(pdf_path))
-        pages = [(page.extract_text() or "").strip() for page in reader.pages]
+        with pdf_path.open("rb") as source:
+            reader = pypdf.PdfReader(source)
+            pages = [(page.extract_text() or "").strip() for page in reader.pages]
     except Exception as exc:
         raise RuntimeError(f"Could not read PDF '{pdf_path}': {exc}") from exc
 
-    text = "\n\n".join(page for page in pages if page).strip()
-    if text:
-        return text
+    if not any(not page for page in pages):
+        return "\n\n".join(pages).strip()
 
-    return _extract_pdf_with_ocr(pdf_path)
+    ocr_pages = _extract_pdf_with_ocr(pdf_path)
+    if len(ocr_pages) != len(pages):
+        raise RuntimeError(f"OCR page count did not match PDF '{pdf_path}'")
+    return "\n\n".join(
+        text or ocr_text for text, ocr_text in zip(pages, ocr_pages) if text or ocr_text
+    ).strip()
 
 
-def _extract_pdf_with_ocr(pdf_path: Path) -> str:
+def _extract_pdf_with_ocr(pdf_path: Path) -> list[str]:
     fitz = _optional_module("pymupdf")
     Image = _optional_module("PIL.Image")
     pytesseract = _optional_module("pytesseract")
 
     try:
-        document = fitz.open(str(pdf_path))
-        extracted = []
-        for page_number, page in enumerate(document):
-            pixmap = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
-            image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-            extracted.append(pytesseract.image_to_string(image).strip())
-        document.close()
+        with fitz.open(str(pdf_path)) as document:
+            extracted = []
+            for page in document:
+                pixmap = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+                with Image.frombytes(
+                    "RGB", (pixmap.width, pixmap.height), pixmap.samples
+                ) as image:
+                    extracted.append(pytesseract.image_to_string(image).strip())
+    except pytesseract.TesseractNotFoundError as exc:
+        raise RuntimeError(
+            "Tesseract OCR is not installed or is not available on PATH"
+        ) from exc
     except Exception as exc:
         raise RuntimeError(
             f"Could not OCR scanned PDF '{pdf_path}': {exc}"
         ) from exc
 
-    return "\n\n".join(page for page in extracted if page).strip()
+    return extracted

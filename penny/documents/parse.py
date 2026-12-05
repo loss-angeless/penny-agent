@@ -5,6 +5,7 @@ import unicodedata
 from datetime import date
 
 from penny.core.contracts import load_categories
+from penny.documents.category_vocab import resolve_category
 
 
 _DOCUMENT_TYPE_PATTERNS = {
@@ -187,6 +188,7 @@ def _extract_amount(lines: list[str]) -> tuple[int | None, bool]:
 
 
 def _extract_vendor(lines: list[str]) -> tuple[str | None, bool]:
+    explicit_values = []
     for line in lines:
         match = re.match(
             r"^\s*(?:vendor|merchant|payee|fornitore|esercente)\s*[:：-]\s*(.+?)\s*$",
@@ -194,7 +196,13 @@ def _extract_vendor(lines: list[str]) -> tuple[str | None, bool]:
             flags=re.IGNORECASE,
         )
         if match:
-            return match.group(1).strip(), False
+            value = match.group(1).strip()
+            if value not in explicit_values:
+                explicit_values.append(value)
+    if len(explicit_values) == 1:
+        return explicit_values[0], False
+    if explicit_values:
+        return None, True
 
     candidates = []
     for line in lines[:8]:
@@ -213,21 +221,22 @@ def _extract_vendor(lines: list[str]) -> tuple[str | None, bool]:
 
 
 def _extract_category(text: str, lines: list[str]) -> tuple[str | None, str | None]:
-    allowed = {entry["category"] for entry in load_categories()}
+    categories = {
+        entry["category"]: entry["type"] for entry in load_categories()
+    }
     explicit = _find_label_value(lines, ("category", "categoria"))
     if explicit:
-        normalized = _normalize(explicit.strip().lower())
-        for category in allowed:
-            if normalized == _normalize(category):
-                return category, None
+        category = resolve_category(explicit.strip().lower(), categories)
+        if category is not None:
+            return category, None
 
     normalized_text = _normalize(text)
     for service_type, keywords in _SERVICE_KEYWORDS.items():
         if _contains_any(normalized_text, keywords):
-            return ("utilities" if "utilities" in allowed else None), service_type
+            return resolve_category("utilities", categories), service_type
     for category, keywords in _CATEGORY_KEYWORDS.items():
-        if category in allowed and _contains_any(normalized_text, keywords):
-            return category, None
+        if _contains_any(normalized_text, keywords):
+            return resolve_category(category, categories), None
     return None, None
 
 
@@ -289,19 +298,23 @@ def extract_fields(text: str, document_type: str | None = None) -> dict:
     missing_fields = []
     ambiguous_fields = []
     required_fields = ["vendor", "amount_cents", "issue_date"]
-    if detected_type == "bill":
+    if detected_type in ("bill", "invoice"):
         required_fields.append("due_date")
+    if detected_type in ("bill", "receipt", "invoice"):
+        required_fields.append("category")
     values = {
         "vendor": vendor,
         "amount_cents": amount_cents,
         "issue_date": issue_date,
         "due_date": due_date,
+        "category": category,
     }
     ambiguity = {
         "vendor": vendor_ambiguous,
         "amount_cents": amount_ambiguous,
         "issue_date": issue_ambiguous,
         "due_date": due_ambiguous,
+        "category": False,
     }
     for field in required_fields:
         if ambiguity[field]:

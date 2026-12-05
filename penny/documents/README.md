@@ -1,14 +1,16 @@
 # Documents
 
-Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). PDF text extraction and the OCR entry points are implemented; parsing, classification and document retrieval remain to be added.
+Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). PDF text extraction, OCR entry points, parsing, classification and structured query helpers are implemented; the Telegram and agent integrations remain pending.
 
 ## Extraction and parsing pipeline
 
-`penny.documents.extract_text(path)` extracts text from selectable PDF pages. If a PDF contains no selectable text, it renders the pages and falls back to Tesseract OCR. `penny.documents.extract_text_from_image(path)` applies OCR directly to JPG/PNG images.
+`penny.documents.extract.extract_text(path)` extracts text page by page from PDFs and uses Tesseract OCR for pages without selectable text. `penny.documents.extract.extract_text_from_image(path)` applies OCR directly to images.
 
 OCR requires Tesseract to be installed separately and available on `PATH`. The Python packages provide PDF rendering and the OCR wrapper; they do not include the Tesseract executable.
 
-`penny.documents.detect_document_type(text)` recognizes bills, receipts and invoices using explicit terminology. `penny.documents.extract_fields(text, document_type=None)` returns the extracted document fields (`amount_cents`, `vendor`, dates, category and service type), plus `missing_fields`, `ambiguous_fields` and `needs_confirmation`. Dates written as `DD/MM/YYYY` use the Italian/European convention. Unknown or ambiguous values remain unset for user review; the ingestion layer supplies `document_id`, `source_file`, and persistence metadata.
+`penny.documents.parse.detect_document_type(text)` recognizes bills, receipts and invoices using explicit terminology. `penny.documents.parse.extract_fields(text, document_type=None)` returns the extracted document fields (`amount_cents`, `vendor`, dates, category and service type), plus `missing_fields`, `ambiguous_fields` and `needs_confirmation`. Dates written as `DD/MM/YYYY` use the Italian/European convention. Unknown or ambiguous values remain unset for user review; the ingestion layer supplies `document_id`, `source_file`, and persistence metadata.
+
+Classification and parsing resolve category codes against the active shared vocabulary, supporting both the Italian codes in the project handoff ZIP and the English codes currently used by the application.
 
 ## Shared service interface
 
@@ -23,4 +25,4 @@ The simulation evaluator records extraction errors before review and only passes
 
 ## Proactive reminders
 
-Lorenzo can add a Python event provider with `async collect(context) -> list[dict]`. Return stable `source` and `event_id` values plus JSON-safe `facts`; use the context date and flag stale data when relevant. Register it with the shared scheduler after it is ready. Do not send Telegram messages directly. The document pipeline and reminder logic remain to be implemented.
+Lorenzo can add a Python event provider with `async collect(context) -> list[dict]`. Return stable `source` and `event_id` values plus JSON-safe `facts`; use the context date and flag stale data when relevant. Register it with the shared scheduler after it is ready. Do not send Telegram messages directly. The query helpers are not yet registered as agent tools. The document pipeline integration and reminder logic remain to be implemented.

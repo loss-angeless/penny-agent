@@ -67,10 +67,10 @@ A document’s `amount_cents` is the amount **shown on the document**, not a pos
 
 ### D. Document lookup — `penny/documents/queries.py`
 
-- [ ] `get_latest_bill(documents, utility_type)`.
-- [ ] `get_upcoming_document_deadlines(documents, as_of_date, days)`.
-- [ ] `get_document_info(documents, document_id)` or search by type/vendor.
-- [ ] Support **factual, structured** questions such as “What was the amount of my latest gas bill?”.
+- [x] `get_latest_bill(documents, utility_type)`.
+- [x] `get_upcoming_document_deadlines(documents, as_of_date, days)`.
+- [x] `get_document_info(documents, document_id)` or search by type/vendor.
+- [x] Support **factual, structured** questions such as “What was the amount of my latest gas bill?”.
 
 ### E. Reminder prototype — `penny/documents/reminders.py`
 

@@ -14,6 +14,9 @@ from penny.finance.provider import FinancialEventProvider
 from penny.finance.repository import FinancialRepository
 from tests.test_finance_repository import db
 from penny.core.checkin import Checkin
+from penny.finance.provider import completed_period
+from penny.finance.calculations import compute_expense_report
+from tests.test_finance_tools import make_tools, invoke
 
 
 @pytest.fixture
@@ -64,9 +67,14 @@ def test_provider_consistency(database_path, profile):
     finally:
         database.close()
 
-    assert collect(
-        database_path, account_id=profile
-    ) == expected
+        events = collect(database_path, account_id=profile)
+
+    alerts = [
+        event for event in events
+        if event["facts"].get("type") != "periodic_report"
+    ]
+
+    assert alerts == expected
 
 
 @pytest.mark.parametrize(
@@ -136,3 +144,81 @@ def test_scheduler_deduplication(database_path):
         assert ProactiveStore(reopened, "A").known(event_id)
     finally:
         reopened.close()
+
+def get_reports(events):
+    return [
+        event for event in events
+        if event["facts"].get("type") == "periodic_report"
+    ]
+
+
+def test_completed_period():
+    assert completed_period(date(2026, 11, 30), 7) == (
+        "2026-11-23", "2026-11-30"
+    )
+
+
+def test_stable_period():
+    assert completed_period(date(2026, 11, 30), 7) == (
+        completed_period(date(2026, 12, 1), 7)
+    )
+
+
+def test_custom_frequency():
+    start, end = completed_period(date(2026, 11, 30), 14)
+
+    assert (
+        date.fromisoformat(end) - date.fromisoformat(start)
+    ).days == 14
+
+
+def test_periodic_report(database_path):
+    reports = get_reports(collect(database_path))
+
+    assert len(reports) == 1
+
+    event = reports[0]
+
+    assert event["event_id"] == (
+        "A:report:2026-11-23:2026-11-30"
+    )
+
+    assert event["facts"]["frequency_days"] == 7
+
+
+def test_report_matches_on_demand(database_path):
+    event = get_reports(collect(database_path))[0]
+
+    database = PennyDB(database_path)
+
+    try:
+        result = invoke(
+            make_tools(database),
+            "get_expense_report",
+            start_date="2026-11-23",
+            end_date="2026-11-29",
+        )
+    finally:
+        database.close()
+
+    for key, value in event["facts"]["report"].items():
+        assert result[key] == value
+
+
+def test_report_stable_id(database_path):
+    first = get_reports(collect(database_path))
+    second = get_reports(collect(
+        database_path,
+        current_date=date(2026, 12, 1),
+    ))
+
+    assert first[0]["event_id"] == second[0]["event_id"]
+
+
+def test_no_report_without_transactions(database_path):
+    events = collect(
+        database_path,
+        current_date=date(2030, 1, 1),
+    )
+
+    assert get_reports(events) == []

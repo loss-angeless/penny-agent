@@ -1,12 +1,33 @@
+from datetime import date, timedelta
+
 from penny.core.db import PennyDB
+from penny.agent.bank_tools import money
 from penny.finance.repository import FinancialRepository
+from penny.finance.calculations import compute_expense_report
+
+
+def completed_period(current_date: date, frequency: int):
+    """Return the latest completed reporting period."""
+
+    if frequency <= 0:
+        raise ValueError("Invalid report frequency")
+
+    anchor = date(1970, 1, 5)
+    elapsed = (current_date - anchor).days
+
+    end = anchor + timedelta(
+        days=(elapsed // frequency) * frequency
+    )
+
+    start = end - timedelta(days=frequency)
+
+    return start.isoformat(), end.isoformat()
 
 
 class FinancialEventProvider:
     """Generate deterministic financial candidate events."""
 
     async def collect(self, context) -> list[dict]:
-        # Avoid alerts based on unreliable transaction history.
         if context.stale or context.history_incomplete:
             return []
 
@@ -14,7 +35,6 @@ class FinancialEventProvider:
 
         try:
             repo = FinancialRepository(db, context.account_id)
-
             settings = repo.get_settings()
 
             if not settings.get("notifications_enabled", True):
@@ -24,7 +44,56 @@ class FinancialEventProvider:
                 context.current_date.isoformat()
             )
 
-            return result["budget_alerts"]
+            events = list(result["budget_alerts"])
+
+            frequency = settings["report_frequency_days"]
+
+            start, end = completed_period(
+                context.current_date, frequency
+            )
+
+            rows = repo.get_transactions(start, end)
+            report = compute_expense_report(rows, start, end)
+
+            if report["transaction_count"] > 0:
+                currency = db.get_account_info(
+                    context.account_id
+                )["currency"]
+
+                event_id = (
+                    f"{repo.profile_id}:report:{start}:{end}"
+                )
+
+                events.append({
+                    "source": "finance",
+                    "event_id": event_id,
+                    "facts": {
+                        "type": "periodic_report",
+                        "frequency_days": frequency,
+                        "period_start": start,
+                        "period_end_inclusive": (
+                            date.fromisoformat(end)
+                            - timedelta(days=1)
+                        ).isoformat(),
+                        "report": report,
+                        "income_display": money(
+                            report["income_cents"], currency
+                        ),
+                        "spent_display": money(
+                            report["spent_cents"], currency
+                        ),
+                        "net_display": money(
+                            report["net_cents"], currency
+                        ),
+                        "category_totals_display": {
+                            category: money(amount, currency)
+                            for category, amount
+                            in report["spent_by_category"].items()
+                        },
+                    },
+                })
+
+            return events
 
         finally:
             db.close()

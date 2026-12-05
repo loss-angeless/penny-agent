@@ -1,6 +1,12 @@
 # Documents
 
-Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). No OCR or document extraction is implemented yet.
+Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). PDF text extraction and the OCR entry points are implemented; parsing, classification and document retrieval remain to be added.
+
+## Extraction pipeline
+
+`penny.documents.extract_text(path)` extracts text from selectable PDF pages. If a PDF contains no selectable text, it renders the pages and falls back to Tesseract OCR. `penny.documents.extract_text_from_image(path)` applies OCR directly to JPG/PNG images.
+
+OCR requires Tesseract to be installed separately and available on `PATH`. The Python packages provide PDF rendering and the OCR wrapper; they do not include the Tesseract executable.
 
 ## Shared service interface
 

@@ -9,6 +9,7 @@ from penny.finance.calculations import (
     group_expenses_by_category,
     compare_periods,
 )
+from penny.finance.calculations import monthly_income
 
 SIM = Path(__file__).resolve().parents[1] / "simulation"
 
@@ -103,3 +104,33 @@ def test_compare_periods():
         "groceries": 500,
         "transport": 500,
     }
+
+def test_monthly_income():
+    rows = [
+        {"posted_at": "2026-01-10", "kind": "income",
+         "amount_cents": 200000},
+        {"posted_at": "2026-02-10", "kind": "income",
+         "amount_cents": 100000},
+        {"posted_at": "2026-02-15", "kind": "refund",
+         "amount_cents": 5000},
+    ]
+
+    result = monthly_income(rows, "2026-01", "2026-02")
+
+    assert result["total_income_cents"] == 300000
+    assert result["lowest_income_months"] == ["2026-02"]
+    assert result["lowest_income_cents"] == 100000
+
+
+def test_monthly_income_empty_months():
+    result = monthly_income([], "2026-01", "2026-03")
+
+    assert result["lowest_income_cents"] == 0
+    assert result["lowest_income_months"] == [
+        "2026-01", "2026-02", "2026-03"
+    ]
+
+
+def test_monthly_income_invalid_range():
+    with pytest.raises(ValueError):
+        monthly_income([], "2026-03", "2026-01")

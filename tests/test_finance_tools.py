@@ -29,6 +29,7 @@ def test_registered_tools(db):
         "get_financial_summary",
         "get_budget_proposal",
         "get_period_comparison",
+        "get_monthly_income",
     }
 
 def test_expense_report(db):
@@ -239,3 +240,55 @@ def test_unknown_budget_category(db):
     )
 
     assert result["budget_status"] == []
+
+def test_unsupported_category(db):
+    result = invoke(
+        make_tools(db),
+        "get_expense_report",
+        start_date="2026-01-01",
+        end_date="2026-11-30",
+        category="cryptocurrency",
+    )
+
+    assert result["error"] == "unsupported_category"
+    assert result["category"] == "cryptocurrency"
+    assert "spent_cents" not in result
+
+
+def test_monthly_income_tool(db):
+    result = invoke(
+        make_tools(db),
+        "get_monthly_income",
+        start_month="2026-09",
+        end_month="2026-10",
+    )
+
+    assert result["income_by_month"] == {
+        "2026-09": 200000,
+        "2026-10": 200000,
+    }
+
+    assert result["lowest_income_cents"] == 200000
+    assert result["lowest_income_display"] == "2000.00 EUR"
+
+
+def test_monthly_income_incomplete_month(db):
+    result = invoke(
+        make_tools(db),
+        "get_monthly_income",
+        start_month="2026-10",
+        end_month="2026-11",
+    )
+
+    assert result["error"] == "invalid_month_range"
+
+
+def test_monthly_income_invalid_format(db):
+    result = invoke(
+        make_tools(db),
+        "get_monthly_income",
+        start_month="invalid",
+        end_month="2026-10",
+    )
+
+    assert result["error"] == "invalid_month_range"

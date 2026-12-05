@@ -9,6 +9,7 @@ from penny.finance.repository import FinancialRepository
 from penny.finance.calculations import (
     compute_expense_report,
     compare_periods,
+    monthly_income,
 )
 from penny.finance.budgets import budget_status, propose_budget
 from penny.finance.savings import savings_progress
@@ -73,6 +74,7 @@ def finance_tools(db, session, account_id, clock, stale=None):
         Do not use get_transactions to calculate totals.
         Both dates are inclusive, in YYYY-MM-DD format.
         Category is optional.
+        Unsupported categories return a structured error.
         """
 
         if category is not None:
@@ -88,12 +90,23 @@ def finance_tools(db, session, account_id, clock, stale=None):
 
         exclusive_end = (end + timedelta(days=1)).isoformat()
 
-        rows = (
-            repo.get_transactions(
-                start_date, exclusive_end, category
+        try:
+            rows = (
+                repo.get_transactions(
+                    start_date, exclusive_end, category
+                )
+                if start <= end else []
             )
-            if start <= end else []
-        )
+
+        except ValueError as exc:
+            if not str(exc).startswith("Unknown category:"):
+                raise
+
+            return response({
+                "error": "unsupported_category",
+                "category": category,
+                "message": str(exc),
+            })
 
         return response(compute_expense_report(
             rows, start_date, exclusive_end
@@ -159,6 +172,7 @@ def finance_tools(db, session, account_id, clock, stale=None):
         Omit goal_id to retrieve all savings goals.
         required_daily_display is the future daily contribution
         needed to reach the deadline, not a historical average.
+        This tool does not determine whether a goal is on track.
         """
 
         goals = repo.get_savings_goals()
@@ -288,6 +302,54 @@ def finance_tools(db, session, account_id, clock, stale=None):
 
         return response(result)
 
+    @tool
+    async def get_monthly_income(
+        start_month: str,
+        end_month: str,
+    ) -> dict:
+        """Compare monthly income and identify the lowest-income months.
+        Both months are inclusive, in YYYY-MM format.
+        Only completed months are supported.
+        """
+
+        try:
+            start = date.fromisoformat(f"{start_month}-01")
+            last = date.fromisoformat(f"{end_month}-01")
+        except ValueError:
+            return response({
+                "error": "invalid_month_range",
+                "message": "Months must use YYYY-MM format.",
+            })
+
+        if start > last or last >= clock["date"].replace(day=1):
+            return response({
+                "error": "invalid_month_range",
+                "message": "Only ordered, completed months are supported.",
+            })
+
+        end = (
+            date(last.year + 1, 1, 1)
+            if last.month == 12
+            else date(last.year, last.month + 1, 1)
+        )
+
+        await refresh()
+
+        rows = repo.get_transactions(
+            start.isoformat(), end.isoformat()
+        )
+
+        result = monthly_income(
+            rows, start_month, end_month
+        )
+
+        result["income_by_month_display"] = {
+            month: money(amount, currency)
+            for month, amount in result["income_by_month"].items()
+        }
+
+        return response(result)
+
     return [
         get_expense_report,
         get_budget_status,
@@ -295,4 +357,5 @@ def finance_tools(db, session, account_id, clock, stale=None):
         get_financial_summary,
         get_budget_proposal,
         get_period_comparison,
+        get_monthly_income,
     ]

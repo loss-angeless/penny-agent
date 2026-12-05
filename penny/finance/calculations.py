@@ -89,3 +89,49 @@ def compare_periods(
             for c in categories
         },
     }
+
+def monthly_income(
+    transactions: Iterable[dict],
+    start_month: str,
+    end_month: str,
+) -> dict:
+    """Aggregate income across an inclusive range of months."""
+
+    from datetime import date
+
+    current = date.fromisoformat(f"{start_month}-01")
+    end = date.fromisoformat(f"{end_month}-01")
+
+    if current > end:
+        raise ValueError("Invalid month range")
+
+    totals = {}
+
+    while current <= end:
+        totals[current.strftime("%Y-%m")] = 0
+
+        if current == end:
+            break
+
+        if current.month == 12:
+            current = date(current.year + 1, 1, 1)
+        else:
+            current = date(current.year, current.month + 1, 1)
+
+    for tx in transactions:
+        month = tx["posted_at"][:7]
+
+        if tx["kind"] == "income" and month in totals:
+            totals[month] += tx["amount_cents"]
+
+    minimum = min(totals.values())
+
+    return {
+        "income_by_month": totals,
+        "lowest_income_cents": minimum,
+        "lowest_income_months": [
+            month for month, amount in totals.items()
+            if amount == minimum
+        ],
+        "total_income_cents": sum(totals.values()),
+    }

@@ -60,10 +60,10 @@ A document’s `amount_cents` is the amount **shown on the document**, not a pos
 
 ### C. Classification — `penny/documents/classify.py`
 
-- [ ] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
-- [ ] Use reproducible rules for known merchants and return `other`/`needs_review` for ambiguous cases.
-- [ ] Allow category corrections without changing amounts or dates.
-- [ ] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
+- [x] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
+- [x] Use reproducible rules for known merchants and return `other`/`needs_review` for ambiguous cases.
+- [x] Allow category corrections without changing amounts or dates.
+- [x] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
 
 ### D. Document lookup — `penny/documents/queries.py`
 

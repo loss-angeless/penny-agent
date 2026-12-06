@@ -1,0 +1,133 @@
+{
+  "generated_by": "simulation/generate_documents.py",
+  "documents_dir": "simulation/documents",
+  "note": "Labels come from the ledger (document_candidates.json and profile_<X>.json), not from OCR. PNG files are renders of a PDF without a text layer; their bytes depend on the PyMuPDF version.",
+  "documents": [
+    {
+      "file": "simulation/documents/A/A_gas_bill_latest.pdf",
+      "labels_file": "simulation/documents/A/A_gas_bill_latest.labels.json",
+      "profile_id": "A",
+      "format": "pdf",
+      "review": false,
+      "linked_transaction_id": "A_TX_0234",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "gas",
+        "vendor": "Gas Demo",
+        "amount_cents": 6157,
+        "issue_date": "2026-10-01",
+        "due_date": "2026-10-21",
+        "category": "utilities"
+      },
+      "pdf_sha256": "3c18cf342964c5ee4037a3fc0f634d335ef08c371625b66efe549698e1d55d01"
+    },
+    {
+      "file": "simulation/documents/A/A_electricity_bill_latest.pdf",
+      "labels_file": "simulation/documents/A/A_electricity_bill_latest.labels.json",
+      "profile_id": "A",
+      "format": "pdf",
+      "review": false,
+      "linked_transaction_id": "A_TX_0256",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "electricity",
+        "vendor": "Power Demo",
+        "amount_cents": 9159,
+        "issue_date": "2026-11-02",
+        "due_date": "2026-11-22",
+        "category": "utilities"
+      },
+      "pdf_sha256": "abb0a9f09ea8de46e2991b8109b6da01a1f8eacfc33cf526f881db4c4438c3f3"
+    },
+    {
+      "file": "simulation/documents/A/A_gas_bill_previous_scan.png",
+      "labels_file": "simulation/documents/A/A_gas_bill_previous_scan.labels.json",
+      "profile_id": "A",
+      "format": "png",
+      "review": true,
+      "linked_transaction_id": "A_TX_0192",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "gas",
+        "vendor": "Gas Demo",
+        "amount_cents": 3916,
+        "issue_date": "2026-07-31",
+        "due_date": "2026-08-20",
+        "category": "utilities"
+      },
+      "pdf_sha256": null
+    },
+    {
+      "file": "simulation/documents/A/A_grocery_receipt.pdf",
+      "labels_file": "simulation/documents/A/A_grocery_receipt.labels.json",
+      "profile_id": "A",
+      "format": "pdf",
+      "review": false,
+      "linked_transaction_id": "A_TX_0262",
+      "labels": {
+        "document_type": "receipt",
+        "service_type": null,
+        "vendor": "Coop",
+        "amount_cents": 5449,
+        "issue_date": "2026-11-28",
+        "due_date": null,
+        "category": "groceries"
+      },
+      "pdf_sha256": "dd1d765d9ff41a7f00f9ae6ec23bffe5cd125a1b216f01d37192c4ac5a58ffb4"
+    },
+    {
+      "file": "simulation/documents/B/B_electricity_bill_latest.pdf",
+      "labels_file": "simulation/documents/B/B_electricity_bill_latest.labels.json",
+      "profile_id": "B",
+      "format": "pdf",
+      "review": false,
+      "linked_transaction_id": "B_TX_0246",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "electricity",
+        "vendor": "Power Demo",
+        "amount_cents": 6806,
+        "issue_date": "2026-10-28",
+        "due_date": "2026-11-17",
+        "category": "utilities"
+      },
+      "pdf_sha256": "b5304cd65386b038b0657d579bb92a173a83e469cff97b4461b5da7d5be850c5"
+    },
+    {
+      "file": "simulation/documents/B/B_gas_bill_latest.pdf",
+      "labels_file": "simulation/documents/B/B_gas_bill_latest.labels.json",
+      "profile_id": "B",
+      "format": "pdf",
+      "review": false,
+      "linked_transaction_id": "B_TX_0226",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "gas",
+        "vendor": "Gas Demo",
+        "amount_cents": 4237,
+        "issue_date": "2026-09-29",
+        "due_date": "2026-10-19",
+        "category": "utilities"
+      },
+      "pdf_sha256": "d442f869a8b4a2f13c7d0878d010d8b9c91dbbe28fa52960a54ba5639e249ca1"
+    },
+    {
+      "file": "simulation/documents/B/B_software_invoice.pdf",
+      "labels_file": "simulation/documents/B/B_software_invoice.labels.json",
+      "profile_id": "B",
+      "format": "pdf",
+      "review": true,
+      "linked_transaction_id": "B_TX_0243",
+      "labels": {
+        "document_type": "invoice",
+        "service_type": null,
+        "vendor": "Cloud Software Demo",
+        "amount_cents": 2440,
+        "issue_date": "2026-11-12",
+        "due_date": "2026-11-12",
+        "category": "subscriptions"
+      },
+      "pdf_sha256": "b111b7cb99610661608e333eddfd1ec5619dd5617732f8e08b8cf92ee643b3e6"
+    }
+  ]
+}

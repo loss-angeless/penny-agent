@@ -6,6 +6,8 @@ The code is split by responsibility: `scenario.py` loads and checks the scenario
 
 ## Profiles A/B: data, ground truth and scenarios
 
+**Quick way:** with Ollama running, `python -m simulation.run_all` generates the documents, runs A and B, scores the questions and prints a short summary (also saved as `output/summary.md`). `python -m simulation.run_all --runs output/<run_A> output/<run_B>` only summarises existing runs.
+
 Regenerate everything from the project root, in this order:
 
 ```powershell

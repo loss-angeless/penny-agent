@@ -4,12 +4,11 @@ Penny is a personal finance assistant in development. It uses a Telegram bot, a 
 
 ## Setup
 
-Install Anaconda or Miniconda, open a terminal, and go to the project folder. Create and activate the environment, then install Penny:
+Install Anaconda or Miniconda, open a terminal, and go to the project folder. Create the project environment from `environment.yml` and activate it:
 
 ```powershell
-conda create -n penny-agent python=3.11
+conda env create -f environment.yml
 conda activate penny-agent
-python -m pip install -e .
 ```
 
 Install and start Ollama separately. Download the model named in the YAML configuration, for example:
@@ -19,6 +18,28 @@ ollama pull qwen3.5:2b
 ```
 
 Natural-language messages use the configured local model and read-only bank tools. Financial analysis and document extraction are still in development.
+
+## OCR setup 
+
+The Conda environment installs the Tesseract OCR executable. To add the English and Italian recognition models, run this once from the project folder with the `penny-agent` environment active. This downloads the models into `.tessdata/`, which is local and ignored by Git:
+
+```powershell
+python -m penny.documents.setup_ocr
+```
+
+To check OCR on the included synthetic bill, generate its image and print the recognized text:
+
+```powershell
+python -m simulation.generate_documents
+python -c "from penny.documents.extract import extract_text_from_image; print(extract_text_from_image(r'simulation\documents\A\A_gas_bill_previous_scan.png'))"
+```
+
+The output should contain readable Italian bill text, including the vendor, amount, and dates. The model download requires an internet connection once; OCR runs locally afterward. For an existing Conda environment, update it from the project file before setup:
+
+```powershell
+conda env update -n penny-agent -f environment.yml
+conda activate penny-agent
+```
 
 ## Telegram setup
 

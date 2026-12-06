@@ -1,7 +1,14 @@
 from __future__ import annotations
 
 import importlib
+import os
 from pathlib import Path
+
+
+def _configure_tessdata() -> None:
+    tessdata_dir = Path(__file__).resolve().parents[2] / ".tessdata"
+    if any(tessdata_dir.glob("*.traineddata")):
+        os.environ["TESSDATA_PREFIX"] = str(tessdata_dir)
 
 
 def _optional_module(name: str):
@@ -19,13 +26,14 @@ def extract_text_from_image(path: str | Path) -> str:
     if not image_path.is_file():
         raise FileNotFoundError(f"Image not found: {image_path}")
 
+    _configure_tessdata()
     Image = _optional_module("PIL.Image")
     pytesseract = _optional_module("pytesseract")
 
     try:
         with Image.open(image_path) as image:
             image.load()
-            text = pytesseract.image_to_string(image)
+            text = pytesseract.image_to_string(image, lang="ita+eng")
     except pytesseract.TesseractNotFoundError as exc:
         raise RuntimeError(
             "Tesseract OCR is not installed or is not available on PATH"
@@ -66,6 +74,7 @@ def extract_text(path: str | Path) -> str:
 def _extract_pdf_with_ocr(pdf_path: Path) -> list[str]:
     fitz = _optional_module("pymupdf")
     Image = _optional_module("PIL.Image")
+    _configure_tessdata()
     pytesseract = _optional_module("pytesseract")
 
     try:
@@ -76,7 +85,9 @@ def _extract_pdf_with_ocr(pdf_path: Path) -> list[str]:
                 with Image.frombytes(
                     "RGB", (pixmap.width, pixmap.height), pixmap.samples
                 ) as image:
-                    extracted.append(pytesseract.image_to_string(image).strip())
+                    extracted.append(
+                        pytesseract.image_to_string(image, lang="ita+eng").strip()
+                    )
     except pytesseract.TesseractNotFoundError as exc:
         raise RuntimeError(
             "Tesseract OCR is not installed or is not available on PATH"

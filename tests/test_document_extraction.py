@@ -1,12 +1,30 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from penny.documents.extract import extract_text, extract_text_from_image
+from penny.documents.extract import (
+    _configure_tessdata,
+    extract_text,
+    extract_text_from_image,
+)
 
 
 class DocumentExtractionTests(unittest.TestCase):
+    def test_configure_tessdata_uses_project_local_models(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tessdata_dir = Path(directory) / ".tessdata"
+            tessdata_dir.mkdir()
+            (tessdata_dir / "eng.traineddata").write_bytes(b"model")
+            with patch(
+                "penny.documents.extract.Path.resolve",
+                return_value=Path(directory) / "penny" / "documents" / "extract.py",
+            ):
+                with patch.dict(os.environ, {"TESSDATA_PREFIX": "wrong/path"}):
+                    _configure_tessdata()
+                    self.assertEqual(os.environ["TESSDATA_PREFIX"], str(tessdata_dir))
+
     def test_extract_text_rejects_missing_pdf(self):
         with self.assertRaises(FileNotFoundError):
             extract_text("missing.pdf")

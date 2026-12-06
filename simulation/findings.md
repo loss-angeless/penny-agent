@@ -39,3 +39,11 @@ Bugs and limits found while running the A/B scenarios. Each entry has reproducti
 - **Steps:** profile A, Q02 then Q04 and Q07 in the same conversation.
 - **Expected:** each question answered on its own.
 - **Observed:** after the wrong "no transactions in November" answer, later answers repeat it ("I couldn't find any transactions for November 2026…"). See `test_plan.md`, protocol item 7.
+
+## F06 — Check-in message misstates the facts it was given
+
+- **Module:** `penny/core/proactive.py` (message fact check) — Giuseppe
+- **Steps:** profile A scenario with Ollama running (branch `feat/luca-qa-update`): day 7 critical groceries candidate, facts `spent 365.00 EUR`, `limit 360.00 EUR`, `remaining -5.00 EUR`.
+- **Expected:** the message states the facts correctly (over budget by €5.00).
+- **Observed:** "Your grocery spending has exceeded the critical threshold by 50 cents. You are currently at -5.00 EUR remaining". The model check that compares the message with the facts did not catch it. The day 5 message says "€65.00 remaining before hitting the warning limit" while €65.00 is what remains before the budget limit.
+- **What works in the same run:** the check-in rules behave as specified in both profiles (day 5 recorded, day 6 `limit_reached`, day 7 recorded in the new week, day 8 `duplicate`, `no_candidate` on every other day).

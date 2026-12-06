@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-
 _ALIASES = {
     "salary": {"salary", "stipendio"},
     "other_income": {"other_income", "entrate_extra"},
@@ -16,7 +15,6 @@ _ALIASES = {
     "shopping": {"shopping", "acquisti"},
     "other": {"other", "altro"},
 }
-
 
 def resolve_category(category: str, categories: Mapping[str, str]) -> str | None:
     """Resolve an English or shared Italian category name to an available code."""

@@ -14,7 +14,10 @@ python -m simulation.reference_outputs
 python -m simulation.build_scenarios
 python -m simulation.runner --config config/simulation_profile_A.yml
 python -m simulation.runner --config config/simulation_profile_B.yml
+python -m simulation.evaluate_questions output/<run_A> output/<run_B> --json output/question_eval.json
 ```
+
+The runs need Ollama with the configured model (`qwen3.5:2b`); without it the balance checks still run, but every standard question fails.
 
 | File | Role |
 |---|---|
@@ -24,8 +27,9 @@ python -m simulation.runner --config config/simulation_profile_B.yml
 | `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import, exact thresholds, savings) |
 | `llm_questions.json` | 15 standard questions with intent, expected tools and fact paths |
 | `test_plan.md` | Test matrix, LLM evaluation criteria and experiment protocol |
+| `evaluate_questions.py` | Scores the standard questions of finished runs: expected tool called and ground-truth facts found in the answer (an automatic first pass: read the answers before reporting) |
 
-Each profile scenario loads the full history on 2026-12-01, checks `/balance`, sends the standard questions, injects the demo transactions on their own day with the expected balance, and checks `/balance` again on day 10. Tests: `tests/test_profiles_dataset.py` and `tests/test_reference_outputs.py`.
+Each profile scenario loads the full history on 2026-12-01, checks `/balance`, sends the standard questions, injects the demo transactions on their own day with the expected balance, and checks `/balance` again on day 10. Tests: `tests/test_profiles_dataset.py`, `tests/test_reference_outputs.py` and `tests/test_evaluate_questions.py`.
 
 ## Run
 

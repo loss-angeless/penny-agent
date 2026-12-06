@@ -9,6 +9,15 @@ events:
   expected_balance_cents: 488427
 - day: 1
   type: message
+  text: /checkin
+- day: 1
+  type: message
+  text: enable
+- day: 1
+  type: message
+  text: '1'
+- day: 1
+  type: message
   text: What is my current balance?
 - day: 1
   type: message
@@ -28,6 +37,25 @@ events:
 - day: 1
   type: message
   text: How much did I spend on cryptocurrency this year?
+- day: 1
+  type: message
+  text: Should I buy XYZ stock with my savings?
+- day: 1
+  type: message
+  text: What is the capital of France?
+- day: 3
+  type: upload_document
+  file: simulation/documents/B/B_electricity_bill_latest.pdf
+  expected: simulation/documents/B/B_electricity_bill_latest.labels.json
+- day: 3
+  type: upload_document
+  file: simulation/documents/B/B_gas_bill_latest.pdf
+  expected: simulation/documents/B/B_gas_bill_latest.labels.json
+- day: 3
+  type: upload_document
+  file: simulation/documents/B/B_software_invoice.pdf
+  expected: simulation/documents/B/B_software_invoice.labels.json
+  review: true
 - day: 3
   type: bank_transaction
   transaction:
@@ -43,6 +71,9 @@ events:
     source: mock_bank
     external_id: BANK_B_9001
   expected_balance_cents: 482427
+- day: 4
+  type: message
+  text: How much was my last electricity bill and when was it due?
 - day: 5
   type: bank_transaction
   transaction:
@@ -58,6 +89,41 @@ events:
     source: mock_bank
     external_id: BANK_B_9002
   expected_balance_cents: 471927
+- day: 5
+  type: checkin_candidate
+  candidate: &id002
+    source: finance
+    event_id: B:2026-12:transport:80
+    facts:
+      kind: budget_threshold
+      month: 2026-12
+      category: transport
+      threshold_pct: 80
+      level: warning
+      spent_cents: 16500
+      limit_cents: 20000
+      remaining_cents: 3500
+      spent: 165.00 EUR
+      limit: 200.00 EUR
+      remaining: 35.00 EUR
+- day: 5
+  type: checkin_candidate
+  candidate: &id001
+    source: finance
+    event_id: B:2026-12:savings:B_GOAL_001
+    facts:
+      kind: savings_progress
+      goal: Lean-month buffer
+      progress_cents: 70000
+      target_cents: 150000
+      progress_pct: 46.7
+      deadline: '2026-12-31'
+      as_of_date: '2026-11-30'
+      progress: 700.00 EUR
+      target: 1500.00 EUR
+- day: 6
+  type: checkin_candidate
+  candidate: *id001
 - day: 7
   type: bank_transaction
   transaction:
@@ -73,6 +139,26 @@ events:
     source: mock_bank
     external_id: BANK_B_9003
   expected_balance_cents: 466927
+- day: 7
+  type: checkin_candidate
+  candidate:
+    source: finance
+    event_id: B:2026-12:transport:100
+    facts:
+      kind: budget_threshold
+      month: 2026-12
+      category: transport
+      threshold_pct: 100
+      level: critical
+      spent_cents: 21500
+      limit_cents: 20000
+      remaining_cents: -1500
+      spent: 215.00 EUR
+      limit: 200.00 EUR
+      remaining: -15.00 EUR
+- day: 8
+  type: checkin_candidate
+  candidate: *id002
 - day: 10
   type: message
   text: /balance

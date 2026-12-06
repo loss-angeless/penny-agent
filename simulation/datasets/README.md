@@ -14,7 +14,8 @@ Every file below comes from `python -m simulation.generate_profiles` (seed `2026
 | `document_candidates.json` | Every bill in the history with amount, issue date, due date, billing period and linked `transaction_id` | Lorenzo's synthetic PDFs and labels |
 | `profiles_manifest.json` | Seed, versions, period, counts, sha256 of each file | Everyone |
 | `expected_results.json` | Ground truth: balances, totals by month/week/category, budgets, alerts, savings, demo steps | Tests and report |
-| `llm_questions_expected.json` | The 15 questions in `simulation/llm_questions.json` with their expected facts | Agent evaluation |
+| `llm_questions_expected.json` | The 19 questions in `simulation/llm_questions.json` with their expected facts | Agent evaluation |
+| `documents_manifest.json` | The 7 synthetic documents written by `python -m simulation.generate_documents` to `simulation/documents/`: file, labels, linked transaction, review flag, PDF hash | Scenarios, Lorenzo, document evaluation |
 
 ### Assumptions
 

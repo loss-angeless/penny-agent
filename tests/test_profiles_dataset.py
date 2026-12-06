@@ -10,16 +10,24 @@ import unittest
 import yaml
 
 from penny.core.contracts import validate_budget, validate_transaction
-from simulation import build_scenarios, generate_profiles as gen, reference_outputs as ref
+from simulation import build_scenarios, generate_documents, generate_profiles as gen, reference_outputs as ref
 from simulation.runner import run
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "simulation/datasets"
 PROFILES = ("A", "B")
+CATEGORY = {"A": "groceries", "B": "transport"}  # category of each profile's demo events
 
 
 def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+class SendFirst:
+    """Test decider: always sends the first eligible candidate."""
+
+    async def choose(self, candidates, day, stale=False, last_sync=None):
+        return {"status": "ready", "event_id": candidates[0]["event_id"], "message": "Synthetic check-in"}
 
 
 class DatasetTest(unittest.TestCase):
@@ -135,6 +143,51 @@ class DatasetTest(unittest.TestCase):
             self.assertEqual(p["opening_balance_cents"] + p["totals"]["net_cents"], p["closing_balance_cents"])
 
 
+class DocumentsTest(unittest.TestCase):
+    """Synthetic documents: reproducible, and every label matches a posted transaction."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.manifest = generate_documents.generate(Path(cls.temp.name), manifest_path=None)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_manifest_up_to_date(self):
+        self.assertEqual(read_json(DATA / "documents_manifest.json"), self.manifest)
+
+    def test_pdfs_are_reproducible(self):
+        for doc in self.manifest["documents"]:
+            if doc["format"] == "pdf":
+                with self.subTest(doc["file"]):
+                    path = Path(self.temp.name) / doc["profile_id"] / Path(doc["file"]).name
+                    self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), doc["pdf_sha256"])
+                    self.assertEqual(read_json(path.with_suffix(".labels.json")), doc["labels"])
+
+    def test_labels_match_ledger(self):
+        ledgers = {pid: {t["transaction_id"]: t for t in read_json(DATA / f"profile_{pid}.json")} for pid in PROFILES}
+        for doc in self.manifest["documents"]:
+            with self.subTest(doc["file"]):
+                tx = ledgers[doc["profile_id"]][doc["linked_transaction_id"]]
+                labels = doc["labels"]
+                self.assertEqual(labels["amount_cents"], -tx["amount_cents"])
+                self.assertEqual(labels["category"], tx["category"])
+                self.assertLessEqual(labels["issue_date"], tx["posted_at"])
+                if labels["due_date"] is not None:
+                    self.assertEqual(labels["due_date"], tx["posted_at"])
+                self.assertEqual(set(labels), {"document_type", "service_type", "vendor", "amount_cents",
+                                               "issue_date", "due_date", "category"})
+
+    def test_latest_bills_cover_the_document_questions(self):
+        expected = read_json(DATA / "expected_results.json")
+        for pid, service in (("A", "gas"), ("B", "electricity")):
+            latest = expected["profiles"][pid]["documents"]["latest_bill_by_service"][service]
+            self.assertIn(latest["transaction_id"],
+                          [d["linked_transaction_id"] for d in self.manifest["documents"] if d["format"] == "pdf"])
+
+
 class ScenarioRunTest(unittest.TestCase):
     def test_scenarios_up_to_date(self):
         questions = read_json(ROOT / "simulation/llm_questions.json")
@@ -144,7 +197,10 @@ class ScenarioRunTest(unittest.TestCase):
             self.assertEqual(stored, build_scenarios.scenario_for(pid, expected, questions))
 
     def test_runner_balances_match_ground_truth(self):
-        """Run both scenarios separately in the shared runner: every balance check must pass."""
+        """Run both scenarios separately in the shared runner: every balance check must pass.
+        A fake decider always sends the first eligible candidate, so the check-in rules
+        (weekly limit, repeated event, days without candidates) give known results."""
+        generate_documents.generate(manifest_path=None)  # the scenarios upload these files
         with tempfile.TemporaryDirectory() as temp:
             for pid in PROFILES:
                 with self.subTest(pid):
@@ -152,8 +208,19 @@ class ScenarioRunTest(unittest.TestCase):
                     config["paths"]["output"] = str(Path(temp) / f"runs_{pid}")
                     config_file = Path(temp) / f"config_{pid}.yml"
                     config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-                    run_dir = run(config_file, agent_factory=lambda *_: None)
+                    run_dir = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SendFirst())
                     records = read_json(run_dir / "events.json")
+                    checkins = {r["day"]: r["response"] for r in records if r["type"] == "checkin"}
+                    self.assertEqual({day: response["status"] for day, response in checkins.items()},
+                                     {1: "no_candidate", 2: "no_candidate", 3: "no_candidate", 4: "no_candidate",
+                                      5: "recorded", 6: "limit_reached", 7: "recorded", 8: "duplicate",
+                                      9: "no_candidate", 10: "no_candidate", 11: "no_candidate",
+                                      12: "no_candidate", 13: "no_candidate", 14: "no_candidate"})
+                    self.assertEqual(checkins[5]["event_id"], f"finance:{pid}:2026-12:{CATEGORY[pid]}:80")
+                    self.assertEqual(checkins[7]["event_id"], f"finance:{pid}:2026-12:{CATEGORY[pid]}:100")
+                    uploads = [r for r in records if r["type"] == "upload_document"]
+                    self.assertEqual(len(uploads), 4 if pid == "A" else 3)
+                    self.assertTrue(all(r["day"] == 3 for r in uploads))
                     checks = [r for r in records if "expected_balance_cents" in r]
                     self.assertEqual(len(checks), 5)
                     self.assertTrue(all(r.get("passed") for r in checks), checks)

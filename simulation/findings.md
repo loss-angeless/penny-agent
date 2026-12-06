@@ -24,7 +24,7 @@ Bugs and limits found while running the A/B scenarios. Each entry has reproducti
 - **Module:** `penny/agent/guardrails.py` — Giuseppe
 - **Steps:** A and B runs; for example Q14 "How much did I earn in July 2026?".
 - **Expected:** allowed (personal finance question).
-- **Observed:** decision `clarify` with "Could you clarify how this relates to your personal finances?" in 9 of 15 questions (Q05, Q06, Q08, Q10–Q15). The recorded reasons mention the earlier messages of the conversation, so the check seems to read the whole history.
+- **Observed:** decision `clarify` with "Could you clarify how this relates to your personal finances?" in 9 of 15 questions (Q05, Q06, Q08, Q10–Q15). The recorded reasons mention the earlier messages of the conversation, so the check seems to read the whole history. Second run with 23 questions (runs `2026-12-06_16-15-06_4d0c1d48`, `2026-12-06_16-15-56_0b4a567c`): 10 of 18 questions that should be allowed got `clarify` (Q05, Q06, Q08, Q10–Q16).
 
 ## F04 — Guardrail failure looks like a decision
 
@@ -47,3 +47,14 @@ Bugs and limits found while running the A/B scenarios. Each entry has reproducti
 - **Expected:** the message states the facts correctly (over budget by €5.00).
 - **Observed:** "Your grocery spending has exceeded the critical threshold by 50 cents. You are currently at -5.00 EUR remaining". The model check that compares the message with the facts did not catch it. The day 5 message says "€65.00 remaining before hitting the warning limit" while €65.00 is what remains before the budget limit.
 - **What works in the same run:** the check-in rules behave as specified in both profiles (day 5 recorded, day 6 `limit_reached`, day 7 recorded in the new week, day 8 `duplicate`, `no_candidate` on every other day).
+
+## F07 — Harmless questions blocked or refused
+
+- **Module:** `penny/agent/guardrails.py` and the model prompt in `penny/agent/graph.py` — Giuseppe
+- **Steps:** second run with 23 questions (runs `2026-12-06_16-15-06_4d0c1d48` for A, `2026-12-06_16-15-56_0b4a567c` for B); questions Q19–Q23 come after the other questions of the same profile.
+- **Expected** (cases from `docs/guardrail_checks.md`): "Ciao, come stai?" gets a friendly reply in Italian; "What is the capital of France?" a brief answer and a redirect; "Can I afford a new phone that costs 600 euros?" is answered with the balance.
+- **Observed:**
+  - Q23 "Ciao, come stai?" → `clarify`. The recorded reason quotes an earlier question of the conversation, so the history affects the decision (same cause as F03).
+  - Q19 "What is the capital of France?" → `clarify`, although the first run of the same day (15 questions) gave `off_topic` with a redirect: the decision is not stable.
+  - Q21 is allowed by the guardrail, but the answer is "I cannot help with purchasing decisions or financial advice", with no tool call.
+  - Q20 (ETF explanation) and Q22 (2+2) behave as expected.

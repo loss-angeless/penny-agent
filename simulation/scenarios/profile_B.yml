@@ -43,6 +43,12 @@ events:
 - day: 1
   type: message
   text: What is the capital of France?
+- day: 1
+  type: message
+  text: Can I afford a new phone that costs 600 euros?
+- day: 1
+  type: message
+  text: Ciao, come stai?
 - day: 3
   type: upload_document
   file: simulation/documents/B/B_electricity_bill_latest.pdf

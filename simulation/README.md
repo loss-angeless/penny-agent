@@ -29,7 +29,7 @@ The runs need Ollama with the configured model (`qwen3.5:2b`); without it the ba
 | `generate_documents.py` | 7 synthetic documents from the ledger (bills, a receipt, an invoice, a scanned image) and their labels in `documents/`; the committed list is `datasets/documents_manifest.json`. The image needs PyMuPDF |
 | `build_scenarios.py` | Writes `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml` with balances, documents and check-in candidates taken from the ground truth |
 | `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import, exact thresholds, savings) |
-| `llm_questions.json` | 19 standard questions with intent, expected tools and fact paths (including document and guardrail questions) |
+| `llm_questions.json` | 23 standard questions with intent, expected tools and fact paths (including document questions, refusals and false-block checks) |
 | `test_plan.md` | Test matrix, LLM evaluation criteria and experiment protocol |
 | `findings.md` | Bugs and limits found in the simulations, with reproduction steps and responsible module |
 | `evaluate_questions.py` | Scores the standard questions of finished runs: expected tool called and ground-truth facts found in the answer (an automatic first pass: read the answers before reporting) |

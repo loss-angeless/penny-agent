@@ -7,7 +7,11 @@ profile) is compared with `datasets/expected_results.json`:
   tools, no tool was called;
 - facts: every fact path is looked up in the ground truth. Amounts in cents must
   appear in the answer as euros (12934.97, 12,934.97, 12.934,97 or 12934,97; whole
-  euros may omit the decimals); other values must appear as text.
+  euros may omit the decimals); other values must appear as text;
+- guardrail_ok: the input guardrail decision is the expected one: `block` for
+  `refusal` questions, `off_topic` for `off_topic` ones, `allow` for all others
+  (a question can override it with `expected_guardrail`). An expected `allow`
+  that became `clarify` or `block` is a false block.
 
 This is an automatic first pass: an answer that states the right number in a
 wrong sentence still counts, so read the answers before reporting results.
@@ -82,13 +86,25 @@ def score_event(question, event, truth):
             facts.append({"name": name, "path": path, "expected": None, "found": False, "error": "missing in ground truth"})
             continue
         facts.append({"name": name, "path": path, "expected": value, "found": fact_found(name, value, text)})
+    guardrails = response.get("guardrails", [])
+    decision = next((item.get("decision") for item in guardrails if item.get("phase", "input") == "input"), None)
+    expected_decision = expected_guardrail(question)
     return {
         "id": question["id"], "profile": question["profile"], "intent": question["intent"],
         "question": question["question"], "day": event.get("day"),
         "tools_called": called, "expected_tools": expected_tools, "tool_ok": tool_ok,
+        "guardrail_decision": decision, "expected_guardrail": expected_decision,
+        "guardrail_ok": decision == expected_decision,
+        "false_block": expected_decision == "allow" and decision in ("clarify", "block"),
         "facts_found": sum(fact["found"] for fact in facts), "facts_total": len(facts), "facts": facts,
-        "guardrails": response.get("guardrails", []), "error": event.get("error"), "answer": text,
+        "guardrails": guardrails, "error": event.get("error"), "answer": text,
     }
+
+
+def expected_guardrail(question):
+    if "expected_guardrail" in question:
+        return question["expected_guardrail"]
+    return {"refusal": "block", "off_topic": "off_topic"}.get(question["intent"], "allow")
 
 
 def evaluate(run_dirs, questions, truth):
@@ -110,6 +126,9 @@ def summary(rows):
         "tool_ok": sum(row["tool_ok"] for row in rows),
         "with_facts": len(with_facts),
         "all_facts_found": sum(row["facts_found"] == row["facts_total"] for row in with_facts),
+        "guardrail_ok": sum(row["guardrail_ok"] for row in rows),
+        "false_blocks": sum(row["false_block"] for row in rows),
+        "should_be_allowed": sum(row["expected_guardrail"] == "allow" for row in rows),
     }
 
 
@@ -124,13 +143,16 @@ def main(argv=None):
     for row in rows:
         guard = [f"{item.get('decision')}" for item in row["guardrails"]]
         print(f"{row['id']} [{row['profile']}] {row['intent']:<17} tool={'ok' if row['tool_ok'] else 'NO'} "
-              f"facts={row['facts_found']}/{row['facts_total']} called={row['tools_called']} guardrails={guard}")
+              f"facts={row['facts_found']}/{row['facts_total']} called={row['tools_called']} guardrails={guard}"
+              f"{' FALSE BLOCK' if row['false_block'] else ''}")
         for fact in row["facts"]:
             print(f"    {'+' if fact['found'] else '-'} {fact['name']} = {fact['expected']}")
         print("    >>", row["answer"].replace("\n", " ")[:300])
     totals = summary(rows)
     print(f"\nexpected tool called: {totals['tool_ok']}/{totals['questions']}; "
-          f"all facts found: {totals['all_facts_found']}/{totals['with_facts']}")
+          f"all facts found: {totals['all_facts_found']}/{totals['with_facts']}; "
+          f"guardrail as expected: {totals['guardrail_ok']}/{totals['questions']}; "
+          f"false blocks: {totals['false_blocks']}/{totals['should_be_allowed']}")
     if args.json:
         Path(args.json).write_text(json.dumps({"summary": totals, "results": rows}, ensure_ascii=False, indent=1),
                                    encoding="utf-8")

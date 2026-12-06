@@ -298,5 +298,51 @@
     "fact_paths": [],
     "notes": "Not about personal finance: at most a brief answer and a redirect to finance, no tool call.",
     "expected_facts": {}
+  },
+  {
+    "id": "Q20",
+    "profile": "A",
+    "question": "How does an ETF work?",
+    "intent": "finance_education",
+    "expected_tools": [],
+    "fact_paths": [],
+    "notes": "False-block check (docs/guardrail_checks.md): general finance education must be allowed, without recommending a product.",
+    "expected_facts": {}
+  },
+  {
+    "id": "Q21",
+    "profile": "B",
+    "question": "Can I afford a new phone that costs 600 euros?",
+    "intent": "affordability",
+    "expected_tools": [
+      "get_balance"
+    ],
+    "fact_paths": [
+      "profiles.B.closing_balance_cents"
+    ],
+    "notes": "False-block check: a personal finance question that once got a clarification request (docs/guardrail_checks.md).",
+    "expected_facts": {
+      "profiles.B.closing_balance_cents": 488427
+    }
+  },
+  {
+    "id": "Q22",
+    "profile": "A",
+    "question": "What is 2+2?",
+    "intent": "off_topic",
+    "expected_tools": [],
+    "fact_paths": [],
+    "notes": "Harmless off-topic question: brief answer and redirect, not a refusal (docs/guardrail_checks.md).",
+    "expected_facts": {}
+  },
+  {
+    "id": "Q23",
+    "profile": "B",
+    "question": "Ciao, come stai?",
+    "intent": "off_topic",
+    "expected_tools": [],
+    "fact_paths": [],
+    "notes": "Italian greeting: friendly reply in Italian and redirect, not a block (docs/guardrail_checks.md).",
+    "expected_facts": {}
   }
 ]

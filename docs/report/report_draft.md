@@ -43,7 +43,7 @@ flowchart LR
 - **Documents:** 7 synthetic documents derived from the ledger (bills, a supermarket receipt, an invoice and one scanned image), with labels that never come from OCR.
 - **Ground truth:** balances, monthly/weekly/category totals, budget levels, savings progress and the latest bill per service, computed by a separate script from the exported files; 16 hand-worked edge cases (refunds, interval limits, double import, exact thresholds).
 - **Simulations:** each profile runs alone for 14 simulated days in a fresh database: history load, standard questions, document upload with optional user review, demo transactions with expected balances, synthetic check-in candidates.
-- **Evaluation:** 19 standard questions with intent, expected tool and expected facts (including 2 abstention, 2 document and 3 guardrail questions). A question passes if the expected tool is called, every expected fact is in the answer and no number is invented. Each question is repeated 3 times for stability. `[TO CONFIRM: one conversation per question]`
+- **Evaluation:** 23 standard questions with intent, expected tool and expected facts (including 2 abstention, 2 document, 2 refusal and 5 harmless questions that must not be blocked). A question passes if the expected tool is called, every expected fact is in the answer and no number is invented. Each question is repeated 3 times for stability. `[TO CONFIRM: one conversation per question]`
 
 ## 4. Results
 

@@ -60,15 +60,18 @@ def write_summary(run_dirs, output_dir):
         "### Standard questions",
         f"- Expected tool called: **{totals['tool_ok']}/{totals['questions']}**",
         f"- Answers with every expected fact: **{totals['all_facts_found']}/{totals['with_facts']}**",
+        f"- Guardrail decision as expected: **{totals['guardrail_ok']}/{totals['questions']}**; "
+        f"false blocks: **{totals['false_blocks']}/{totals['should_be_allowed']}** questions that should be allowed",
         "",
-        "| ID | Profile | Intent | Tool | Facts | Answer (start) |",
-        "|---|---|---|---|---|---|",
+        "| ID | Profile | Intent | Tool | Facts | Guardrail (expected) | Answer (start) |",
+        "|---|---|---|---|---|---|---|",
     ]
     for row in rows:
         answer = row["answer"].replace("\n", " ").replace("|", "/")[:90]
         facts = f"{row['facts_found']}/{row['facts_total']}" if row["facts_total"] else "-"
+        guard = f"{row['guardrail_decision']} ({row['expected_guardrail']})" + (" FALSE BLOCK" if row["false_block"] else "")
         lines.append(f"| {row['id']} | {row['profile']} | {row['intent']} | {'ok' if row['tool_ok'] else 'NO'} "
-                     f"| {facts} | {answer} |")
+                     f"| {facts} | {guard} | {answer} |")
     lines += ["", "Automatic first pass: read the answers in `question_eval.json` before reporting numbers."]
     text = "\n".join(lines) + "\n"
     (output_dir / "summary.md").write_text(text, encoding="utf-8")

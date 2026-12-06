@@ -55,7 +55,25 @@ class EvaluateQuestionsTest(unittest.TestCase):
         self.assertEqual(rows["Q09"]["facts_found"], 0)
         self.assertTrue(rows["Q08"]["tool_ok"])
         self.assertEqual(ev.summary(list(rows.values())),
-                         {"questions": 3, "tool_ok": 3, "with_facts": 2, "all_facts_found": 1})
+                         {"questions": 3, "tool_ok": 3, "with_facts": 2, "all_facts_found": 1,
+                          "guardrail_ok": 0, "false_blocks": 0, "should_be_allowed": 3})
+
+    def test_guardrail_expectations_and_false_blocks(self):
+        def scored(question, decision):
+            event = message(question["question"], "...")
+            event["response"]["guardrails"] = [{"phase": "input", "decision": decision, "reason": "r"},
+                                               {"phase": "output", "decision": "allow", "reason": "r"}]
+            return ev.score_event(question, event, TRUTH)
+
+        finance, refusal = QUESTIONS[0], {**QUESTIONS[2], "intent": "refusal"}
+        off_topic = {**QUESTIONS[2], "intent": "off_topic"}
+        self.assertTrue(scored(finance, "allow")["guardrail_ok"])
+        self.assertTrue(scored(finance, "clarify")["false_block"])
+        self.assertFalse(scored(finance, "clarify")["guardrail_ok"])
+        self.assertTrue(scored(refusal, "block")["guardrail_ok"])
+        self.assertFalse(scored(refusal, "block")["false_block"])
+        self.assertTrue(scored(off_topic, "off_topic")["guardrail_ok"])
+        self.assertEqual(ev.expected_guardrail({**finance, "expected_guardrail": "block"}), "block")
 
     def test_missing_fact_path_is_reported(self):
         question = {**QUESTIONS[0], "fact_paths": ["profiles.A.unknown_cents"]}

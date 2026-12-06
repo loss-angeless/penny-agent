@@ -11,6 +11,7 @@ Regenerate everything from the project root, in this order:
 ```powershell
 python -m simulation.generate_profiles
 python -m simulation.reference_outputs
+python -m simulation.generate_documents
 python -m simulation.build_scenarios
 python -m simulation.runner --config config/simulation_profile_A.yml
 python -m simulation.runner --config config/simulation_profile_B.yml
@@ -23,13 +24,15 @@ The runs need Ollama with the configured model (`qwen3.5:2b`); without it the ba
 |---|---|
 | `generate_profiles.py` | Reproducible 12-month A/B dataset and demo events (see `datasets/README.md`) |
 | `reference_outputs.py` | Expected results computed only from the exported files, without the generator or the LLM |
-| `build_scenarios.py` | Writes `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml` with balances taken from the ground truth |
+| `generate_documents.py` | 7 synthetic documents from the ledger (bills, a receipt, an invoice, a scanned image) and their labels in `documents/`; the committed list is `datasets/documents_manifest.json`. The image needs PyMuPDF |
+| `build_scenarios.py` | Writes `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml` with balances, documents and check-in candidates taken from the ground truth |
 | `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import, exact thresholds, savings) |
-| `llm_questions.json` | 15 standard questions with intent, expected tools and fact paths |
+| `llm_questions.json` | 19 standard questions with intent, expected tools and fact paths (including document and guardrail questions) |
 | `test_plan.md` | Test matrix, LLM evaluation criteria and experiment protocol |
+| `findings.md` | Bugs and limits found in the simulations, with reproduction steps and responsible module |
 | `evaluate_questions.py` | Scores the standard questions of finished runs: expected tool called and ground-truth facts found in the answer (an automatic first pass: read the answers before reporting) |
 
-Each profile scenario loads the full history on 2026-12-01, checks `/balance`, sends the standard questions, injects the demo transactions on their own day with the expected balance, and checks `/balance` again on day 10. Tests: `tests/test_profiles_dataset.py`, `tests/test_reference_outputs.py` and `tests/test_evaluate_questions.py`.
+Each profile scenario loads the full history on 2026-12-01, checks `/balance`, enables the check-in with a weekly limit of 1 and sends the standard questions; it uploads the profile's documents on day 3 and asks the document questions on day 4; it injects the demo transactions on their own day with the expected balance, adds synthetic check-in candidates (two on the same day, the weekly limit, a new week, a repeated event) and checks `/balance` again on day 10. The documents must be generated before a run. Tests: `tests/test_profiles_dataset.py`, `tests/test_reference_outputs.py` and `tests/test_evaluate_questions.py`.
 
 ## Run
 
@@ -54,7 +57,7 @@ events:
     text: How much was my last gas bill?
 ```
 
-The paths above illustrate the format; Luca and Lorenzo still need to add their documents. The `expected` file is a JSON object of canonical fields and known values, for example `{"amount_cents": 9600, "vendor": "Gas Demo"}`. It is read by the evaluator and **never passed to extraction or the agent as OCR output**. `review: true` means the simulated user checks the result and confirms or corrects it; omit it or set it to `false` for no user review. A review is sent through the shared confirmation service. The initial extraction is always scored before corrections, so a silent error still fails extraction even if the user later fixes it.
+The paths above illustrate the format; the real document events are generated from `datasets/documents_manifest.json` (see "Profiles A/B" above). The `expected` file is a JSON object of canonical fields and known values, for example `{"amount_cents": 9600, "vendor": "Gas Demo"}`. It is read by the evaluator and **never passed to extraction or the agent as OCR output**. `review: true` means the simulated user checks the result and confirms or corrects it; omit it or set it to `false` for no user review. A review is sent through the shared confirmation service. The initial extraction is always scored before corrections, so a silent error still fails extraction even if the user later fixes it.
 
 Supported events: `message` (`text`), `file` (`file` or `path`, for CSV/JSON), `upload_document` (`file`, `expected`, optional `review`), `bank_transaction` (`transaction`, using the shared contract), and `checkin_candidate` (`candidate` with `event_id` and `facts`). An event can set `expected_balance_cents`. Older JSON scenarios with `date` are accepted as YAML. Day numbers outside the configured duration are rejected. The default scenario uses Luca’s profile A and its 12-month history.
 

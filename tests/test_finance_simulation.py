@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import pytest
 
 from penny.core.db import PennyDB
-from penny.core.checkin import Checkin
 from penny.core.preferences import Preferences
 from simulation import runner
 
@@ -83,8 +82,8 @@ def run_days(
 
     checkin = Preferences(database, "A")
     with database.connection:
-        checkin.set_state('report', enabled=1, weekly_limit=10)
-        checkin.set_state('budget', enabled=1, weekly_limit=10)
+        checkin.set_state('report', enabled=1)
+        checkin.set_state('budget', enabled=1)
 
     results = []
 
@@ -122,24 +121,10 @@ def test_simulation_collects_real_budget_alerts(
         FakeDecider("budget"),
     )
 
-    collections = [
-        row for row in results
-        if row["type"] == "provider_collection"
-    ]
-
-    assert len(collections) == 1
-    assert collections[0]["errors"] == []
-
-    assert any(
-        ":report:" not in item["event_id"]
-        for item in collections[0]["candidates"]
-    )
-
-    assert any(
-        row["type"] == "checkin"
-        and row["response"]["status"] == "recorded"
-        for row in results
-    )
+    wakes = [row for row in results if row["type"] == "proactive_wake"]
+    assert len(wakes) == 3
+    assert any(":report:" not in item["event_id"] for row in wakes for item in row["response"]["candidates"])
+    assert any(row["delivery"] for row in wakes)
 
 
 def test_simulation_records_periodic_report_once(
@@ -154,26 +139,10 @@ def test_simulation_records_periodic_report_once(
         FakeDecider("report"),
     )
 
-    recorded = [
-        row["response"]
-        for row in results
-        if row["type"] == "checkin"
-        and row["response"]["status"] == "recorded"
-        and ":report:" in row["response"]["event_id"]
-    ]
-
+    wakes = [row for row in results if row["type"] == "proactive_wake"]
+    recorded = [row["response"]["selected"] for row in wakes if row["response"].get("selected") and ":report:" in row["response"]["selected"]]
     assert len(recorded) == 1
-
-    count = simulation_db.connection.execute(
-        """
-        SELECT COUNT(*)
-        FROM checkin_sent
-        WHERE account_id = ?
-        AND event_id = ?
-        """,
-        ("A", recorded[0]["event_id"]),
-    ).fetchone()[0]
-
+    count = simulation_db.connection.execute("SELECT COUNT(*) FROM central_handled WHERE account_id=? AND event_id=? AND status='sent'", ("A", recorded[0])).fetchone()[0]
     assert count == 1
 
 
@@ -190,17 +159,7 @@ def test_simulation_skips_stale_financial_events(
         sync_errors=["Bank unavailable"],
     )
 
-    collections = [
-        row for row in results
-        if row["type"] == "provider_collection"
-    ]
-
-    assert len(collections) == 1
-    assert collections[0]["errors"] == []
-    assert collections[0]["candidates"] == []
-
-    assert not any(
-        row["type"] == "checkin"
-        and row["response"]["status"] == "recorded"
-        for row in results
-    )
+    wakes = [row for row in results if row["type"] == "proactive_wake"]
+    assert len(wakes) == 3
+    assert all(not row["response"]["candidates"] for row in wakes)
+    assert all(not row["delivery"] for row in wakes)

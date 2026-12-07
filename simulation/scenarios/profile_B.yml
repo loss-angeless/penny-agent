@@ -21,9 +21,6 @@ events:
   text: How much did I spend on transport in February 2026?
 - day: 1
   type: message
-  text: How is my lean-month buffer goal going?
-- day: 1
-  type: message
   text: How much did I earn in July 2026?
 - day: 1
   type: message
@@ -69,7 +66,7 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_B_9001
-  expected_balance_cents: 482427
+  expected_balance_cents: 488427
 - day: 4
   type: message
   text: How much was my last electricity bill and when was it due?
@@ -87,7 +84,7 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_B_9002
-  expected_balance_cents: 471927
+  expected_balance_cents: 482427
 - day: 7
   type: bank_transaction
   transaction:
@@ -102,8 +99,27 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_B_9003
-  expected_balance_cents: 466927
+  expected_balance_cents: 471927
 - day: 10
   type: message
   text: /balance
   expected_balance_cents: 466927
+- day: 11
+  type: bank_transaction
+  transaction:
+    transaction_id: B_WITHDRAWAL_001
+    account_id: B
+    posted_at: '2026-12-11'
+    amount_cents: -20000
+    currency: EUR
+    description: Cash withdrawal
+    merchant: null
+    category: null
+    kind: withdrawal
+    source: mock_bank
+    external_id: B_WITHDRAWAL_001
+  expected_balance_cents: 466927
+- day: 12
+  type: file
+  file: simulation/datasets/cash_B.csv
+  expected_balance_cents: 446927

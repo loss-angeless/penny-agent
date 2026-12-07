@@ -39,28 +39,6 @@ class FinancialRepository:
                         for category, limit in sorted(json.loads(version[0]).items())]
         return rows
 
-    def get_savings_goals(self) -> list[dict]:
-        return self._query(
-            """
-            SELECT * FROM savings_goals
-            WHERE profile_id = ?
-            ORDER BY goal_id
-            """,
-            (self.profile_id,),
-        )
-
-    def get_savings_contributions(self) -> list[dict]:
-        return self._query(
-            """
-            SELECT c.*
-            FROM savings_contributions c
-            JOIN savings_goals g ON c.goal_id = g.goal_id
-            WHERE g.profile_id = ?
-            ORDER BY c.date, c.contribution_id
-            """,
-            (self.profile_id,),
-        )
-
     def get_settings(self) -> dict:
         defaults = {
             "warning_threshold_pct": 80,
@@ -78,7 +56,6 @@ class FinancialRepository:
         if self.db.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proactive_preferences'").fetchone():
             preferences = self._query("SELECT * FROM proactive_preferences WHERE account_id=?", (self.account_id,))
             for item in preferences:
-                if item['feature'] == 'report': settings['report_frequency_days'] = item['frequency_days']
                 if item['feature'] == 'budget':
                     settings['warning_threshold_pct'] = item['warning_pct']
                     settings['critical_threshold_pct'] = item['critical_pct']
@@ -103,8 +80,6 @@ class FinancialRepository:
         return run_financial_check(
             transactions=self.get_transactions(start, end),
             budgets=self.get_budgets(current.strftime("%Y-%m")),
-            savings_goals=self.get_savings_goals(),
-            savings_contributions=self.get_savings_contributions(),
             as_of_date=as_of_date,
             settings=self.get_settings(),
             previous_alerts=self.get_previous_alerts(),

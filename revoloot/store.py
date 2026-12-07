@@ -35,7 +35,7 @@ class MockBankStore:
                 currency TEXT NOT NULL,
                 description TEXT NOT NULL,
                 merchant TEXT,
-                category TEXT NOT NULL,
+                category TEXT,
                 kind TEXT NOT NULL,
                 source TEXT NOT NULL,
                 external_id TEXT,
@@ -77,6 +77,8 @@ class MockBankStore:
             for row in rows:
                 if row["account_id"] != account_id:
                     raise ValueError("Transaction does not belong to the bank account")
+                if row['source'] != 'mock_bank':
+                    raise ValueError('Bank transactions must have mock_bank source')
 
                 matches = self.connection.execute(
                     "SELECT * FROM transactions WHERE transaction_id = ? OR (account_id = ? AND external_id = ?)",

@@ -50,7 +50,6 @@ class FakeGuard:
         },
     ),
     ("get_budget_status", {}),
-    ("get_savings_progress", {}),
     ("get_financial_summary", {}),
 ])
 def test_financial_graph(db, name, args):

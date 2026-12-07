@@ -106,17 +106,12 @@ def test_document_provider_is_registered_and_uses_its_own_category(db, tmp_path)
 
 def test_document_alert_configuration_is_independent(db):
     preferences = Preferences(db, 'A')
-    assert '/documents' in preferences.handle('/menu')
-    preferences.handle('/documents')
-    preferences.handle('configure')
-    preferences.handle('3')
-    preferences.handle('2')
-    assert preferences.state('documents')['enabled']
-    assert preferences.state('documents')['frequency_days'] == 3
-    assert not preferences.state('budget')['enabled']
-    preferences.handle('/documents')
+    from penny.core.autonomy import Autonomy
+    assert '/proactive' in preferences.handle('/menu')
+    assert 'not recognized' in preferences.handle('/documents')
+    preferences.handle('/proactive')
     preferences.handle('pause')
-    assert not preferences.state('documents')['enabled']
+    assert not Autonomy(db, 'A').state()['enabled']
 
 
 def test_telegram_upload_review_and_reopen_without_real_telegram(tmp_path):
@@ -200,5 +195,5 @@ def test_simulation_uses_real_document_pipeline_and_deadline_provider(tmp_path):
     assert upload['document_evaluation']['extraction_passed']
     assert upload['document_evaluation']['final_matches_labels']
     assert {'get_document_info', 'get_upcoming_document_deadlines'} <= set(registered)
-    reminder = next(event for event in events if event['type'] == 'checkin' and event['feature'] == 'documents')
-    assert reminder['response']['status'] == 'recorded'
+    reminder = next(event for event in events if event['type'] == 'proactive_wake' and any(item.get('feature') == 'documents' for item in event['response']['candidates']))
+    assert reminder['response']['status'] == 'checked'

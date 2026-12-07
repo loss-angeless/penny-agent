@@ -2,6 +2,8 @@
   "generated_by": "simulation/reference_outputs.py",
   "source_seed": 20261201,
   "source_files_sha256": {
+    "cash_A.csv": "27e3672e116d9b42b7c5d575e14745fd78adf261b6b13499d571c47e7dd678d7",
+    "cash_B.csv": "b22918169e4d8befc22304e2b7c7fe661bca74fe7155616a101adc5704064f92",
     "demo_events_A.csv": "2f63378bc4b136df03eb4a3805c734d795d95542a340fb17e837a59b6e136031",
     "demo_events_A.json": "78b53808d78069c6b35137b3cecfcf9f153c7b4984bc30235b5faa0b8d42c9e5",
     "demo_events_B.csv": "a79798347cf4a3b64d3bd9daf9754cac9f09083ab111156899403f77e4beb699",
@@ -9,12 +11,12 @@
     "document_candidates.json": "93c6c367caec27c6cd6500cfc8fc1c8a70a07045e8481faf1d47510a90f7e052",
     "profile_A.csv": "439ee7050fa260ddf34b6c864e7141e99e67951a8658b9454afeef2862e0bb71",
     "profile_A.json": "d741d124956104a71b016cbcfe9b30e639042541ea47269d13ceac5ff8ea05db",
-    "profile_A_config.json": "fbd06dfdb4b82b7ef8519fa7741c55415ff03b62dac7a2e216615a42adb5f05a",
+    "profile_A_config.json": "6809d590d920dfe14055f93773c7d52138bd89aa2b77b19260cc34deb25726bd",
     "profile_B.csv": "cd69fa6e4b48d8b585f1fc33acf4bcd5ea9b091b27956fd2d0ac812837667dc3",
     "profile_B.json": "e0cc7ba38d59bb576808cd4a7c31e570b64c1455232212da3efbe8fd02be181d",
-    "profile_B_config.json": "83e3a9342d1b72f0c8448d7343af0c5990caf42ae1a5b733df928de9ff10d4bd"
+    "profile_B_config.json": "92db48182d5a5c5cbef92f00ccddc327890de2c5bdb0638e9744f657c040afb4"
   },
-  "definitions": "- ranges are [start, end): start included, end excluded;\n- spent_cents = -(sum of expense + refund rows): positive when money is spent,\n  refunds reduce it and it can become negative; income is never spending;\n- income_cents = sum of `income` rows; net_cents = sum of all rows;\n- balance = opening_balance_cents + sum of amount_cents with posted_at < date;\n- budget level: critical if spent*100 >= limit*critical_pct, warning if\n  spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);\n- threshold event_key: \"<profile>:<YYYY-MM>:<category>:<threshold>\";\n- savings: progress = sum of contributions dated <= as_of_date.",
+  "definitions": "- ranges are [start, end): start included, end excluded;\n- spent_cents = -(sum of expense + refund rows): positive when money is spent,\n  refunds reduce it and it can become negative; income is never spending;\n- income_cents = sum of `income` rows; net_cents = income minus net spending;\n- withdrawals are shown separately and are not expenses;\n- bank balance = opening balance plus bank transactions before the date; cash expenses do not debit the bank;\n- budget level: critical if spent*100 >= limit*critical_pct, warning if\n  spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);\n- threshold event_key: \"<profile>:<YYYY-MM>:<category>:<threshold>\";",
   "profiles": {
     "A": {
       "opening_balance_cents": 320000,
@@ -27,6 +29,7 @@
         "transaction_count": 264,
         "income_cents": 2611200,
         "spent_cents": 1637703,
+        "withdrawals_cents": 0,
         "net_cents": 973497,
         "spent_by_category": {
           "groceries": 316261,
@@ -51,6 +54,7 @@
           "transaction_count": 25,
           "income_cents": 380000,
           "spent_cents": 143835,
+          "withdrawals_cents": 0,
           "net_cents": 236165,
           "spent_by_category": {
             "groceries": 24650,
@@ -73,6 +77,7 @@
           "transaction_count": 20,
           "income_cents": 200000,
           "spent_cents": 124993,
+          "withdrawals_cents": 0,
           "net_cents": 75007,
           "spent_by_category": {
             "groceries": 26040,
@@ -95,6 +100,7 @@
           "transaction_count": 22,
           "income_cents": 200000,
           "spent_cents": 138761,
+          "withdrawals_cents": 0,
           "net_cents": 61239,
           "spent_by_category": {
             "groceries": 26073,
@@ -118,6 +124,7 @@
           "transaction_count": 23,
           "income_cents": 200000,
           "spent_cents": 126786,
+          "withdrawals_cents": 0,
           "net_cents": 73214,
           "spent_by_category": {
             "groceries": 26776,
@@ -140,6 +147,7 @@
           "transaction_count": 22,
           "income_cents": 200000,
           "spent_cents": 164393,
+          "withdrawals_cents": 0,
           "net_cents": 35607,
           "spent_by_category": {
             "groceries": 29776,
@@ -163,6 +171,7 @@
           "transaction_count": 23,
           "income_cents": 200000,
           "spent_cents": 138142,
+          "withdrawals_cents": 0,
           "net_cents": 61858,
           "spent_by_category": {
             "groceries": 32087,
@@ -185,6 +194,7 @@
           "transaction_count": 21,
           "income_cents": 200000,
           "spent_cents": 125795,
+          "withdrawals_cents": 0,
           "net_cents": 74205,
           "spent_by_category": {
             "groceries": 25847,
@@ -206,6 +216,7 @@
           "transaction_count": 22,
           "income_cents": 231200,
           "spent_cents": 126723,
+          "withdrawals_cents": 0,
           "net_cents": 104477,
           "spent_by_category": {
             "groceries": 25775,
@@ -230,6 +241,7 @@
           "transaction_count": 20,
           "income_cents": 200000,
           "spent_cents": 165757,
+          "withdrawals_cents": 0,
           "net_cents": 34243,
           "spent_by_category": {
             "groceries": 28572,
@@ -251,6 +263,7 @@
           "transaction_count": 21,
           "income_cents": 200000,
           "spent_cents": 124967,
+          "withdrawals_cents": 0,
           "net_cents": 75033,
           "spent_by_category": {
             "groceries": 20388,
@@ -273,6 +286,7 @@
           "transaction_count": 22,
           "income_cents": 200000,
           "spent_cents": 126497,
+          "withdrawals_cents": 0,
           "net_cents": 73503,
           "spent_by_category": {
             "groceries": 26501,
@@ -295,6 +309,7 @@
           "transaction_count": 23,
           "income_cents": 200000,
           "spent_cents": 131054,
+          "withdrawals_cents": 0,
           "net_cents": 68946,
           "spent_by_category": {
             "groceries": 23776,
@@ -319,6 +334,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 81975,
+          "withdrawals_cents": 0,
           "net_cents": -81975,
           "spent_by_category": {
             "groceries": 5915,
@@ -336,6 +352,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 9524,
+          "withdrawals_cents": 0,
           "net_cents": -9524,
           "spent_by_category": {
             "groceries": 5544,
@@ -351,6 +368,7 @@
           "transaction_count": 9,
           "income_cents": 180000,
           "spent_cents": 43059,
+          "withdrawals_cents": 0,
           "net_cents": 136941,
           "spent_by_category": {
             "groceries": 6044,
@@ -371,6 +389,7 @@
           "transaction_count": 4,
           "income_cents": 200000,
           "spent_cents": 6780,
+          "withdrawals_cents": 0,
           "net_cents": 193220,
           "spent_by_category": {
             "groceries": 4650,
@@ -388,6 +407,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 18881,
+          "withdrawals_cents": 0,
           "net_cents": -18881,
           "spent_by_category": {
             "groceries": 7471,
@@ -404,6 +424,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 74224,
+          "withdrawals_cents": 0,
           "net_cents": -74224,
           "spent_by_category": {
             "groceries": 4444,
@@ -420,6 +441,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 7864,
+          "withdrawals_cents": 0,
           "net_cents": -7864,
           "spent_by_category": {
             "groceries": 6565,
@@ -434,6 +456,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 13928,
+          "withdrawals_cents": 0,
           "net_cents": -13928,
           "spent_by_category": {
             "groceries": 6034,
@@ -449,6 +472,7 @@
           "transaction_count": 4,
           "income_cents": 200000,
           "spent_cents": 12593,
+          "withdrawals_cents": 0,
           "net_cents": 187407,
           "spent_by_category": {
             "groceries": 4023,
@@ -466,6 +490,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 79168,
+          "withdrawals_cents": 0,
           "net_cents": -79168,
           "spent_by_category": {
             "groceries": 5688,
@@ -483,6 +508,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 15838,
+          "withdrawals_cents": 0,
           "net_cents": -15838,
           "spent_by_category": {
             "groceries": 7559,
@@ -498,6 +524,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 34239,
+          "withdrawals_cents": 0,
           "net_cents": -34239,
           "spent_by_category": {
             "groceries": 6680,
@@ -515,6 +542,7 @@
           "transaction_count": 6,
           "income_cents": 200000,
           "spent_cents": 9516,
+          "withdrawals_cents": 0,
           "net_cents": 190484,
           "spent_by_category": {
             "groceries": 6146,
@@ -533,6 +561,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 75949,
+          "withdrawals_cents": 0,
           "net_cents": -75949,
           "spent_by_category": {
             "groceries": 7539,
@@ -550,6 +579,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 12274,
+          "withdrawals_cents": 0,
           "net_cents": -12274,
           "spent_by_category": {
             "groceries": 7985,
@@ -564,6 +594,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 28742,
+          "withdrawals_cents": 0,
           "net_cents": -28742,
           "spent_by_category": {
             "groceries": 5821,
@@ -580,6 +611,7 @@
           "transaction_count": 6,
           "income_cents": 200000,
           "spent_cents": 9821,
+          "withdrawals_cents": 0,
           "net_cents": 190179,
           "spent_by_category": {
             "groceries": 5431,
@@ -597,6 +629,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 80149,
+          "withdrawals_cents": 0,
           "net_cents": -80149,
           "spent_by_category": {
             "groceries": 7749,
@@ -613,6 +646,7 @@
           "transaction_count": 2,
           "income_cents": 0,
           "spent_cents": 7308,
+          "withdrawals_cents": 0,
           "net_cents": -7308,
           "spent_by_category": {
             "groceries": 4318,
@@ -627,6 +661,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 49657,
+          "withdrawals_cents": 0,
           "net_cents": -49657,
           "spent_by_category": {
             "groceries": 7598,
@@ -643,6 +678,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 18084,
+          "withdrawals_cents": 0,
           "net_cents": -18084,
           "spent_by_category": {
             "groceries": 7676,
@@ -657,6 +693,7 @@
           "transaction_count": 8,
           "income_cents": 200000,
           "spent_cents": 21125,
+          "withdrawals_cents": 0,
           "net_cents": 178875,
           "spent_by_category": {
             "groceries": 6965,
@@ -676,6 +713,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 76519,
+          "withdrawals_cents": 0,
           "net_cents": -76519,
           "spent_by_category": {
             "groceries": 7929,
@@ -692,6 +730,7 @@
           "transaction_count": 2,
           "income_cents": 0,
           "spent_cents": 7276,
+          "withdrawals_cents": 0,
           "net_cents": -7276,
           "spent_by_category": {
             "groceries": 5977,
@@ -706,6 +745,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 24673,
+          "withdrawals_cents": 0,
           "net_cents": -24673,
           "spent_by_category": {
             "groceries": 7267,
@@ -721,6 +761,7 @@
           "transaction_count": 7,
           "income_cents": 200000,
           "spent_cents": 17744,
+          "withdrawals_cents": 0,
           "net_cents": 182256,
           "spent_by_category": {
             "groceries": 6384,
@@ -740,6 +781,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 84446,
+          "withdrawals_cents": 0,
           "net_cents": -84446,
           "spent_by_category": {
             "groceries": 5886,
@@ -757,6 +799,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 14738,
+          "withdrawals_cents": 0,
           "net_cents": -14738,
           "spent_by_category": {
             "groceries": 6828,
@@ -772,6 +815,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 20851,
+          "withdrawals_cents": 0,
           "net_cents": -20851,
           "spent_by_category": {
             "groceries": 7523,
@@ -788,6 +832,7 @@
           "transaction_count": 3,
           "income_cents": 200000,
           "spent_cents": 5760,
+          "withdrawals_cents": 0,
           "net_cents": 194240,
           "spent_by_category": {
             "groceries": 5610,
@@ -804,6 +849,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 77509,
+          "withdrawals_cents": 0,
           "net_cents": -77509,
           "spent_by_category": {
             "groceries": 5109,
@@ -820,6 +866,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 16669,
+          "withdrawals_cents": 0,
           "net_cents": -16669,
           "spent_by_category": {
             "groceries": 7569,
@@ -836,6 +883,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 21992,
+          "withdrawals_cents": 0,
           "net_cents": -21992,
           "spent_by_category": {
             "groceries": 6704,
@@ -853,6 +901,7 @@
           "transaction_count": 2,
           "income_cents": 0,
           "spent_cents": 6393,
+          "withdrawals_cents": 0,
           "net_cents": -6393,
           "spent_by_category": {
             "groceries": 6393
@@ -866,6 +915,7 @@
           "transaction_count": 7,
           "income_cents": 231200,
           "spent_cents": 16375,
+          "withdrawals_cents": 0,
           "net_cents": 214825,
           "spent_by_category": {
             "groceries": 6125,
@@ -885,6 +935,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 124075,
+          "withdrawals_cents": 0,
           "net_cents": -124075,
           "spent_by_category": {
             "groceries": 5265,
@@ -901,6 +952,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 10293,
+          "withdrawals_cents": 0,
           "net_cents": -10293,
           "spent_by_category": {
             "groceries": 6004,
@@ -915,6 +967,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 12355,
+          "withdrawals_cents": 0,
           "net_cents": -12355,
           "spent_by_category": {
             "groceries": 7119,
@@ -930,6 +983,7 @@
           "transaction_count": 4,
           "income_cents": 200000,
           "spent_cents": 6819,
+          "withdrawals_cents": 0,
           "net_cents": 193181,
           "spent_by_category": {
             "groceries": 4059,
@@ -947,6 +1001,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 77401,
+          "withdrawals_cents": 0,
           "net_cents": -77401,
           "spent_by_category": {
             "groceries": 3861,
@@ -964,6 +1019,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 18778,
+          "withdrawals_cents": 0,
           "net_cents": -18778,
           "spent_by_category": {
             "groceries": 5958,
@@ -981,6 +1037,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 20205,
+          "withdrawals_cents": 0,
           "net_cents": -20205,
           "spent_by_category": {
             "groceries": 4146,
@@ -996,6 +1053,7 @@
           "transaction_count": 4,
           "income_cents": 200000,
           "spent_cents": 6596,
+          "withdrawals_cents": 0,
           "net_cents": 193404,
           "spent_by_category": {
             "groceries": 4586,
@@ -1012,6 +1070,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 18892,
+          "withdrawals_cents": 0,
           "net_cents": -18892,
           "spent_by_category": {
             "groceries": 7082,
@@ -1029,6 +1088,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 77975,
+          "withdrawals_cents": 0,
           "net_cents": -77975,
           "spent_by_category": {
             "groceries": 5535,
@@ -1045,6 +1105,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 8561,
+          "withdrawals_cents": 0,
           "net_cents": -8561,
           "spent_by_category": {
             "groceries": 3912,
@@ -1060,6 +1121,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 14130,
+          "withdrawals_cents": 0,
           "net_cents": -14130,
           "spent_by_category": {
             "groceries": 6553,
@@ -1075,6 +1137,7 @@
           "transaction_count": 4,
           "income_cents": 200000,
           "spent_cents": 8926,
+          "withdrawals_cents": 0,
           "net_cents": 191074,
           "spent_by_category": {
             "groceries": 5256,
@@ -1092,6 +1155,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 78800,
+          "withdrawals_cents": 0,
           "net_cents": -78800,
           "spent_by_category": {
             "groceries": 5410,
@@ -1109,6 +1173,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 14922,
+          "withdrawals_cents": 0,
           "net_cents": -14922,
           "spent_by_category": {
             "groceries": 7813,
@@ -1125,6 +1190,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 18671,
+          "withdrawals_cents": 0,
           "net_cents": -18671,
           "spent_by_category": {
             "groceries": 4692,
@@ -1141,6 +1207,7 @@
           "transaction_count": 7,
           "income_cents": 200000,
           "spent_cents": 18661,
+          "withdrawals_cents": 0,
           "net_cents": 181339,
           "spent_by_category": {
             "groceries": 5861,
@@ -1159,6 +1226,7 @@
           "transaction_count": 0,
           "income_cents": 0,
           "spent_cents": 0,
+          "withdrawals_cents": 0,
           "net_cents": 0,
           "spent_by_category": {},
           "income_by_category": {},
@@ -1642,18 +1710,6 @@
         "A:2026-05:groceries:80",
         "A:2026-08:leisure:80"
       ],
-      "savings": {
-        "A_GOAL_001": {
-          "name": "Emergency fund",
-          "target_cents": 360000,
-          "progress_cents": 220000,
-          "remaining_cents": 140000,
-          "progress_pct": 61.1,
-          "contributions_count": 11,
-          "deadline": "2027-11-30",
-          "as_of_date": "2026-11-30"
-        }
-      },
       "min_daily_balance": {
         "date": "2025-12-14",
         "balance_cents": 228501
@@ -1773,6 +1829,7 @@
         "transaction_count": 254,
         "income_cents": 1964600,
         "spent_cents": 1656173,
+        "withdrawals_cents": 0,
         "net_cents": 308427,
         "spent_by_category": {
           "groceries": 253503,
@@ -1797,6 +1854,7 @@
           "transaction_count": 21,
           "income_cents": 202400,
           "spent_cents": 129962,
+          "withdrawals_cents": 0,
           "net_cents": 72438,
           "spent_by_category": {
             "groceries": 19255,
@@ -1819,6 +1877,7 @@
           "transaction_count": 18,
           "income_cents": 83500,
           "spent_cents": 107973,
+          "withdrawals_cents": 0,
           "net_cents": -24473,
           "spent_by_category": {
             "groceries": 24432,
@@ -1839,6 +1898,7 @@
           "transaction_count": 22,
           "income_cents": 146700,
           "spent_cents": 173263,
+          "withdrawals_cents": 0,
           "net_cents": -26563,
           "spent_by_category": {
             "groceries": 18700,
@@ -1860,6 +1920,7 @@
           "transaction_count": 18,
           "income_cents": 101900,
           "spent_cents": 107022,
+          "withdrawals_cents": 0,
           "net_cents": -5122,
           "spent_by_category": {
             "groceries": 18223,
@@ -1881,6 +1942,7 @@
           "transaction_count": 19,
           "income_cents": 245600,
           "spent_cents": 102848,
+          "withdrawals_cents": 0,
           "net_cents": 142752,
           "spent_by_category": {
             "groceries": 15626,
@@ -1901,6 +1963,7 @@
           "transaction_count": 23,
           "income_cents": 221400,
           "spent_cents": 116296,
+          "withdrawals_cents": 0,
           "net_cents": 105104,
           "spent_by_category": {
             "groceries": 20130,
@@ -1923,6 +1986,7 @@
           "transaction_count": 25,
           "income_cents": 138900,
           "spent_cents": 223521,
+          "withdrawals_cents": 0,
           "net_cents": -84621,
           "spent_by_category": {
             "groceries": 21109,
@@ -1944,6 +2008,7 @@
           "transaction_count": 21,
           "income_cents": 248500,
           "spent_cents": 107360,
+          "withdrawals_cents": 0,
           "net_cents": 141140,
           "spent_by_category": {
             "groceries": 23907,
@@ -1965,6 +2030,7 @@
           "transaction_count": 19,
           "income_cents": 57700,
           "spent_cents": 155123,
+          "withdrawals_cents": 0,
           "net_cents": -97423,
           "spent_by_category": {
             "groceries": 26346,
@@ -1986,6 +2052,7 @@
           "transaction_count": 24,
           "income_cents": 175700,
           "spent_cents": 117553,
+          "withdrawals_cents": 0,
           "net_cents": 58147,
           "spent_by_category": {
             "groceries": 23374,
@@ -2008,6 +2075,7 @@
           "transaction_count": 23,
           "income_cents": 214900,
           "spent_cents": 122857,
+          "withdrawals_cents": 0,
           "net_cents": 92043,
           "spent_by_category": {
             "groceries": 23661,
@@ -2030,6 +2098,7 @@
           "transaction_count": 21,
           "income_cents": 127400,
           "spent_cents": 192395,
+          "withdrawals_cents": 0,
           "net_cents": -64995,
           "spent_by_category": {
             "groceries": 18740,
@@ -2053,6 +2122,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 62179,
+          "withdrawals_cents": 0,
           "net_cents": -62179,
           "spent_by_category": {
             "groceries": 6180,
@@ -2068,6 +2138,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 23953,
+          "withdrawals_cents": 0,
           "net_cents": -23953,
           "spent_by_category": {
             "groceries": 5353,
@@ -2084,6 +2155,7 @@
           "transaction_count": 8,
           "income_cents": 2100,
           "spent_cents": 34920,
+          "withdrawals_cents": 0,
           "net_cents": -32820,
           "spent_by_category": {
             "groceries": 4442,
@@ -2103,6 +2175,7 @@
           "transaction_count": 3,
           "income_cents": 200300,
           "spent_cents": 8910,
+          "withdrawals_cents": 0,
           "net_cents": 191390,
           "spent_by_category": {
             "groceries": 3280,
@@ -2119,6 +2192,7 @@
           "transaction_count": 2,
           "income_cents": 0,
           "spent_cents": 59081,
+          "withdrawals_cents": 0,
           "net_cents": -59081,
           "spent_by_category": {
             "groceries": 4081,
@@ -2133,6 +2207,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 14670,
+          "withdrawals_cents": 0,
           "net_cents": -14670,
           "spent_by_category": {
             "groceries": 5841,
@@ -2148,6 +2223,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 11972,
+          "withdrawals_cents": 0,
           "net_cents": -11972,
           "spent_by_category": {
             "groceries": 4932,
@@ -2163,6 +2239,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 12717,
+          "withdrawals_cents": 0,
           "net_cents": -12717,
           "spent_by_category": {
             "groceries": 4785,
@@ -2178,6 +2255,7 @@
           "transaction_count": 3,
           "income_cents": 83500,
           "spent_cents": 9533,
+          "withdrawals_cents": 0,
           "net_cents": 73967,
           "spent_by_category": {
             "groceries": 4793,
@@ -2194,6 +2272,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 75396,
+          "withdrawals_cents": 0,
           "net_cents": -75396,
           "spent_by_category": {
             "groceries": 4217,
@@ -2212,6 +2291,7 @@
           "transaction_count": 8,
           "income_cents": 26100,
           "spent_cents": 67215,
+          "withdrawals_cents": 0,
           "net_cents": -41115,
           "spent_by_category": {
             "groceries": 4995,
@@ -2229,6 +2309,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 24716,
+          "withdrawals_cents": 0,
           "net_cents": -24716,
           "spent_by_category": {
             "groceries": 3552,
@@ -2245,6 +2326,7 @@
           "transaction_count": 3,
           "income_cents": 120600,
           "spent_cents": 5936,
+          "withdrawals_cents": 0,
           "net_cents": 114664,
           "spent_by_category": {
             "groceries": 5936
@@ -2260,6 +2342,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 59510,
+          "withdrawals_cents": 0,
           "net_cents": -59510,
           "spent_by_category": {
             "groceries": 3511,
@@ -2275,6 +2358,7 @@
           "transaction_count": 7,
           "income_cents": 97500,
           "spent_cents": 25063,
+          "withdrawals_cents": 0,
           "net_cents": 72437,
           "spent_by_category": {
             "groceries": 5553,
@@ -2293,6 +2377,7 @@
           "transaction_count": 5,
           "income_cents": 4400,
           "spent_cents": 15371,
+          "withdrawals_cents": 0,
           "net_cents": -10971,
           "spent_by_category": {
             "groceries": 3211,
@@ -2311,6 +2396,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 7078,
+          "withdrawals_cents": 0,
           "net_cents": -7078,
           "spent_by_category": {
             "groceries": 5948,
@@ -2325,6 +2411,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 64920,
+          "withdrawals_cents": 0,
           "net_cents": -64920,
           "spent_by_category": {
             "groceries": 3860,
@@ -2340,6 +2427,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 11301,
+          "withdrawals_cents": 0,
           "net_cents": -11301,
           "spent_by_category": {
             "groceries": 2822,
@@ -2355,6 +2443,7 @@
           "transaction_count": 4,
           "income_cents": 127700,
           "spent_cents": 13322,
+          "withdrawals_cents": 0,
           "net_cents": 114378,
           "spent_by_category": {
             "groceries": 2809,
@@ -2372,6 +2461,7 @@
           "transaction_count": 5,
           "income_cents": 117900,
           "spent_cents": 9857,
+          "withdrawals_cents": 0,
           "net_cents": 108043,
           "spent_by_category": {
             "groceries": 4007,
@@ -2389,6 +2479,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 61774,
+          "withdrawals_cents": 0,
           "net_cents": -61774,
           "spent_by_category": {
             "groceries": 5454,
@@ -2404,6 +2495,7 @@
           "transaction_count": 5,
           "income_cents": 80600,
           "spent_cents": 7963,
+          "withdrawals_cents": 0,
           "net_cents": 72637,
           "spent_by_category": {
             "groceries": 3134,
@@ -2421,6 +2513,7 @@
           "transaction_count": 5,
           "income_cents": 18000,
           "spent_cents": 11405,
+          "withdrawals_cents": 0,
           "net_cents": 6595,
           "spent_by_category": {
             "groceries": 3085,
@@ -2439,6 +2532,7 @@
           "transaction_count": 7,
           "income_cents": 122800,
           "spent_cents": 23133,
+          "withdrawals_cents": 0,
           "net_cents": 99667,
           "spent_by_category": {
             "groceries": 5506,
@@ -2457,6 +2551,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 15469,
+          "withdrawals_cents": 0,
           "net_cents": -15469,
           "spent_by_category": {
             "groceries": 5079,
@@ -2471,6 +2566,7 @@
           "transaction_count": 6,
           "income_cents": 65800,
           "spent_cents": 68264,
+          "withdrawals_cents": 0,
           "net_cents": -2464,
           "spent_by_category": {
             "groceries": 5995,
@@ -2489,6 +2585,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 20007,
+          "withdrawals_cents": 0,
           "net_cents": -20007,
           "spent_by_category": {
             "groceries": 4077,
@@ -2505,6 +2602,7 @@
           "transaction_count": 6,
           "income_cents": 65900,
           "spent_cents": 11388,
+          "withdrawals_cents": 0,
           "net_cents": 54512,
           "spent_by_category": {
             "groceries": 5255,
@@ -2522,6 +2620,7 @@
           "transaction_count": 4,
           "income_cents": 7200,
           "spent_cents": 8752,
+          "withdrawals_cents": 0,
           "net_cents": -1552,
           "spent_by_category": {
             "groceries": 5782,
@@ -2538,6 +2637,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 186654,
+          "withdrawals_cents": 0,
           "net_cents": -186654,
           "spent_by_category": {
             "groceries": 6244,
@@ -2555,6 +2655,7 @@
           "transaction_count": 7,
           "income_cents": 0,
           "spent_cents": 17073,
+          "withdrawals_cents": 0,
           "net_cents": -17073,
           "spent_by_category": {
             "groceries": 5504,
@@ -2571,6 +2672,7 @@
           "transaction_count": 4,
           "income_cents": 7300,
           "spent_cents": 7203,
+          "withdrawals_cents": 0,
           "net_cents": 97,
           "spent_by_category": {
             "groceries": 6133,
@@ -2587,6 +2689,7 @@
           "transaction_count": 5,
           "income_cents": 241200,
           "spent_cents": 11540,
+          "withdrawals_cents": 0,
           "net_cents": 229660,
           "spent_by_category": {
             "groceries": 6026,
@@ -2603,6 +2706,7 @@
           "transaction_count": 1,
           "income_cents": 0,
           "spent_cents": 4771,
+          "withdrawals_cents": 0,
           "net_cents": -4771,
           "spent_by_category": {
             "groceries": 4771
@@ -2616,6 +2720,7 @@
           "transaction_count": 8,
           "income_cents": 57700,
           "spent_cents": 73342,
+          "withdrawals_cents": 0,
           "net_cents": -15642,
           "spent_by_category": {
             "groceries": 5623,
@@ -2636,6 +2741,7 @@
           "transaction_count": 4,
           "income_cents": 0,
           "spent_cents": 10065,
+          "withdrawals_cents": 0,
           "net_cents": -10065,
           "spent_by_category": {
             "groceries": 5035,
@@ -2650,6 +2756,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 62843,
+          "withdrawals_cents": 0,
           "net_cents": -62843,
           "spent_by_category": {
             "groceries": 6815,
@@ -2665,6 +2772,7 @@
           "transaction_count": 1,
           "income_cents": 0,
           "spent_cents": 4102,
+          "withdrawals_cents": 0,
           "net_cents": -4102,
           "spent_by_category": {
             "groceries": 4102
@@ -2678,6 +2786,7 @@
           "transaction_count": 6,
           "income_cents": 69000,
           "spent_cents": 66133,
+          "withdrawals_cents": 0,
           "net_cents": 2867,
           "spent_by_category": {
             "groceries": 5944,
@@ -2696,6 +2805,7 @@
           "transaction_count": 9,
           "income_cents": 22800,
           "spent_cents": 26212,
+          "withdrawals_cents": 0,
           "net_cents": -3412,
           "spent_by_category": {
             "groceries": 5602,
@@ -2716,6 +2826,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 10188,
+          "withdrawals_cents": 0,
           "net_cents": -10188,
           "spent_by_category": {
             "groceries": 5048,
@@ -2730,6 +2841,7 @@
           "transaction_count": 5,
           "income_cents": 83900,
           "spent_cents": 13881,
+          "withdrawals_cents": 0,
           "net_cents": 70019,
           "spent_by_category": {
             "groceries": 5641,
@@ -2747,6 +2859,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 60702,
+          "withdrawals_cents": 0,
           "net_cents": -60702,
           "spent_by_category": {
             "groceries": 5702,
@@ -2761,6 +2874,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 21068,
+          "withdrawals_cents": 0,
           "net_cents": -21068,
           "spent_by_category": {
             "groceries": 4589,
@@ -2778,6 +2892,7 @@
           "transaction_count": 7,
           "income_cents": 214900,
           "spent_cents": 17889,
+          "withdrawals_cents": 0,
           "net_cents": 197011,
           "spent_by_category": {
             "groceries": 4919,
@@ -2796,6 +2911,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 16040,
+          "withdrawals_cents": 0,
           "net_cents": -16040,
           "spent_by_category": {
             "groceries": 4853,
@@ -2812,6 +2928,7 @@
           "transaction_count": 3,
           "income_cents": 0,
           "spent_cents": 8297,
+          "withdrawals_cents": 0,
           "net_cents": -8297,
           "spent_by_category": {
             "groceries": 4737,
@@ -2826,6 +2943,7 @@
           "transaction_count": 6,
           "income_cents": 0,
           "spent_cents": 70733,
+          "withdrawals_cents": 0,
           "net_cents": -70733,
           "spent_by_category": {
             "groceries": 3734,
@@ -2843,6 +2961,7 @@
           "transaction_count": 5,
           "income_cents": 0,
           "spent_cents": 14452,
+          "withdrawals_cents": 0,
           "net_cents": -14452,
           "spent_by_category": {
             "groceries": 4712,
@@ -2858,6 +2977,7 @@
           "transaction_count": 5,
           "income_cents": 94700,
           "spent_cents": 11852,
+          "withdrawals_cents": 0,
           "net_cents": 82848,
           "spent_by_category": {
             "groceries": 5046,
@@ -2874,6 +2994,7 @@
           "transaction_count": 4,
           "income_cents": 32700,
           "spent_cents": 10358,
+          "withdrawals_cents": 0,
           "net_cents": 22342,
           "spent_by_category": {
             "groceries": 5248,
@@ -2890,6 +3011,7 @@
           "transaction_count": 1,
           "income_cents": 0,
           "spent_cents": 85000,
+          "withdrawals_cents": 0,
           "net_cents": -85000,
           "spent_by_category": {
             "other": 85000
@@ -3414,18 +3536,6 @@
         "B:2026-10:groceries:80",
         "B:2026-10:transport:80"
       ],
-      "savings": {
-        "B_GOAL_001": {
-          "name": "Lean-month buffer",
-          "target_cents": 150000,
-          "progress_cents": 70000,
-          "remaining_cents": 80000,
-          "progress_pct": 46.7,
-          "contributions_count": 4,
-          "deadline": "2026-12-31",
-          "as_of_date": "2026-11-30"
-        }
-      },
       "min_daily_balance": {
         "date": "2025-12-21",
         "balance_cents": 61048

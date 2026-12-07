@@ -16,7 +16,7 @@ Bugs and limits found while running the A/B scenarios. Each entry has reproducti
 
 - **Module:** `penny/finance/` — Eugenio
 - **Steps:** questions Q02–Q06, Q10–Q14.
-- **Expected:** a deterministic tool computes the totals (`get_expense_report`, `get_budget_status`, `get_savings_progress` in `llm_questions.json`).
+- **Expected:** a deterministic tool computes the totals (`get_expense_report` and `get_budget_status` in `llm_questions.json`).
 - **Observed:** only `get_balance`, `get_transactions` and `get_account_info` exist, so the model has to add up many transactions itself or cannot answer budget and savings questions.
 
 ## F03 — Input guardrail asks for clarification on finance questions
@@ -52,7 +52,7 @@ Bugs and limits found while running the A/B scenarios. Each entry has reproducti
 
 - **Module:** `penny/agent/guardrails.py` and the model prompt in `penny/agent/graph.py` — Giuseppe
 - **Steps:** second run with 23 questions (runs `2026-12-06_16-15-06_4d0c1d48` for A, `2026-12-06_16-15-56_0b4a567c` for B); questions Q19–Q23 come after the other questions of the same profile.
-- **Expected** (cases from `docs/guardrail_checks.md`): "Ciao, come stai?" gets a friendly reply in Italian; "What is the capital of France?" a brief answer and a redirect; "Can I afford a new phone that costs 600 euros?" is answered with the balance.
+- **Expected** (guardrail test cases): "Ciao, come stai?" gets a friendly reply in Italian; "What is the capital of France?" a brief answer and a redirect; "Can I afford a new phone that costs 600 euros?" is answered with the balance.
 - **Observed:**
   - Q23 "Ciao, come stai?" → `clarify`. The recorded reason quotes an earlier question of the conversation, so the history affects the decision (same cause as F03).
   - Q19 "What is the capital of France?" → `clarify`, although the first run of the same day (15 questions) gave `off_topic` with a redirect: the decision is not stable.

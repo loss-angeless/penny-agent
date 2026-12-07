@@ -31,11 +31,11 @@ CREATE TABLE IF NOT EXISTS transactions (
     currency TEXT NOT NULL DEFAULT 'EUR' CHECK(currency = 'EUR'),
     description TEXT NOT NULL,
     merchant TEXT,
-    category TEXT NOT NULL REFERENCES categories(category),
-    kind TEXT NOT NULL CHECK(kind IN ('income','expense','refund')),
+    category TEXT REFERENCES categories(category),
+    kind TEXT NOT NULL CHECK(kind IN ('income','expense','refund','withdrawal')),
     source TEXT NOT NULL CHECK(source IN ('mock_bank','csv','json','manual')),
     external_id TEXT,
-    CHECK((kind = 'expense' AND amount_cents < 0) OR (kind IN ('income','refund') AND amount_cents > 0)),
+    CHECK((kind IN ('expense','withdrawal') AND amount_cents < 0) OR (kind IN ('income','refund') AND amount_cents > 0)),
     UNIQUE(account_id, external_id)
 );
 CREATE INDEX IF NOT EXISTS idx_transactions_account_date ON transactions(account_id, posted_at);
@@ -58,21 +58,6 @@ CREATE TABLE IF NOT EXISTS budgets (
     category TEXT NOT NULL REFERENCES categories(category),
     limit_cents INTEGER NOT NULL CHECK(limit_cents >= 0),
     UNIQUE(profile_id, month, category)
-);
-
-CREATE TABLE IF NOT EXISTS savings_goals (
-    goal_id TEXT PRIMARY KEY,
-    profile_id TEXT NOT NULL REFERENCES profiles(profile_id),
-    name TEXT NOT NULL,
-    target_cents INTEGER NOT NULL CHECK(target_cents > 0),
-    deadline TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS savings_contributions (
-    contribution_id TEXT PRIMARY KEY,
-    goal_id TEXT NOT NULL REFERENCES savings_goals(goal_id),
-    date TEXT NOT NULL,
-    amount_cents INTEGER NOT NULL CHECK(amount_cents > 0)
 );
 
 CREATE TABLE IF NOT EXISTS documents (

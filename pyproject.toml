@@ -26,4 +26,5 @@ include = ["penny", "penny.*", "simulation", "simulation.*", "revoloot", "revolo
 
 [tool.setuptools.package-data]
 "penny.resources" = ["*.sql", "*.json", "*.png"]
+"penny.agent" = ["skills/*.md"]
 "revoloot" = ["*.png"]

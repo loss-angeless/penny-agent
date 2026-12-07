@@ -21,5 +21,7 @@ def read_transactions(path):
             row["amount_cents"] = int(row["amount_cents"])
             for key in ("merchant", "external_id"):
                 row[key] = row[key] or None
+            if row.get('kind') == 'withdrawal' and not row.get('category'):
+                row['category'] = None
         return rows, "csv"
     raise ValueError("Supported formats: CSV or JSON")

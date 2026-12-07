@@ -17,8 +17,4 @@ events:
 
   - day: 1
     type: message
-    text: How is my emergency fund going?
-
-  - day: 1
-    type: message
     text: How much did I spend in the week from November 23 to November 29, 2026?

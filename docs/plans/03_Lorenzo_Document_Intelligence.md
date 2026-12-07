@@ -1,123 +1,155 @@
-# Penny — Lorenzo Berni’s personal plan
+# Penny — Lorenzo: Bill Ingestion and Payment Status
 
-**Agent:** Penny · **Repository:** `penny-agent`
+**Owner:** Lorenzo (Berni)
 
-**Role:** Document Intelligence, PDF/OCR Ingestion, Classification, Document Retrieval & Reminders  
-**Goal:** Turn documents uploaded through Telegram into **structured information** the agent can retrieve, without a vector database or traditional RAG.
+**Deadline:** Thursday evening: complete and verify your work, push your branch and open a pull request. See the [shared calendar](00_Shared_Calendar.md).
 
-> **Calendar and meetings:** [Shared calendar](00_Shared_Calendar.md). This note separates the **independent prototype**, **dependencies** and **integration**.
+**Before starting:** read the [shared project overview](00_Project_Overview.md) carefully. It describes the intended end-to-end system, not a guarantee that every path already works. Inspect the existing code and tests, understand the current behaviour and identify the actual gaps **before changing anything**.
 
-## Current handoff
+## Your responsibility
 
-The independent document extraction, parsing, classification, lookup and reminder prototype is implemented. Build document functions and return structured reminder candidates to the shared scheduler; do not send Telegram notifications directly. A candidate has `source`, stable `event_id`, and JSON-safe `facts`. The scheduler and guardrails are already prepared, but no document provider is enabled and the confirmation pipeline remains to be integrated.
+Own the end-to-end **bill PDF ingestion** flow: text extraction and OCR, field extraction, review and persistence, document tools, bill payment status and its interaction with document deadlines. Verify and fix your area using automated tests, the real Telegram bot and the existing simulation.
 
-## 1. Responsibilities
+Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and report dataset or simulation-framework defects to him. Coordinate shared agent, tool registration, scheduling and delivery changes with Giuseppe and Eugenio. You may fix defects in your own area; do not create a second agent, bot, MCP server or permanent database.
 
-- [x] Read digital PDFs, scanned PDFs and receipt images, using OCR where needed.
-- [x] Detect document types: bill, receipt, invoice; contract only if manageable with structured data.
-- [x] Extract the main fields: amount, date, vendor/merchant, due date, period, category and description.
-- [ ] Normalize the data and **propose** saving it in SQLite through Giuseppe’s service.
-- [x] Prepare **transaction classification** with explicit rules and a fallback for uncertain cases.
-- [x] Expose **structured document retrieval** functions for the agent.
-- [x] Prepare document deadline checks and reminders.
-- [ ] Create synthetic documents consistent with the history Luca generates.
+**Scope:** bill PDFs are the document format for this work. Receipt and invoice PDF generation are outside the current scope; cash expenses are provided through CSV/JSON. Do not treat a document upload or a payment-status change as a bank payment or a bank transaction.
 
-**Do not build:** another MCP server, another LLM agent, a separate permanent database or vector RAG. **Do not automatically change account balances** when a document is uploaded.
+## 1. Inspect the current code before modifying it
 
-## 2. What you can build now in independent Python files
+- [ ] Read the shared overview and calendar.
+- [ ] Trace the existing path from a Telegram upload to file handling, text extraction, field extraction, user review and database persistence.
+- [ ] Trace the corresponding simulation upload and review path and compare it with the Telegram path.
+- [ ] Inspect the document schema, validation rules, file-hash handling and profile/account isolation.
+- [ ] Inspect the existing direct PDF extraction, scanned-PDF OCR fallback and their dependencies.
+- [ ] Inspect how document fields are currently extracted and classified; identify the actual role, if any, of the LLM instead of assuming it performs every step.
+- [ ] Inspect how confirmed documents are retrieved through tools and exposed to the LangGraph agent.
+- [ ] Trace how document deadlines become proactive candidates and how delivery, deduplication and pending messages are handled.
+- [ ] Confirm the current limitation: `documents.status` tracks review (`pending_review`, `confirmed`, `rejected`); it does not record whether a bill has been paid.
+- [ ] Inspect existing tests, synthetic bill inputs and independently prepared expected labels.
+- [ ] Run the appropriate existing baseline checks and record what passes, fails or cannot be run.
+- [ ] Write down the specific missing pieces and coordinate shared-interface changes before implementing fixes.
+- [ ] Record the starting commit, environment, dependencies and model configuration.
 
-### A. Extraction pipeline — `penny/documents/extract.py`
+## 2. Prepare realistic bill PDF inputs
 
-- [x] Write `extract_text(path)` for PDFs with selectable text.
-- [x] Prepare `extract_text_from_image(path)` with OCR for JPG/PNG and scanned PDFs. OCR code is present, but validation is pending because Tesseract is not installed/on `PATH`; verify at least one OCR path.
-- [ ] Keep raw text and useful diagnostic information; raw text and contextual errors are available, but page/OCR diagnostics are not yet reported.
-- [ ] Test with 2–3 sample PDFs and at least one readable photo; representative sample files have not yet been tested.
+- [ ] Coordinate with Luca on two kinds of valid synthetic bill PDFs for each profile: selectable-text PDFs and scanned, image-only PDFs.
+- [ ] Verify that approximately half the bill PDFs are selectable-text and half require OCR, with the two kinds balanced per profile as closely as possible.
+- [ ] Verify that selectable PDFs contain readable text that a direct PDF extractor can retrieve without OCR.
+- [ ] Verify that scanned PDFs are valid, visually legible PDF files with no usable text layer; they are not corrupt files or standalone PNG images.
+- [ ] Obtain independent expected labels for type, vendor, issue date, due date, amount and supported category.
+- [ ] Ensure expected labels are not produced from the OCR result being evaluated.
+- [ ] Include bills with different utilities, vendors, amounts and due dates; use only fictional data.
+- [ ] Include multi-page and mixed text/scanned-page PDFs where supported, so both routes and fallback behaviour can be checked.
+- [ ] Include missing, ambiguous or malformed values and a corrupt or unsupported file for error-path tests.
+- [ ] Confirm paths, stable file IDs and hashes, and check that the files used by Telegram and simulation actually exist.
 
-### B. Document type and fields — `penny/documents/parse.py`
+## 3. Direct extraction and OCR
 
-- [x] `detect_document_type(text)`: start with `bill`, `receipt`, `invoice`, `unknown`.
-- [x] `extract_fields(text, document_type)`: return amount, date, due date, payee, period and category when found.
-- [x] Mark missing or ambiguous fields as `needs_confirmation`; **do not invent values**.
-- [x] Support at least one electricity/gas bill and one realistic receipt or invoice.
+- [ ] Check that a selectable-text bill is read directly from the PDF without invoking OCR.
+- [ ] Compare the extracted text with the independent expected content.
+- [ ] Check that an image-only bill takes the OCR path and returns text usable by the field extractor.
+- [ ] Run a real OCR check with the installed dependencies and a synthetic scanned PDF; record the software and language data used.
+- [ ] Verify multiple pages are processed in the correct order.
+- [ ] For a mixed PDF, verify that text-bearing pages and OCR-required pages both contribute their content without omission or duplication.
+- [ ] Check blank pages, poor-quality scans and an OCR result with no useful text.
+- [ ] Verify that malformed or password-protected PDFs produce a clear failure rather than fabricated fields.
+- [ ] Verify behaviour when a PDF extraction dependency, OCR engine or language data is unavailable; return an actionable error.
+- [ ] Do not claim that OCR passed when it was mocked or not installed; keep mocked and real-OCR results separate.
+- [ ] Compare field extraction for direct and OCR paths against independent labels, recording mismatches and OCR mistakes.
 
-Proposed exchange format, to align with Giuseppe:
+## 4. Bill fields, review and storage
 
-```json
-{
-  "document_id": "doc_A_gas_11",
-  "document_type": "bill",
-  "vendor": "Gas Demo",
-  "amount_cents": 9600,
-  "issue_date": "2026-11-10",
-  "due_date": "2026-12-10",
-  "category": "utilities",
-  "source_file": "november_gas_bill.pdf",
-  "needs_confirmation": false
-}
-```
+- [ ] Verify the proposed document type is a bill for valid bill inputs.
+- [ ] Verify vendor, utility/service, issue date, due date, amount and category against the independent labels.
+- [ ] Check date parsing, currency format, integer cents and the distinction between issue date and due date.
+- [ ] Check missing or uncertain fields are visible to the user rather than guessed.
+- [ ] Verify the user sees the extracted proposal and can confirm it.
+- [ ] Verify the user can correct each supported field before confirmation.
+- [ ] Verify invalid corrections are rejected and do not corrupt the stored proposal.
+- [ ] Verify cancellation or rejection does not make the bill available as a confirmed document.
+- [ ] Verify confirmed fields are saved to the correct user's SQLite record and survive restart.
+- [ ] Verify a previously rejected proposal can be handled according to the existing review flow without creating unintended duplicates.
+- [ ] Upload the exact same PDF twice and verify file-hash deduplication and appropriate feedback.
+- [ ] Verify bills belonging to different profiles remain isolated.
+- [ ] Verify an upload, correction or confirmation does not create a bank transaction or change the bank balance.
+- [ ] Verify the agent can retrieve the correct confirmed bill by its identifier and answer questions about the latest bill for a service.
+- [ ] Verify unconfirmed or rejected documents do not appear as confirmed bills or active deadline candidates.
 
-A document’s `amount_cents` is the amount **shown on the document**, not a posted bank transaction.
+## 5. Add and verify bill payment status
 
-### C. Classification — `penny/documents/classify.py`
+- [ ] Implement a **persistent payment state** for bills, separate from the existing document review status; support at least `unknown`, `unpaid` and `paid`.
+- [ ] Default to `unknown` when the user has not supplied a reliable payment status. A confirmed document is not automatically paid or unpaid.
+- [ ] Preserve the review state and other document fields when the payment state changes.
+- [ ] Provide the agent with the necessary scoped tool or tools to read payment status and record an explicit user statement that a specific bill is paid or unpaid.
+- [ ] Register the tools in the existing shared agent and expose them to both Telegram and simulation; coordinate the shared integration with Giuseppe and Eugenio.
+- [ ] Ensure writes only affect the active user's confirmed bill and require an explicit user instruction or answer; do not infer payment merely from an extracted date or an unrelated bank transaction.
+- [ ] Ask for clarification when the user refers ambiguously to several bills, omits the bill identity or gives an unclear payment statement; do not update a guessed record.
+- [ ] Test explicit statements such as “I paid the electricity bill”, “the gas bill is still unpaid” and an answer to Penny's question about a specific bill.
+- [ ] Confirm the recorded change to the user and make the current state available when the user asks about the bill.
+- [ ] Verify the user can correct a mistaken state, including changing paid to unpaid and unpaid to paid.
+- [ ] Verify repeated identical updates are idempotent and do not create duplicate documents or notifications.
+- [ ] Verify the state persists across bot restart and is isolated between profiles A and B.
+- [ ] Verify nonexistent bill IDs, rejected/unconfirmed documents and another user's bills cannot be changed.
+- [ ] Verify invalid or unsupported payment states are rejected clearly.
+- [ ] Verify a payment-state change does not transfer money, create or alter a bank transaction, modify the account balance or silently change the budget.
+- [ ] Test any schema change on a fresh database and coordinate any needed compatibility handling with Giuseppe; document the resulting data contract.
 
-- [x] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
-- [x] Use reproducible rules for known merchants and return `other`/`needs_review` for ambiguous cases.
-- [x] Allow category corrections without changing amounts or dates.
-- [x] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
+## 6. Deadline and proactive integration
 
-### D. Document lookup — `penny/documents/queries.py`
+- [ ] Verify that eligible confirmed bills with due dates enter the existing shared document-deadline flow.
+- [ ] Verify that a bill explicitly marked **paid** is excluded from subsequent payment-deadline reminders.
+- [ ] Verify that an explicitly unpaid bill can be considered for an appropriate due-date reminder.
+- [ ] Verify that a bill with unknown payment state is not described as paid or unpaid; Penny may ask the user about its status.
+- [ ] Verify that a past due date alone is not interpreted as evidence that the bill was paid.
+- [ ] Check the due-date window, the day of expiry, a missing due date and a date outside the window.
+- [ ] Verify repeated checks do not create duplicate events or send the same deadline more than once in the same day.
+- [ ] Mark a bill paid after a deadline candidate has been created but before delivery; verify the system does not send an obsolete unpaid-bill alert.
+- [ ] If an outgoing message also includes other valid items, preserve those items when suppressing an obsolete bill alert; coordinate any shared-outbox change with Eugenio.
+- [ ] Change a bill back to unpaid and verify future eligible checks reflect the new state without replaying inappropriate old alerts.
+- [ ] Verify that user-requested independent reminders are not silently cancelled merely because a document's payment status changed.
+- [ ] Verify handling after pause/resume and restart, including a paid bill whose deadline was previously considered.
+- [ ] Verify that document processing does not directly send Telegram messages or bypass the shared proactive cycle and guardrails.
+- [ ] Record candidate facts, decision, delivery outcome and failures so behaviour can be checked without inventing evidence.
 
-- [x] `get_latest_bill(documents, utility_type)`.
-- [x] `get_upcoming_document_deadlines(documents, as_of_date, days)`.
-- [x] `get_document_info(documents, document_id)` or search by type/vendor.
-- [x] Support **factual, structured** questions such as “What was the amount of my latest gas bill?”.
+## 7. Real Telegram verification
 
-### E. Reminder prototype — `penny/documents/reminders.py`
+- [ ] Start a fresh session with synthetic account data and an authorized private Telegram chat.
+- [ ] Upload a selectable-text bill PDF and verify the extraction proposal shown to the user.
+- [ ] Correct one field, confirm the proposal and verify it can be retrieved in chat.
+- [ ] Upload an image-only scanned bill PDF and verify the real OCR path and proposed fields.
+- [ ] Test rejection or cancellation and verify the document is not treated as confirmed.
+- [ ] Upload the same file again and verify duplicate handling.
+- [ ] Ask Penny for the bill's due date, amount, vendor and payment state; compare each answer with the stored record.
+- [ ] Tell Penny the bill has been paid and verify confirmation and persisted state.
+- [ ] Tell Penny a different bill is unpaid and verify the correct record changes.
+- [ ] Use an ambiguous reference to multiple bills and verify Penny asks which one is intended.
+- [ ] Trigger an eligible deadline check for paid, unpaid and unknown bills and inspect the actual messages and logs.
+- [ ] Restart the bot and verify review results and payment states are retained without duplicate reminders.
+- [ ] Verify unauthorized chats cannot upload or change another user's bill state.
+- [ ] Record the inputs, expected result, actual result, tool calls, errors and output folder for every test.
 
-- [x] Find deadlines within a set number of days and return structured events.
-- [x] Avoid duplicate reminders for the same document and due date.
-- [x] Missing recurring document checks are optional: they need regular history; do not automatically assume an absent document is an error.
+## 8. Simulation verification
 
-## 3. Work with Luca before integration
+- [ ] Use the existing simulation runner and Luca's synthetic A/B profiles; do not replace the framework or edit his generated datasets without coordination.
+- [ ] Run scenarios that upload and review both selectable-text and scanned bill PDFs.
+- [ ] Verify the simulation exercises the same extraction, review, persistence, agent-tool and deadline paths as Telegram.
+- [ ] Compare initial extracted fields against independent labels before any user corrections.
+- [ ] Verify simulated confirmation and correction update the correct document record.
+- [ ] Include user messages that mark a bill paid, mark a bill unpaid and ask for the state.
+- [ ] Include ambiguous references and verify they do not update an unintended bill.
+- [ ] Include paid, unpaid and unknown bills with near, past and missing due dates.
+- [ ] Verify the shared proactive cycle excludes paid bills and handles unpaid and unknown cases correctly.
+- [ ] Include repeated uploads, repeated payment updates, repeated checks and profile isolation.
+- [ ] Compare simulated results with the expected document fields and payment/deadline state changes.
+- [ ] Run deterministic tests for reproducible outcomes and a separate check with the real local model where tool choice or wording matters.
+- [ ] Run real OCR separately from mocked extraction checks and report dependency-related limitations honestly.
+- [ ] Report simulation-data or framework defects to Luca with a minimal reproducible example.
 
-Luca will build two profiles (fixed salary / variable income) and the transaction history. To keep documents consistent:
+## 9. Handoff
 
-- [ ] Ask Luca for the financial events that need PDFs and receipts.
-- [ ] Create a small **document manifest**: `document_id`, profile, month, type, amount, due date and optional linked `transaction_id`.
-- [ ] Generate 2–3 documents per profile, preferably bills and at least one receipt, consistent with the bank data.
-- [ ] Agree expected values with Luca to check extraction quality.
-
-## 4. After Giuseppe’s base is ready
-
-- [ ] Connect the Telegram file handler to ingestion: upload → extraction → proposed data → user confirmation → persistence.
-- [ ] Save to `documents` and `document_fields` through the shared repository, referencing the original file. Do not create a private document table.
-- [ ] Expose `get_document_info` / `get_upcoming_document_deadlines` as read-only Python tools registered in Penny; Revoloot is the bank MCP server.
-- [ ] Connect the tools to the **single agent loop**, so the model selects them for document and deadline questions.
-- [ ] Connect document reminders to the Telegram notification dispatcher; do not create a second independent sending scheduler without coordinating with Eugenio/Giuseppe.
-- [ ] For receipts, check for a matching bank transaction. If none exists, **propose** adding one after confirmation; never silently record an expense.
-
-## 5. Acceptance tests
-
-- [ ] Upload a text PDF bill → extract at least amount, vendor and due date correctly.
-- [ ] Upload a receipt photo, if OCR is enabled → recover amount and date or ask for corrections.
-- [ ] “How much was the latest gas bill?” → structured lookup gives the correct answer and file reference.
-- [ ] “Which bills are due in the next seven days?” → correct list.
-- [ ] Upload the same PDF again → no second account expense and no unjustified duplicate document.
-- [ ] The agent uses a document tool for document questions and does not invent an amount.
-
-## 6. Handoff
-
-- [x] `penny/documents/extract.py`, `parse.py`, `classify.py`, `queries.py`, `reminders.py`.
-- [ ] Test documents, manifest and expected results.
-- [x] Automated extraction and query tests.
-- [ ] Technical note for Luca: supported formats, successful examples, known errors and OCR limits.
-
-**Intentional MVP choice:** the knowledge representation is **structured in SQLite**; retrieval is agentic because the agent chooses tools. Without full-text search we cannot promise reliable answers about free-form clauses or semantic questions on long contracts. If Luca finds this limitation, it belongs in the report.
-
-## 7. Working with Luca's simulation
-
-- [ ] Agree synthetic documents and JSON labels with Luca; share test files separately under `simulation/documents/`.
-- [x] Return the actual extracted fields and mark uncertain values. Do not read the labels as extraction output.
-- [ ] Provide the proposal, confirmation and correction interface described in `penny/documents/README.md`, so both Telegram and the simulator use the same service.
-- [ ] Keep the original result available for evaluation before user corrections, and save confirmed data without changing the account balance.
-- [ ] Work with Luca on correct, uncertain and silently incorrect extraction cases.
+- [ ] Keep a checklist of actual pass/fail results, including the PDF type, input file, expected fields, observed fields and logs.
+- [ ] Record the payment-state model, available tools and any schema or interface change for the team.
+- [ ] Record failures, limitations, untested paths and exact steps needed to reproduce them.
+- [ ] Rerun affected checks after each fix, including deadline behaviour after payment changes.
+- [ ] Coordinate shared agent/scheduler changes and any scenario changes before merging.
+- [ ] Push your branch and open a pull request by Thursday evening.

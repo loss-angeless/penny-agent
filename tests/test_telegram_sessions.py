@@ -136,7 +136,7 @@ class TelegramSessionTests(unittest.TestCase):
             app.bot_data = {}
             with patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "fake", "TELEGRAM_CHAT_ID": "42"}), \
                     patch("penny.telegram_bot.bot.Application") as application, \
-                    patch("penny.telegram_bot.bot.ProactiveScheduler") as scheduler:
+                    patch("penny.telegram_bot.bot.CentralScheduler") as scheduler:
                 chain = application.builder.return_value.token.return_value
                 chain.post_init.return_value.post_stop.return_value.post_shutdown.return_value.build.return_value = app
                 scheduler.return_value.run = AsyncMock()

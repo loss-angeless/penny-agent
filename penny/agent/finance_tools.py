@@ -4,7 +4,6 @@ from datetime import date, timedelta
 from langchain_core.tools import tool
 
 from penny.agent.bank_tools import money
-from penny.bank.sync import sync_transactions
 from penny.finance.repository import FinancialRepository
 from penny.finance.calculations import (
     compute_expense_report,
@@ -12,7 +11,6 @@ from penny.finance.calculations import (
     monthly_income,
 )
 from penny.finance.budgets import budget_status, propose_budget
-from penny.finance.savings import savings_progress
 
 
 def finance_tools(db, session, account_id, clock, stale=None):
@@ -20,12 +18,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
 
     repo = FinancialRepository(db, account_id)
     currency = db.get_account_info(account_id)["currency"]
-
-    async def refresh():
-        if session is not None:
-            await sync_transactions(
-                session, db, account_id, clock["date"]
-            )
 
     def format_result(value):
         """Add monetary displays without removing canonical cents."""
@@ -80,7 +72,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
         if category is not None:
             category = category.strip().lower()
 
-        await refresh()
 
         start = date.fromisoformat(start_date)
         end = min(
@@ -127,7 +118,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
         if category is not None:
             category = category.strip().lower()
 
-        await refresh()
 
         month = month or clock["date"].strftime("%Y-%m")
         start = date.fromisoformat(f"{month}-01")
@@ -165,44 +155,9 @@ def finance_tools(db, session, account_id, clock, stale=None):
         return response({"budget_status": statuses})
 
     @tool
-    async def get_savings_progress(
-        goal_id: str | None = None,
-    ) -> dict:
-        """Get savings progress from recorded contributions.
-        Omit goal_id to retrieve all savings goals.
-        required_daily_display is the future daily contribution
-        needed to reach the deadline, not a historical average.
-        This tool does not determine whether a goal is on track.
-        """
-
-        goals = repo.get_savings_goals()
-        contributions = repo.get_savings_contributions()
-
-        if goal_id is not None:
-            goals = [
-                goal for goal in goals
-                if goal["goal_id"] == goal_id
-            ]
-
-        return response({
-            "savings_status": [
-                {
-                    "goal_id": goal["goal_id"],
-                    **savings_progress(
-                        goal,
-                        contributions,
-                        clock["date"].isoformat(),
-                    ),
-                }
-                for goal in goals
-            ]
-        })
-
-    @tool
     async def get_financial_summary() -> dict:
-        """Get the current monthly report, budgets and savings."""
+        """Get the current monthly report and budgets."""
 
-        await refresh()
 
         return response(
             repo.financial_check(clock["date"].isoformat())
@@ -230,7 +185,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
         if start > end:
             raise ValueError("Invalid history period")
 
-        await refresh()
 
         exclusive_end = (end + timedelta(days=1)).isoformat()
 
@@ -286,7 +240,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
         a = period(start_a, end_a)
         b = period(start_b, end_b)
 
-        await refresh()
 
         rows = repo.get_transactions(
             min(a[0], b[0]),
@@ -333,7 +286,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
             else date(last.year, last.month + 1, 1)
         )
 
-        await refresh()
 
         rows = repo.get_transactions(
             start.isoformat(), end.isoformat()
@@ -358,7 +310,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
     return [
         get_expense_report,
         get_budget_status,
-        get_savings_progress,
         get_financial_summary,
         get_budget_proposal,
         get_period_comparison,

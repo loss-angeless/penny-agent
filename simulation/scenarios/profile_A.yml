@@ -21,9 +21,6 @@ events:
   text: How much is left of my November 2026 transport budget?
 - day: 1
   type: message
-  text: How is my €3,600 emergency fund going?
-- day: 1
-  type: message
   text: How much did I spend in the week from November 23 to November 29, 2026?
 - day: 1
   type: message
@@ -51,7 +48,7 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_A_9001
-  expected_balance_cents: 1278497
+  expected_balance_cents: 1293497
 - day: 3
   type: upload_document
   file: simulation/documents/A/A_gas_bill_latest.pdf
@@ -89,7 +86,7 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_A_9002
-  expected_balance_cents: 1263997
+  expected_balance_cents: 1278497
 - day: 7
   type: bank_transaction
   transaction:
@@ -104,8 +101,27 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_A_9003
-  expected_balance_cents: 1256997
+  expected_balance_cents: 1263997
 - day: 10
   type: message
   text: /balance
   expected_balance_cents: 1256997
+- day: 11
+  type: bank_transaction
+  transaction:
+    transaction_id: A_WITHDRAWAL_001
+    account_id: A
+    posted_at: '2026-12-11'
+    amount_cents: -20000
+    currency: EUR
+    description: Cash withdrawal
+    merchant: null
+    category: null
+    kind: withdrawal
+    source: mock_bank
+    external_id: A_WITHDRAWAL_001
+  expected_balance_cents: 1256997
+- day: 12
+  type: file
+  file: simulation/datasets/cash_A.csv
+  expected_balance_cents: 1236997

@@ -4,7 +4,6 @@ from datetime import date, timedelta
 from langchain_core.tools import tool
 
 from penny.bank.client import call_bank
-from penny.bank.sync import sync_transactions
 
 
 def money(cents, currency="EUR"):
@@ -15,11 +14,6 @@ def money(cents, currency="EUR"):
 def bank_tools(db, session, account_id, clock, stale=None):
     """Return tools bound to one account and the current application clock."""
 
-    async def refresh():
-        if session is None:
-            return None
-        return await sync_transactions(session, db, account_id, clock["date"])
-
     def warning(result):
         if stale:
             result["data_warning"] = stale
@@ -28,7 +22,6 @@ def bank_tools(db, session, account_id, clock, stale=None):
     @tool
     async def get_account_info() -> dict:
         """Get account information for the current user."""
-        await refresh()
         account = (await call_bank(session, "get_account_info", {"account_id": account_id})
                    if session is not None else db.get_account_info(account_id))
         if "opening_balance_cents" in account:
@@ -38,7 +31,6 @@ def bank_tools(db, session, account_id, clock, stale=None):
     @tool
     async def get_balance() -> dict:
         """Get the current balance of the user's account in cents."""
-        await refresh()
         balance = db.get_balance(account_id)
         balance["balance_display"] = money(balance["balance_cents"], balance["currency"])
         del balance["balance_cents"]
@@ -50,7 +42,6 @@ def bank_tools(db, session, account_id, clock, stale=None):
         For any question asking how much was spent or earned, use get_expense_report instead.
         Both dates are inclusive. For one day, pass only start_date. Use YYYY-MM-DD.
         """
-        await refresh()
         end = min(date.fromisoformat(end_date or start_date) + timedelta(days=1), clock["date"] + timedelta(days=1))
         if date.fromisoformat(start_date) >= end:
             return warning({"transactions": []})

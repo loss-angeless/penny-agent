@@ -385,99 +385,17 @@
       "limit_cents": 25000
     }
   ],
-  "savings_goals": [
-    {
-      "goal_id": "A_GOAL_001",
-      "profile_id": "A",
-      "name": "Emergency fund",
-      "target_cents": 360000,
-      "deadline": "2027-11-30"
-    }
-  ],
-  "savings_contributions": [
-    {
-      "contribution_id": "A_CONT_001",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-01-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_002",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-02-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_003",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-03-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_004",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-04-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_005",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-05-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_006",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-06-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_007",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-07-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_008",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-08-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_009",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-09-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_010",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-10-28",
-      "amount_cents": 20000
-    },
-    {
-      "contribution_id": "A_CONT_011",
-      "goal_id": "A_GOAL_001",
-      "date": "2026-11-28",
-      "amount_cents": 20000
-    }
-  ],
   "proactive": {
-    "report": {
-      "enabled": 1,
-      "weekly_limit": 2,
-      "frequency_days": 7
-    },
     "budget": {
       "enabled": 1,
-      "weekly_limit": 3,
       "warning_pct": 80,
       "critical_pct": 100
-    },
-    "documents": {
-      "enabled": 1,
-      "weekly_limit": 2,
-      "frequency_days": 7
     }
+  },
+  "autonomy": {
+    "enabled": 1,
+    "wakes_per_day": 3,
+    "report_days": 7,
+    "response_preference": ""
   }
 }

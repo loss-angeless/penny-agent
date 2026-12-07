@@ -10,7 +10,8 @@ import yaml
 
 from penny.core.db import PennyDB
 from penny.core.services import PennyService
-from simulation.runner import _run_identity, evaluate_document, run
+from simulation.runner import evaluate_document, run
+from simulation.output import _run_identity
 
 class SilentDecision:
     async def choose(self, candidates, day, stale, last_sync):
@@ -225,9 +226,14 @@ class SimulationTests(unittest.TestCase):
             db.connection.execute("INSERT INTO profiles VALUES (:profile_id,:name,:employment_type,:expected_monthly_income_cents)", data["profile"])
             db.connection.execute("INSERT INTO accounts VALUES (:account_id,:profile_id,:opening_balance_cents,:currency)", data["account"])
         service = PennyService(db, "A")
-        self.assertEqual(service.handle_file(ROOT / "simulation/datasets/profile_A.csv")["imported"], 264)
-        self.assertEqual(service.handle_message("/balance")["balance_cents"], 1293497)
-        self.assertEqual(service.handle_file(ROOT / "simulation/datasets/profile_A.json")["skipped_duplicates"], 264)
+        transactions = json.loads((ROOT / 'simulation/datasets/profile_A.json').read_text(encoding='utf-8'))
+        cash = next(row for row in transactions if row['kind'] == 'expense')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'cash.json'
+            path.write_text(json.dumps([cash]), encoding='utf-8')
+            self.assertEqual(service.handle_file(path)['imported'], 1)
+            self.assertEqual(service.handle_file(path)['skipped_duplicates'], 1)
+        self.assertEqual(service.handle_message("/balance")["balance_cents"], data['account']['opening_balance_cents'])
         self.assertEqual(service.handle_file("document.pdf")["type"], "unsupported_document")
 
 if __name__ == "__main__": unittest.main()

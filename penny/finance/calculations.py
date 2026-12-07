@@ -9,7 +9,7 @@ def compute_expense_report(
 ) -> dict:
     """Compute financial totals for the period [start_date, end_date)."""
 
-    income = spent = count = 0
+    income = spent = withdrawals = count = 0
 
     spent_by_category = defaultdict(int)
     income_by_category = defaultdict(int)
@@ -32,6 +32,8 @@ def compute_expense_report(
             spent -= amount
             spent_by_category[category] -= amount
 
+        elif kind == "withdrawal":
+            withdrawals -= amount
         else:
             raise ValueError(f"Unknown transaction kind: {kind}")
 
@@ -41,6 +43,7 @@ def compute_expense_report(
         "transaction_count": count,
         "income_cents": income,
         "spent_cents": spent,
+        "withdrawals_cents": withdrawals,
         "net_cents": income - spent,
         "spent_by_category": dict(sorted(spent_by_category.items())),
         "income_by_category": dict(sorted(income_by_category.items())),

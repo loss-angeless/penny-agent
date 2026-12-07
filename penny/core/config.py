@@ -1,5 +1,5 @@
 """Load and validate configuration, without credentials in YAML."""
-from datetime import date, time
+from datetime import date
 from pathlib import Path
 import yaml
 
@@ -17,18 +17,6 @@ def load_config(path):
         if not isinstance(paths.get(key), str) or not paths[key]:
             raise ValueError(f"paths.{key} is required")
     if config["mode"] == "normal":
-        proactive = config.get("proactive", {})
-        if not isinstance(proactive, dict):
-            raise ValueError("proactive must be a mapping")
-        daily_time = proactive.get("daily_time", "09:00")
-        try:
-            if not isinstance(daily_time, str) or len(daily_time) != 5 or daily_time[2] != ":":
-                raise ValueError
-            parsed = time.fromisoformat(daily_time)
-            if parsed.tzinfo is not None:
-                raise ValueError
-        except ValueError:
-            raise ValueError("proactive.daily_time must be HH:MM") from None
         session = config.get("session", {})
         if not isinstance(session, dict):
             raise ValueError("session must be a mapping")

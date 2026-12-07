@@ -6,14 +6,12 @@ import pytest
 from penny.core.db import PennyDB
 from penny.core.proactive import (
     CheckContext,
-    ProactiveStore,
     normalize_candidate,
     get_providers,
 )
 from penny.finance.provider import FinancialEventProvider
 from penny.finance.repository import FinancialRepository
 from tests.test_finance_repository import db
-from penny.core.checkin import Checkin
 from penny.core.preferences import Preferences
 from penny.finance.provider import completed_period
 from penny.finance.calculations import compute_expense_report
@@ -26,8 +24,8 @@ def database_path(db, tmp_path):
     with db.connection:
         for account in ('A', 'B'):
             pref = Preferences(db, account)
-            pref.set_state('report', enabled=1, weekly_limit=3)
-            pref.set_state('budget', enabled=1, weekly_limit=3)
+            pref.set_state('report', enabled=1)
+            pref.set_state('budget', enabled=1)
     path = tmp_path / "finance.sqlite"
     target = PennyDB(path)
 
@@ -109,7 +107,7 @@ def test_categories_disabled(database_path):
     finally:
         database.close()
 
-    assert collect(database_path) == []
+    assert {event['feature'] for event in collect(database_path)} == {'report'}
 
 
 @pytest.mark.parametrize('enabled,disabled', [('report', 'budget'), ('budget', 'report')])
@@ -124,50 +122,8 @@ def test_provider_respects_independent_categories(database_path, enabled, disabl
         database.close()
     events = collect(database_path)
     assert events
-    assert {event['feature'] for event in events} == {enabled}
+    assert {event['feature'] for event in events} == ({'report', 'budget'} if enabled == 'budget' else {'report'})
 
-
-def test_scheduler_deduplication(database_path):
-    database = PennyDB(database_path)
-
-    try:
-        with database.connection:
-            database.connection.execute(
-                """
-                UPDATE budgets
-                SET limit_cents = 1
-                WHERE profile_id = 'A'
-                AND month = '2026-11'
-                """
-            )
-    finally:
-        database.close()
-
-    events = collect(database_path)
-    assert events
-
-    event = normalize_candidate(events[0])
-    event_id = event["event_id"]
-
-    database = PennyDB(database_path)
-
-    try:
-        store = ProactiveStore(database, "A", events[0]['feature'])
-        day = date(2026, 11, 30)
-
-        assert not store.known(event_id)
-        assert store.reserve(day, event_id, "Budget alert")
-        assert store.known(event_id)
-        assert not store.reserve(day, event_id, "Duplicate")
-    finally:
-        database.close()
-
-    reopened = PennyDB(database_path)
-
-    try:
-        assert ProactiveStore(reopened, "A", events[0]['feature']).known(event_id)
-    finally:
-        reopened.close()
 
 def get_reports(events):
     return [

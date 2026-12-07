@@ -28,7 +28,7 @@ The runs need Ollama with the configured model (`qwen3.5:2b`); without it the ba
 | `reference_outputs.py` | Expected results computed only from the exported files, without the generator or the LLM |
 | `generate_documents.py` | 7 synthetic documents from the ledger (bills, a receipt, an invoice, a scanned image) and their labels in `documents/`; the committed list is `datasets/documents_manifest.json`. The image needs PyMuPDF |
 | `build_scenarios.py` | Writes `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml` with balances, documents and real provider collection |
-| `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import, exact thresholds, savings) |
+| `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import and exact thresholds) |
 | `llm_questions.json` | 23 standard questions with intent, expected tools and fact paths (including document questions, refusals and false-block checks) |
 | `test_plan.md` | Test matrix, LLM evaluation criteria and experiment protocol |
 | `findings.md` | Bugs and limits found in the simulations, with reproduction steps and responsible module |
@@ -63,11 +63,11 @@ The paths above illustrate the format; the real document events are generated fr
 
 Supported events: `message` (`text`), `file` (`file` or `path`, for CSV/JSON), `upload_document` (`file`, `expected`, optional `review`), `bank_transaction` (`transaction`, using the shared contract), and `checkin_candidate` (`candidate` with `event_id` and `facts`). An event can set `expected_balance_cents`. Older JSON scenarios with `date` are accepted as YAML. Day numbers outside the configured duration are rejected. The default scenario uses Luca’s profile A and its 12-month history.
 
-## Proactive categories
+## Proactive cycle
 
-Profiles configure `proactive.report`, `proactive.budget` and `proactive.documents` in their JSON. Each category has its own enabled state and weekly limit; the report has `frequency_days`, budget has `warning_pct` and `critical_pct`, and documents uses `frequency_days` as its look-ahead. The simulator uses these settings and the same providers as Telegram. `/checkin` is an unknown command and shows the menu.
+Profiles configure shared `autonomy` settings (`enabled`, `wakes_per_day`, `report_days` and `response_preference`). The simulator uses the same proactive engine as Telegram, with a simulated Rome clock. Budget thresholds and approved category amounts are preloaded separately. `/checkin` is an unknown command and shows the menu.
 
-A scenario may alternatively inject manual candidates. Automatic candidates of the same category are suppressed for the scenario, while other categories keep their providers:
+A scenario may inject manual candidates alongside automatic candidates:
 
 ```yaml
 events:
@@ -80,10 +80,10 @@ events:
       facts: {description: 'A synthetic test event'}
 ```
 
-The simulator passes eligible candidates by category to the same decision interface used by the Telegram scheduler; the model can select one or stay silent. Results include category-specific collection and decisions in `events.json`; no Telegram message is sent. Limits and deduplication are independent and weeks begin on Monday. Legacy candidates without a feature use their source or facts to determine the category.
+The simulator passes candidates to the same central decision engine used by the Telegram scheduler. The model may select several candidates for one message or stay silent. `events.json` records each wake, its candidates, decision and simulated delivery; it does not send Telegram messages. Event identities are deduplicated across wakes.
 
-Each run creates a new output folder; simulations cannot be resumed. Each run gets an output folder with `bank.db` for the mock bank and `state.db` for Penny. Both start with the selected history; Penny then synchronizes daily through MCP stdio. A bank transaction event is added to the bank first, followed by another synchronization. The bank clock prevents future transactions from appearing early.
+Each run creates a new output folder; simulations cannot be resumed. Each run gets an output folder with `bank.db` for the mock bank and `state.db` for Penny. Both start with the selected history; Penny then synchronizes daily through MCP stdio. A bank transaction event is added to the bank first and becomes available to Penny through synchronization up to the previous day. The bank clock prevents future transactions from appearing early.
 
-The folder is named with Rome local date and time and a unique ID. It contains `metadata.json` with Rome and UTC start times, the config, copies and hashes of inputs, structured `events.json`, and `run.log`. Each daily tick, bank synchronization and user event is recorded. Natural-language messages use LangGraph and record tool calls and results. Document results include the proposal, field mismatches, review response and final document when available. Event errors are recorded and the run continues; an error during the daily bank synchronization stops the run. `run.log` duplicates Python stdout and stderr to the log and terminal during the run, including caught errors and tracebacks. It does not capture output that bypasses Python streams, such as a subprocess writing directly to the terminal. Errors before the output folder is created appear only in the terminal.
+The folder is named with Rome local date and time and a unique ID. It contains `metadata.json` with Rome and UTC start times, the config, copies and hashes of inputs, structured `events.json`, and `run.log`. Bank synchronization, service clock ticks and user events are recorded. Natural-language messages use LangGraph and record tool calls and results. Document results include the proposal, field mismatches, review response and final document when available. Event and daily synchronization errors are recorded; a failed sync marks the financial data as stale. `run.log` duplicates Python stdout and stderr to the log and terminal during the run, including caught errors and tracebacks. It does not capture output that bypasses Python streams, such as a subprocess writing directly to the terminal. Errors before the output folder is created appear only in the terminal.
 
-The document pipeline is connected; the existing unrelated daily service hook still reports `scheduler_unavailable`. See `penny/documents/README.md` for the integration interface. Telegram is not called by a simulation; test the real bot separately with synthetic data.
+The document pipeline is connected; see `penny/documents/README.md` for the integration interface. Telegram is not called by a simulation; test the real bot separately with synthetic data.

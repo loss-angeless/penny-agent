@@ -13,7 +13,7 @@ import re
 from typing import Any, Literal, Mapping, TypedDict
 
 
-Kind = Literal["income", "expense", "refund"]
+Kind = Literal["income", "expense", "refund", "withdrawal"]
 Source = Literal["mock_bank", "csv", "json", "manual"]
 DocumentType = Literal["bill", "receipt", "invoice", "contract", "unknown"]
 DocumentStatus = Literal["pending_review", "confirmed", "rejected"]
@@ -27,7 +27,7 @@ class Transaction(TypedDict):
     currency: str               # EUR in MVP
     description: str
     merchant: str | None
-    category: str
+    category: str | None
     kind: Kind
     source: Source
     external_id: str | None
@@ -62,21 +62,6 @@ class Budget(TypedDict):
     month: str                # YYYY-MM
     category: str
     limit_cents: int
-
-
-class SavingsGoal(TypedDict):
-    goal_id: str
-    profile_id: str
-    name: str
-    target_cents: int
-    deadline: str             # YYYY-MM-DD
-
-
-class SavingsContribution(TypedDict):
-    contribution_id: str
-    goal_id: str
-    date: str
-    amount_cents: int
 
 
 class Document(TypedDict):
@@ -139,10 +124,10 @@ def validate_transaction(value: Mapping[str, Any]) -> Transaction:
     _valid_date(value["posted_at"], "posted_at")
     if value["currency"] != "EUR":
         raise ValueError("currency must be EUR")
-    if value["kind"] not in ("income", "expense", "refund"):
+    if value["kind"] not in ("income", "expense", "refund", "withdrawal"):
         raise ValueError("invalid transaction kind")
-    if (value["kind"] == "expense") != (value["amount_cents"] < 0):
-        raise ValueError("expense must be negative; income/refund must be positive")
+    if (value["kind"] in ("expense", "withdrawal")) != (value["amount_cents"] < 0):
+        raise ValueError("expense/withdrawal must be negative; income/refund must be positive")
     if value["source"] not in ("mock_bank", "csv", "json", "manual"):
         raise ValueError("invalid transaction source")
     for key in ("merchant", "external_id"):
@@ -150,6 +135,10 @@ def validate_transaction(value: Mapping[str, Any]) -> Transaction:
             raise ValueError(f"{key}: must be a string or null")
     category_types = _category_types()
     category = value["category"]
+    if value["kind"] == "withdrawal":
+        if category is not None or value["source"] != "mock_bank":
+            raise ValueError("withdrawals must be uncategorized bank transactions")
+        return dict(value)  # type: ignore[return-value]
     if category not in category_types:
         raise ValueError(f"unknown category: {category}")
     if value["kind"] == "income" and category_types[category] != "income":

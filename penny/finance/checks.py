@@ -2,15 +2,12 @@ from datetime import date, timedelta
 
 from penny.finance.calculations import compute_expense_report
 from penny.finance.budgets import budget_status
-from penny.finance.savings import savings_progress
 from penny.finance.alerts import evaluate_thresholds
 
 
 def run_financial_check(
     transactions,
     budgets,
-    savings_goals,
-    savings_contributions,
     as_of_date: str,
     settings: dict | None = None,
     previous_alerts=(),
@@ -29,7 +26,6 @@ def run_financial_check(
         tx for tx in transactions
         if tx["posted_at"] < end
     ]
-    contributions = list(savings_contributions)
 
     report = compute_expense_report(
         transactions, start, end
@@ -43,11 +39,6 @@ def run_financial_check(
         critical_pct=settings.get("critical_threshold_pct", 100),
     )
 
-    savings = [
-        savings_progress(goal, contributions, as_of_date)
-        for goal in savings_goals
-    ]
-
     alerts = evaluate_thresholds(
         statuses, settings, previous_alerts
     )
@@ -57,6 +48,5 @@ def run_financial_check(
         "report": report,
         "budget_status": statuses,
         "budget_alerts": alerts,
-        "savings_status": savings,
         "suggestions_data": [],
     }

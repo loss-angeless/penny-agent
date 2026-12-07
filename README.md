@@ -60,9 +60,9 @@ Start the bot:
 python -m penny --config config/normal.yml
 ```
 
-Send `/start` in the same private chat and follow the setup wizard. Choose Revoloot to create a fictional bank from the dataset paths in `config/normal.yml`, or upload a CSV in Penny's transaction format. Stop the bot with `Ctrl+C`.
+Send `/start` in the same private chat and follow the setup wizard. Connect Revoloot, the fictional bank configured in `config/normal.yml`, then confirm or correct the detected monthly income. Stop the bot with `Ctrl+C`.
 
-After setup, use `/checkin` to enable or pause proactive checks and set a weekly limit. The scheduler starts with the bot and checks at 09:00 Europe/Rome by default; change `proactive.daily_time` in `config/normal.yml` if needed. No financial or document event providers are connected yet, so it will not invent or send reports. Each new session starts with check-ins disabled. To keep an existing session, set `session.resume` to its folder name in `output/`.
+After setup, `/menu` lists the commands. Use `/budget` to configure the budget, `/income` to change the reference income and `/proactive` to configure or pause the shared proactive cycle. By default the cycle wakes at 09:00, 15:00 and 21:00 Europe/Rome; the bot must be running. CSV/JSON uploads after setup are cash expenses. To resume a session, set `session.resume` to its folder name in `output/`.
 
 ## Simulation setup
 

@@ -96,8 +96,6 @@ class DatasetTest(unittest.TestCase):
             months = {t["posted_at"][:7] for t in self.dataset[pid]["transactions"]}
             self.assertEqual(len(months), 12)
             self.assertEqual(months | {ref.DEMO_MONTH}, {b["month"] for b in self.dataset[pid]["config"]["budgets"]})
-            self.assertTrue(all(c["date"] < ref.HISTORY_END
-                                for c in self.dataset[pid]["config"]["savings_contributions"]))
 
     def test_document_candidates_match_ledger(self):
         for pid in PROFILES:
@@ -222,21 +220,19 @@ class ScenarioRunTest(unittest.TestCase):
                     with patch('penny.documents.pipeline.extract_text_from_image', return_value=scan_text):
                         run_dir = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SendFirst())
                     records = read_json(run_dir / "events.json")
-                    checkins = {r["day"]: r["response"] for r in records
-                                if r["type"] == "checkin" and r["feature"] == "budget"}
-                    self.assertEqual(len(checkins), 14)
-                    self.assertEqual(checkins[5]["status"], "recorded")
-                    self.assertEqual(checkins[7]["status"], "recorded")
-                    self.assertEqual(checkins[8]["status"], "duplicate")
-                    self.assertEqual(checkins[5]["event_id"], f"finance:{pid}:2026-12:{CATEGORY[pid]}:80")
-                    self.assertEqual(checkins[7]["event_id"], f"finance:{pid}:2026-12:{CATEGORY[pid]}:100")
+                    wakes = [r for r in records if r['type'] == 'proactive_wake']
+                    self.assertEqual(len(wakes), 42)
+                    selected = [ident for wake in wakes for ident in wake['response']['selected_ids']]
+                    self.assertEqual(len(selected), len(set(selected)))
+                    self.assertIn(f"finance:{pid}:2026-12:{CATEGORY[pid]}:80", selected)
+                    self.assertIn(f"finance:{pid}:2026-12:{CATEGORY[pid]}:100", selected)
                     uploads = [r for r in records if r["type"] == "upload_document"]
                     self.assertEqual(len(uploads), 4 if pid == "A" else 3)
                     self.assertTrue(all(r["day"] == 3 for r in uploads))
                     self.assertTrue(all(r.get('document_evaluation', {}).get('extraction_passed') for r in uploads), uploads)
                     self.assertTrue(all(r.get('document_evaluation', {}).get('final_matches_labels') for r in uploads), uploads)
                     checks = [r for r in records if "expected_balance_cents" in r]
-                    self.assertEqual(len(checks), 5)
+                    self.assertEqual(len(checks), 7)
                     self.assertTrue(all(r.get("passed") for r in checks), checks)
                     self.assertFalse([r for r in records if "error" in r])
                     self.assertEqual(len([r for r in records if r["type"] == "bank_sync"]), 14)

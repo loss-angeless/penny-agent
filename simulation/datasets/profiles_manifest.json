@@ -25,6 +25,8 @@
     }
   },
   "files_sha256": {
+    "cash_A.csv": "27e3672e116d9b42b7c5d575e14745fd78adf261b6b13499d571c47e7dd678d7",
+    "cash_B.csv": "b22918169e4d8befc22304e2b7c7fe661bca74fe7155616a101adc5704064f92",
     "demo_events_A.csv": "2f63378bc4b136df03eb4a3805c734d795d95542a340fb17e837a59b6e136031",
     "demo_events_A.json": "78b53808d78069c6b35137b3cecfcf9f153c7b4984bc30235b5faa0b8d42c9e5",
     "demo_events_B.csv": "a79798347cf4a3b64d3bd9daf9754cac9f09083ab111156899403f77e4beb699",
@@ -32,9 +34,9 @@
     "document_candidates.json": "93c6c367caec27c6cd6500cfc8fc1c8a70a07045e8481faf1d47510a90f7e052",
     "profile_A.csv": "439ee7050fa260ddf34b6c864e7141e99e67951a8658b9454afeef2862e0bb71",
     "profile_A.json": "d741d124956104a71b016cbcfe9b30e639042541ea47269d13ceac5ff8ea05db",
-    "profile_A_config.json": "fbd06dfdb4b82b7ef8519fa7741c55415ff03b62dac7a2e216615a42adb5f05a",
+    "profile_A_config.json": "6809d590d920dfe14055f93773c7d52138bd89aa2b77b19260cc34deb25726bd",
     "profile_B.csv": "cd69fa6e4b48d8b585f1fc33acf4bcd5ea9b091b27956fd2d0ac812837667dc3",
     "profile_B.json": "e0cc7ba38d59bb576808cd4a7c31e570b64c1455232212da3efbe8fd02be181d",
-    "profile_B_config.json": "83e3a9342d1b72f0c8448d7343af0c5990caf42ae1a5b733df928de9ff10d4bd"
+    "profile_B_config.json": "92db48182d5a5c5cbef92f00ccddc327890de2c5bdb0638e9744f657c040afb4"
   }
 }

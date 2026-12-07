@@ -1,6 +1,6 @@
 # Finance
 
-This package implements deterministic financial calculations, monitoring and the financial event provider. See `docs/financial_agent.md`.
+This package implements deterministic financial calculations, monitoring and the financial event provider. See the [shared project overview](../../docs/plans/00_Project_Overview.md).
 
 ## Proactive integration
 

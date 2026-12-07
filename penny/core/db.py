@@ -39,8 +39,6 @@ class PennyDB:
             ("settings", ("profile_id", "telegram_chat_id", "report_frequency_days",
                           "warning_threshold_pct", "critical_threshold_pct", "notifications_enabled")),
             ("budgets", ("budget_id", "profile_id", "month", "category", "limit_cents")),
-            ("savings_goals", ("goal_id", "profile_id", "name", "target_cents", "deadline")),
-            ("savings_contributions", ("contribution_id", "goal_id", "date", "amount_cents")),
         )
 
         with self.connection:
@@ -94,7 +92,6 @@ class PennyDB:
                     + self.connection.execute("SELECT COUNT(*) FROM import_batches WHERE account_id = ?", (account["account_id"],)).fetchone()[0]
                     + self.connection.execute("SELECT COUNT(*) FROM documents WHERE profile_id = ?", (account["profile_id"],)).fetchone()[0]
                     + self.connection.execute("SELECT COUNT(*) FROM budgets WHERE profile_id = ?", (account["profile_id"],)).fetchone()[0]
-                    + self.connection.execute("SELECT COUNT(*) FROM savings_goals WHERE profile_id = ?", (account["profile_id"],)).fetchone()[0]
                 )
                 if saved is None or dict(saved) != profile or existing["profile_id"] != account["profile_id"] or related:
                     raise ValueError("The account already contains data; its initial setup cannot be replaced")
@@ -112,7 +109,7 @@ class PennyDB:
     def get_balance(self, account_id: str) -> dict:
         account = self.get_account_info(account_id)
         total = self.connection.execute(
-            "SELECT COALESCE(SUM(amount_cents), 0) FROM transactions WHERE account_id = ?", (account_id,)
+            "SELECT COALESCE(SUM(amount_cents), 0) FROM transactions WHERE account_id = ? AND source NOT IN ('csv','json')", (account_id,)
         ).fetchone()[0]
 
         return {
@@ -168,6 +165,8 @@ class PennyDB:
                     row = validate_transaction(value)
                     if row["account_id"] != account_id:
                         raise ValueError("account_id does not match the requested account")
+                    if channel == 'mock_bank' and row['source'] != 'mock_bank':
+                        raise ValueError('Bank transaction must have mock_bank source')
 
                     matches = self.connection.execute(
                         "SELECT * FROM transactions WHERE transaction_id = ? OR (account_id = ? AND external_id = ?)",

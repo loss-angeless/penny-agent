@@ -1,0 +1,241 @@
+"""One shared proactive decision and durable outbox per wake."""
+from datetime import datetime, timedelta, timezone
+import json
+from uuid import uuid4
+import asyncio
+from datetime import time
+
+from penny.core.autonomy import Autonomy
+from penny.core.proactive import CheckContext, get_providers, normalize_candidate
+
+
+class CentralProactive:
+    def __init__(self, db, account_id, database, decider, providers=None):
+        self.db, self.account_id, self.database = db, account_id, database
+        self.decider = decider
+        self.providers = tuple(get_providers() if providers is None else providers)
+        self.store = Autonomy(db, account_id)
+        db.connection.executescript('''
+            CREATE TABLE IF NOT EXISTS central_outbox (
+                id TEXT PRIMARY KEY, account_id TEXT NOT NULL, message TEXT NOT NULL,
+                event_ids TEXT NOT NULL, reminder_ids TEXT NOT NULL,
+                status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+                next_attempt_at TEXT, possibly_sent INTEGER NOT NULL DEFAULT 0,
+                base_message TEXT
+            );
+            CREATE TABLE IF NOT EXISTS central_handled (
+                account_id TEXT NOT NULL, event_id TEXT NOT NULL,
+                status TEXT NOT NULL, PRIMARY KEY(account_id, event_id)
+            );
+        ''')
+        columns = {row[1] for row in db.connection.execute('PRAGMA table_info(central_outbox)')}
+        if 'base_message' not in columns:
+            db.connection.execute('ALTER TABLE central_outbox ADD COLUMN base_message TEXT')
+            db.connection.commit()
+
+    def known(self, event_id):
+        return bool(self.db.connection.execute('SELECT 1 FROM central_handled WHERE account_id=? AND event_id=?', (self.account_id, event_id)).fetchone())
+
+    async def wake(self, now, stale=False, last_sync=None, manual_candidates=()):
+        settings = self.store.state()
+        if not settings['enabled']:
+            return {'status': 'paused'}
+        context = CheckContext(self.account_id, now.date(), self.database, stale, last_sync, stale)
+        candidates, errors = [], []
+        for provider in self.providers:
+            try:
+                candidates.extend(await provider.collect(context))
+            except Exception as exc:
+                errors.append(f'{type(provider).__name__}: {type(exc).__name__}')
+        candidates.extend(manual_candidates)
+        items = []
+        for value in candidates:
+            try:
+                item = normalize_candidate(value, allow_legacy=True)
+                if item.get('source') == 'documents':
+                    item['event_id'] += ':' + now.date().isoformat()
+                if not self.known(item['event_id']):
+                    items.append(item)
+            except ValueError:
+                errors.append('invalid_candidate')
+        reminders = [r for r in self.store.due(now) if not self.known('reminder:' + r['reminder_id'])]
+        decision = {'status': 'no_candidate'}
+        if items or hasattr(self.decider, 'model'):
+            try:
+                self.decider.recent_checks = self.store.history()
+                self.decider.response_preference = settings['response_preference']
+                from penny.core.proactive import ProactiveDecision
+                if isinstance(self.decider, ProactiveDecision):
+                    from penny.agent.finance_tools import finance_tools
+                    from penny.agent.document_tools import document_tools
+                    from penny.agent.skills_tools import read_skill
+                    clock = {'date': now.date()}
+                    self.decider.wake_tools = finance_tools(self.db, None, self.account_id, clock) + document_tools(self.db, self.account_id, clock) + [read_skill]
+                if hasattr(self.decider, 'choose'):
+                    decision = await self.decider.choose(items, now.date(), stale, last_sync)
+                else:
+                    decision = await self.decider.decide(items[0], now.date())
+                    if decision.get('status') == 'ready':
+                        decision = {**decision, 'event_id': items[0]['event_id']}
+            except Exception:
+                decision = {'status': 'error', 'reason': 'decision_unavailable'}
+        selected_ids = decision.get('event_ids') or ([decision.get('event_id')] if decision.get('event_id') else []) if decision.get('status') == 'ready' else []
+        if not isinstance(selected_ids, list) or any(ident not in {item['event_id'] for item in items} for ident in selected_ids):
+            selected_ids = []
+        text = decision.get('message', '').strip() if selected_ids and isinstance(decision.get('message'), str) else ''
+        if not text:
+            selected_ids = []
+        parts = [text] if text else []
+        if reminders:
+            parts.append('Financial reminders:\n' + '\n'.join('- ' + item['description'] + ' (' + item['due_at'].replace('T', ' ') + ')' for item in reminders))
+        ids = selected_ids + ['reminder:' + r['reminder_id'] for r in reminders]
+        with self.db.connection:
+            # A report that the model intentionally declined is not offered again.
+            if decision.get('status') in ('ready', 'skipped'):
+                for item in items:
+                    if item.get('feature') == 'report' and item['event_id'] not in selected_ids:
+                        self.db.connection.execute("INSERT OR IGNORE INTO central_handled VALUES (?,?,'skipped')", (self.account_id, item['event_id']))
+            if parts:
+                outbox_id = uuid4().hex
+                self.db.connection.execute('INSERT INTO central_outbox(id,account_id,message,event_ids,reminder_ids,status,base_message) VALUES (?,?,?,?,?,?,?)',
+                    (outbox_id, self.account_id, '\n\n'.join(parts), json.dumps(ids), json.dumps([r['reminder_id'] for r in reminders]), 'pending', text))
+                for ident in ids:
+                    self.db.connection.execute("INSERT OR IGNORE INTO central_handled VALUES (?,?,'reserved')", (self.account_id, ident))
+            else:
+                outbox_id = None
+        result = {'status': 'checked', 'candidates': items, 'candidate_ids': [i['event_id'] for i in items], 'decision': decision.get('status'),
+                  'selected': selected_ids[0] if selected_ids else None, 'selected_ids': selected_ids, 'reminders': [r['reminder_id'] for r in reminders], 'outbox_id': outbox_id, 'errors': errors}
+        self.store.record(now, result)
+        return result
+
+    async def deliver(self, now, send):
+        if not self.store.state()['enabled']:
+            return []
+        utc = now.astimezone(timezone.utc)
+        with self.db.connection:
+            self.db.connection.execute("UPDATE central_outbox SET status='uncertain',possibly_sent=1 WHERE account_id=? AND status='in_flight' AND attempts>=3 AND next_attempt_at<=?", (self.account_id, utc.isoformat()))
+        rows = self.db.connection.execute("SELECT * FROM central_outbox WHERE account_id=? AND status IN ('pending','retry','in_flight') AND attempts<3 AND (next_attempt_at IS NULL OR next_attempt_at<=?) ORDER BY rowid", (self.account_id, utc.isoformat())).fetchall()
+        results = []
+        for row in rows:
+            reminder_ids = json.loads(row['reminder_ids'])
+            event_ids = json.loads(row['event_ids'])
+            message = row['message']
+            if row['base_message'] is not None and reminder_ids:
+                # The user may cancel or reschedule a reminder after reservation.
+                from zoneinfo import ZoneInfo
+                local_now = now.astimezone(ZoneInfo('Europe/Rome')).replace(tzinfo=None)
+                due = {item['reminder_id']: item for item in self.store.due(local_now)}
+                reminders = [due[ident] for ident in reminder_ids if ident in due]
+                remaining_ids = [item['reminder_id'] for item in reminders]
+                removed = set(reminder_ids) - set(remaining_ids)
+                event_ids = [ident for ident in event_ids if not (ident.startswith('reminder:') and ident[len('reminder:'):] in removed)]
+                parts = [row['base_message']] if row['base_message'] else []
+                if reminders:
+                    parts.append('Financial reminders:\n' + '\n'.join('- ' + item['description'] + ' (' + item['due_at'].replace('T', ' ') + ')' for item in reminders))
+                message = '\n\n'.join(parts)
+                with self.db.connection:
+                    for ident in removed:
+                        self.db.connection.execute("DELETE FROM central_handled WHERE account_id=? AND event_id=? AND status='reserved'", (self.account_id, 'reminder:' + ident))
+                    self.db.connection.execute('UPDATE central_outbox SET message=?,event_ids=?,reminder_ids=?,status=? WHERE id=?',
+                        (message, json.dumps(event_ids), json.dumps(remaining_ids), row['status'] if message else 'cancelled', row['id']))
+                reminder_ids = remaining_ids
+                if not message:
+                    results.append({'id': row['id'], 'status': 'cancelled'})
+                    continue
+            with self.db.connection:
+                self.db.connection.execute("UPDATE central_outbox SET status='in_flight',attempts=attempts+1,next_attempt_at=?,possibly_sent=CASE WHEN status='in_flight' THEN 1 ELSE possibly_sent END WHERE id=?", ((utc + timedelta(seconds=120)).isoformat(), row['id']))
+            try:
+                await send(message)
+            except Exception as exc:
+                attempts = row['attempts'] + 1
+                status = 'uncertain' if attempts >= 3 else 'retry'
+                with self.db.connection:
+                    self.db.connection.execute('UPDATE central_outbox SET status=?,next_attempt_at=?,possibly_sent=1 WHERE id=?', (status, (utc + timedelta(seconds=30)).isoformat(), row['id']))
+                results.append({'id': row['id'], 'status': status, 'error': type(exc).__name__})
+                continue
+            with self.db.connection:
+                self.db.connection.execute("UPDATE central_outbox SET status='sent',next_attempt_at=NULL WHERE id=?", (row['id'],))
+                for ident in event_ids:
+                    self.db.connection.execute("UPDATE central_handled SET status='sent' WHERE account_id=? AND event_id=?", (self.account_id, ident))
+                for ident in reminder_ids:
+                    self.db.connection.execute("UPDATE autonomy_reminders SET status='sent' WHERE account_id=? AND reminder_id=?", (self.account_id, ident))
+            results.append({'id': row['id'], 'status': 'sent'})
+        return results
+
+
+class CentralScheduler:
+    """Schedule bank refresh separately from model wakes."""
+    def __init__(self, session, account_id, config, bot, chat_id, *, clock=None, decider=None, resumed=False):
+        from penny.core.proactive import ProactiveDecision
+        self.session, self.account_id, self.config = session, account_id, config
+        self.bot, self.chat_id, self.resumed = bot, chat_id, resumed
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.decider = decider or ProactiveDecision(config['model'])
+
+    async def sync(self, db, now):
+        from penny.bank.client import connect_bank
+        from penny.bank.sync import sync_transactions
+        from revoloot.store import MockBankStore
+        store = Autonomy(db, self.account_id)
+        cutoff = now.date() - timedelta(days=1)
+        try:
+            bank_path = self.session.path / 'bank.db'
+            if not bank_path.is_file():
+                raise FileNotFoundError('Bank database is missing')
+            bank_clock = MockBankStore(bank_path)
+            try:
+                bank_clock.set_date(now.date())
+            finally:
+                bank_clock.close()
+            async with connect_bank(bank_path) as bank:
+                await sync_transactions(bank, db, self.account_id, cutoff)
+            store.update(last_sync_day=cutoff.isoformat())
+            (self.session.path / 'bank_sync.json').write_text(json.dumps({'date': cutoff.isoformat()}), encoding='utf-8')
+            return False, cutoff.isoformat()
+        except Exception:
+            return True, store.state()['last_sync_day']
+
+    async def run(self):
+        from zoneinfo import ZoneInfo
+        from penny.core.autonomy import wake_times
+        from penny.core.db import PennyDB
+        from penny.core.wizard import Wizard
+        rome = ZoneInfo('Europe/Rome')
+        first = True
+        sync_attempt_day = None
+        while True:
+            now = self.clock().astimezone(rome)
+            try:
+                if Wizard(self.session, self.account_id, self.config).done:
+                    db = PennyDB(self.session.database)
+                    try:
+                        store = Autonomy(db, self.account_id)
+                        state = store.state()
+                        sync_due = now.time().replace(tzinfo=None) >= time(1) and state['last_sync_day'] != (now.date() - timedelta(days=1)).isoformat() and sync_attempt_day != now.date()
+                        if sync_due:
+                            sync_attempt_day = now.date()
+                            stale, last = await self.sync(db, now)
+                        else:
+                            last = state['last_sync_day']
+                            stale = not last or last < (now.date() - timedelta(days=1)).isoformat()
+                        last_wake = datetime.fromisoformat(state['last_wake']) if state['last_wake'] else None
+                        slots = [datetime.combine(now.date(), t, rome) for t in wake_times(state['wakes_per_day'])]
+                        due = any(slot <= now and (last_wake is None or slot > last_wake) for slot in slots)
+                        catchup = first and self.resumed and last_wake is not None and last_wake.date() < now.date()
+                        engine = CentralProactive(db, self.account_id, self.session.database, self.decider)
+                        if state['enabled'] and (due or catchup):
+                            if stale and not sync_due:
+                                stale, last = await self.sync(db, now)
+                            result = await engine.wake(now, stale, last)
+                            with (self.session.path / 'proactive_events.jsonl').open('a', encoding='utf-8') as log:
+                                log.write(json.dumps({'time': now.isoformat(), **result}, ensure_ascii=False) + '\n')
+                        await engine.deliver(now, lambda text: self.bot.send_message(chat_id=self.chat_id, text=text))
+                    finally:
+                        db.close()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                with (self.session.path / 'proactive_events.jsonl').open('a', encoding='utf-8') as log:
+                    log.write(json.dumps({'time': now.isoformat(), 'status': 'error', 'error': type(exc).__name__}) + '\n')
+            first = False
+            await asyncio.sleep(15)

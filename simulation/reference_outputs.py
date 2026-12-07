@@ -13,12 +13,12 @@ Definitions (data contract v2.0 proposal):
 - ranges are [start, end): start included, end excluded;
 - spent_cents = -(sum of expense + refund rows): positive when money is spent,
   refunds reduce it and it can become negative; income is never spending;
-- income_cents = sum of `income` rows; net_cents = sum of all rows;
-- balance = opening_balance_cents + sum of amount_cents with posted_at < date;
+- income_cents = sum of `income` rows; net_cents = income minus net spending;
+- withdrawals are shown separately and are not expenses;
+- bank balance = opening balance plus bank transactions before the date; cash expenses do not debit the bank;
 - budget level: critical if spent*100 >= limit*critical_pct, warning if
   spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);
 - threshold event_key: "<profile>:<YYYY-MM>:<category>:<threshold>";
-- savings: progress = sum of contributions dated <= as_of_date.
 """
 from __future__ import annotations
 
@@ -35,7 +35,6 @@ QUESTIONS_FILE = Path(__file__).resolve().parent / "llm_questions.json"
 HISTORY_START = "2025-12-01"
 HISTORY_END = "2026-12-01"   # excluded
 DEMO_MONTH = "2026-12"
-SAVINGS_AS_OF = "2026-11-30"
 
 
 # --------------------------------------------------------------------------- basic functions
@@ -62,7 +61,7 @@ def month_bounds(month: str) -> tuple[str, str]:
 
 def summarize(transactions: Iterable[dict], start: str, end: str) -> dict:
     """Totals for the period [start, end)."""
-    income = spent = count = 0
+    income = spent = withdrawals = count = 0
     spent_by_category: dict[str, int] = defaultdict(int)
     income_by_category: dict[str, int] = defaultdict(int)
     for tx in transactions:
@@ -72,12 +71,14 @@ def summarize(transactions: Iterable[dict], start: str, end: str) -> dict:
         if tx["kind"] == "income":
             income += tx["amount_cents"]
             income_by_category[tx["category"]] += tx["amount_cents"]
+        elif tx["kind"] == "withdrawal":
+            withdrawals -= tx["amount_cents"]
         else:  # expense (negative) or refund (positive)
             spent -= tx["amount_cents"]
             spent_by_category[tx["category"]] -= tx["amount_cents"]
     return {
         "start": start, "end": end, "transaction_count": count,
-        "income_cents": income, "spent_cents": spent, "net_cents": income - spent,
+        "income_cents": income, "spent_cents": spent, "withdrawals_cents": withdrawals, "net_cents": income - spent,
         "spent_by_category": dict(sorted(spent_by_category.items())),
         "income_by_category": dict(sorted(income_by_category.items())),
     }
@@ -85,7 +86,8 @@ def summarize(transactions: Iterable[dict], start: str, end: str) -> dict:
 
 def balance(opening_cents: int, transactions: Iterable[dict], before: str | None = None) -> int:
     return opening_cents + sum(tx["amount_cents"] for tx in transactions
-                               if before is None or tx["posted_at"] < before)
+                               if tx.get('source') not in ('csv', 'json')
+                               and (before is None or tx["posted_at"] < before))
 
 
 def reached_thresholds(spent: int, limit: int, thresholds: Iterable[int]) -> list[int]:
@@ -110,18 +112,6 @@ def new_alerts(reached_keys: Iterable[str], previous_keys: Iterable[str]) -> lis
     """Alerts to send now: thresholds reached that were not already notified."""
     previous = set(previous_keys)
     return [key for key in reached_keys if key not in previous]
-
-
-def savings_progress(goal: dict, contributions: Iterable[dict], as_of: str) -> dict:
-    mine = [c for c in contributions if c["goal_id"] == goal["goal_id"] and c["date"] <= as_of]
-    progress = sum(c["amount_cents"] for c in mine)
-    target = goal["target_cents"]
-    return {
-        "name": goal["name"], "target_cents": target, "progress_cents": progress,
-        "remaining_cents": max(target - progress, 0),
-        "progress_pct": round(progress * 100 / target, 1),
-        "contributions_count": len(mine), "deadline": goal["deadline"], "as_of_date": as_of,
-    }
 
 
 def simulate_import(existing_keys: set[tuple[str, str]], rows: Iterable[dict]) -> dict:
@@ -221,9 +211,6 @@ def profile_results(profile_id: str, config: dict, history: list[dict], demo: li
             "transaction_id", "vendor", "amount_cents", "issue_date", "due_date",
             "billing_period_start", "billing_period_end")}
 
-    savings = {g["goal_id"]: savings_progress(g, config["savings_contributions"], SAVINGS_AS_OF)
-               for g in config["savings_goals"]}
-
     return {
         "opening_balance_cents": opening,
         "closing_balance_cents": closing,
@@ -237,7 +224,6 @@ def profile_results(profile_id: str, config: dict, history: list[dict], demo: li
         "budget_status": budget_status,
         "budget_alerts_by_month": alerts_by_month,
         "threshold_events_history": history_keys,
-        "savings": savings,
         "min_daily_balance": min_balance,
         "derived": {
             "lowest_income_month": min(months, key=lambda m: months[m]["income_cents"]),

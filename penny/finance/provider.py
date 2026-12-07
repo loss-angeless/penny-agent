@@ -38,6 +38,8 @@ class FinancialEventProvider:
             repo = FinancialRepository(db, context.account_id)
             preferences = Preferences(db, context.account_id)
             settings = repo.get_settings()
+            from penny.core.autonomy import Autonomy
+            autonomous = Autonomy(db, context.account_id).state()
 
             result = repo.financial_check(
                 context.current_date.isoformat()
@@ -52,7 +54,7 @@ class FinancialEventProvider:
                     facts[f"{field}_display"] = money(facts[f"{field}_cents"], currency)
                 events.append({**event, "feature": "budget", "facts": facts})
 
-            frequency = settings["report_frequency_days"]
+            frequency = autonomous["report_days"]
 
             start, end = completed_period(
                 context.current_date, frequency
@@ -61,7 +63,7 @@ class FinancialEventProvider:
             rows = repo.get_transactions(start, end)
             report = compute_expense_report(rows, start, end)
 
-            if preferences.state('report')['enabled'] and report["transaction_count"] > 0:
+            if report["transaction_count"] > 0:
                 event_id = (
                     f"{repo.profile_id}:report:{start}:{end}"
                 )
@@ -84,6 +86,9 @@ class FinancialEventProvider:
                         ),
                         "spent_display": money(
                             report["spent_cents"], currency
+                        ),
+                        "withdrawals_display": money(
+                            report["withdrawals_cents"], currency
                         ),
                         "net_display": money(
                             report["net_cents"], currency

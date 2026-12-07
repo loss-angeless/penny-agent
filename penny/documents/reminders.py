@@ -22,11 +22,6 @@ class DocumentReminderProvider:
         try:
             profile_id = db.get_account_info(context.account_id)["profile_id"]
             days = self.days
-            if db.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proactive_preferences'").fetchone():
-                setting = db.connection.execute("SELECT enabled,frequency_days FROM proactive_preferences WHERE account_id=? AND feature='documents'", (context.account_id,)).fetchone()
-                if not setting or not setting['enabled']:
-                    return []
-                days = setting['frequency_days']
             rows = db.connection.execute(
                 """SELECT document_id, document_type, service_type, vendor,
                           amount_cents, due_date, status

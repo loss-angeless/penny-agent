@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import json
 import sys
 
@@ -14,18 +15,14 @@ from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
-from penny.core.checkin import evaluate_candidates
-from penny.core.preferences import Preferences, SimulationCategory, FEATURES
-from penny.core.proactive import (
-    ProactiveDecision,
-    normalize_candidate,
-    CheckContext,
-    get_providers,
-    candidate_feature,
-)
-from simulation.output import RunOutput, _run_identity
+from penny.core.preferences import Preferences, FEATURES
+from penny.core.proactive import ProactiveDecision
+from simulation.output import RunOutput
 from simulation.scenario import load_scenario
 from penny.agent.finance_tools import finance_tools
+from penny.agent.memory_tools import memory_tools
+from penny.core.autonomy import Autonomy, wake_times
+from penny.core.central_proactive import CentralProactive
 from penny.agent.document_tools import document_tools
 from penny.documents.pipeline import DocumentPipeline
 
@@ -116,7 +113,7 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
             _handle_document(event, service, output, result)
         elif kind == "bank_transaction":
             result["response"] = bank.add_transactions(account_id, [event["transaction"]])
-            result["sync"] = await sync_transactions(session, db, account_id, current_date)
+            result["sync"] = await sync_transactions(session, db, account_id, current_date - timedelta(days=1))
         elif kind == "checkin_candidate":
             result["candidate"] = event.get("candidate")
             result["response"] = {"type": "candidate_queued"}
@@ -136,24 +133,15 @@ async def _run_days(scenario, service, db, bank, session,
 
     account_id = scenario.account["account_id"]
 
-    manual_features = set()
-    for events in scenario.events_by_day.values():
-        for event in events:
-            if event['type'] == 'checkin_candidate' and isinstance(event.get('candidate'), dict):
-                try:
-                    manual_features.add(candidate_feature(event['candidate']))
-                except ValueError:
-                    pass
-    providers = get_providers()
-
     for day in range(1, scenario.duration_days + 1):
         current_date = scenario.start + timedelta(days=day - 1)
         clock["date"] = current_date
 
         bank.set_date(current_date)
-        sync = await sync_transactions(
-            session, db, account_id, current_date
-        )
+        try:
+            sync = await sync_transactions(session, db, account_id, current_date - timedelta(days=1))
+        except Exception as exc:
+            sync = {'imported': 0, 'skipped_duplicates': 0, 'errors': [type(exc).__name__]}
 
         results.append({
             "day": day,
@@ -162,23 +150,14 @@ async def _run_days(scenario, service, db, bank, session,
             "response": sync,
         })
 
-        try:
-            tick = service.handle_day(current_date)
-            results.append({
-                "day": day,
-                "date": current_date.isoformat(),
-                "type": "day_tick",
-                "response": tick,
-            })
-        except Exception as exc:
-            results.append({
-                "day": day,
-                "date": current_date.isoformat(),
-                "type": "day_tick",
-                "error": str(exc),
-            })
-            print(f"Day {day} scheduler error: {exc}",
-                  file=sys.stderr, flush=True)
+        # Optional hook for injected simulation services that need a daily clock.
+        if hasattr(service, 'handle_day'):
+            try:
+                tick = service.handle_day(current_date)
+                results.append({"day": day, "date": current_date.isoformat(), "type": "day_tick", "response": tick})
+            except Exception as exc:
+                results.append({"day": day, "date": current_date.isoformat(), "type": "day_tick", "error": str(exc)})
+                print(f"Day {day} service hook error: {exc}", file=sys.stderr, flush=True)
 
         sync_failed = bool(sync.get("errors"))
 
@@ -199,67 +178,19 @@ async def _run_days(scenario, service, db, bank, session,
                     or bool(result.get("response", {}).get("errors"))
                 )
 
-        items = []
-
-        for event in scenario.events_by_day.get(day, []):
-            if event["type"] == "checkin_candidate":
-                try:
-                    candidate = normalize_candidate(
-                        event.get("candidate"),
-                        allow_legacy=True,
-                    )
-                    candidate['feature'] = candidate_feature(candidate)
-                except ValueError as exc:
-                    results.append({'day': day, 'date': current_date.isoformat(),
-                                    'type': 'candidate_error', 'reason': str(exc)})
-                    continue
-                items.append(candidate)
-
-        if providers and any(checkin.state(feature)["enabled"] for feature in FEATURES):
-            context = CheckContext(
-                account_id=account_id,
-                current_date=current_date,
-                database=output.path / "state.db",
-                stale=sync_failed,
-                last_bank_sync=(
-                    None if sync_failed
-                    else current_date.isoformat()
-                ),
-                history_incomplete=sync_failed,
-            )
-
-            errors = []
-            collected = []
-
-            for provider in providers:
-                try:
-                    candidates = await provider.collect(context)
-
-                    for candidate in candidates:
-                        item = normalize_candidate(candidate)
-                        item['feature'] = candidate_feature(item)
-                        if item['feature'] not in manual_features:
-                            items.append(item)
-                            collected.append(item)
-
-                except Exception as exc:
-                    errors.append(str(exc))
-
-            results.append({
-                "day": day,
-                "date": current_date.isoformat(),
-                "type": "provider_collection",
-                "candidates": collected,
-                "errors": errors,
-            })
-
-        for feature in FEATURES:
-            if not checkin.state(feature)['enabled']:
-                continue
-            selected = [item for item in items if isinstance(item, dict) and candidate_feature(item) == feature]
-            response = (await evaluate_candidates(SimulationCategory(checkin, feature), decider, current_date, selected)
-                        if selected else {'status': 'no_candidate'})
-            results.append({'day': day, 'date': current_date.isoformat(), 'type': 'checkin', 'feature': feature, 'response': response})
+        manual = [event.get("candidate") for event in scenario.events_by_day.get(day, [])
+                  if event["type"] == "checkin_candidate" and isinstance(event.get("candidate"), dict)]
+        engine = CentralProactive(db, account_id, output.path / "state.db", decider)
+        state = engine.store.state()
+        for scheduled_time in wake_times(state["wakes_per_day"]):
+            now = datetime.combine(current_date, scheduled_time, ZoneInfo("Europe/Rome"))
+            wake = await engine.wake(now, sync_failed, None if sync_failed else (current_date - timedelta(days=1)).isoformat(), manual)
+            sent = []
+            async def simulated_send(message):
+                sent.append(message)
+            delivery = await engine.deliver(now, simulated_send)
+            results.append({"day": day, "date": current_date.isoformat(), "time": now.isoformat(),
+                            "type": "proactive_wake", "response": wake, "delivery": delivery, "messages": sent})
 
 def _execute_run(config, scenario, output, service_factory, agent_factory, decider_factory):
     output.prepare(config)
@@ -288,6 +219,10 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
 
         service = service_factory(db, account_id)
         checkin = Preferences(db, account_id)
+        autonomy = Autonomy(db, account_id)
+        shared = scenario.profile_data.get("autonomy", {})
+        if shared:
+            autonomy.update(**{key: shared[key] for key in ("enabled", "wakes_per_day", "report_days", "response_preference") if key in shared})
         with db.connection:
             for feature, preferences in scenario.profile_data.get('proactive', {}).items():
                 if feature not in FEATURES: raise ValueError(f'Unknown proactive category: {feature}')
@@ -306,6 +241,7 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
                     *bank_tools(db, session, account_id, clock),
                     *finance_tools(db, session, account_id, clock),
                     *document_tools(db, account_id, clock),
+                    *memory_tools(db, account_id),
                 ]
 
                 agent = agent_factory(config["model"], tools)

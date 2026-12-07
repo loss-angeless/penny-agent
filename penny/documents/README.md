@@ -33,4 +33,4 @@ The simulation evaluator records extraction errors before review and only passes
 
 ## Proactive reminders
 
-`DocumentReminderProvider.collect(context)` returns stable, structured candidates for confirmed document deadlines over the next seven days by default. `/documents` configures this category independently, including look-ahead and weekly maximum. The agent can remain silent. The provider reuses the shared SQLite database and scheduler and does not send messages directly. A confirmed document is not necessarily unpaid: payment-state tracking is not implemented.
+`DocumentReminderProvider.collect(context)` returns structured candidates for confirmed document deadlines over the next seven days by default. The shared proactive cycle decides whether to send a message; `/proactive` configures its schedule and pause. The provider reuses the shared SQLite database and does not send messages directly. A confirmed document is not necessarily unpaid: payment-state tracking is not implemented yet.

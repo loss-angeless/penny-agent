@@ -1,5 +1,7 @@
 # Penny — Giuseppe Rudi’s personal plan
 
+> **Required before starting:** Read the [shared project overview](00_Project_Overview.md) carefully. It explains the intended end-to-end flows and is the shared target when older handoff notes below are inconsistent. Verify behaviour in your own area; do not assume the target is already working.
+
 **Agent:** Penny · **Repository:** `penny-agent`
 
 **Role:** Core Infrastructure, Mock Bank, MCP Server, Telegram & Onboarding  

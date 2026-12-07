@@ -204,9 +204,7 @@ def budgets_for(profile_id: str, limits: dict[str, int], overrides: dict[tuple[s
 
 
 def proactive_defaults():
-    return {'report': {'enabled': 1, 'weekly_limit': 2, 'frequency_days': 7},
-            'budget': {'enabled': 1, 'weekly_limit': 3, 'warning_pct': 80, 'critical_pct': 100},
-            'documents': {'enabled': 1, 'weekly_limit': 2, 'frequency_days': 7}}
+    return {'budget': {'enabled': 1, 'warning_pct': 80, 'critical_pct': 100}}
 
 
 def settings_for(profile_id: str) -> dict:
@@ -276,15 +274,9 @@ def profile_a(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
                                      "shopping": 15000},
                                {("2026-08", "leisure"): 65000, ("2025-12", "shopping"): 25000,
                                 ("2026-12", "shopping"): 25000}),
-        "savings_goals": [{"goal_id": "A_GOAL_001", "profile_id": "A", "name": "Emergency fund",
-                           "target_cents": 360000, "deadline": "2027-11-30"}],
-        "savings_contributions": [
-            {"contribution_id": f"A_CONT_{i:03d}", "goal_id": "A_GOAL_001",
-             "date": f"2026-{m:02d}-28", "amount_cents": 20000}
-            for i, m in enumerate(range(1, 12), start=1)
-        ],
     }
     config['proactive'] = proactive_defaults()
+    config['autonomy'] = {'enabled': 1, 'wakes_per_day': 3, 'report_days': 7, 'response_preference': ''}
     return config, transactions, documents
 
 
@@ -357,16 +349,9 @@ def profile_b(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
         # Same budget every month: B does not plan for one-off expenses.
         "budgets": budgets_for("B", {"groceries": 26000, "transport": 20000, "leisure": 15000,
                                      "shopping": 10000}, {}),
-        "savings_goals": [{"goal_id": "B_GOAL_001", "profile_id": "B", "name": "Lean-month buffer",
-                           "target_cents": 150000, "deadline": "2026-12-31"}],
-        "savings_contributions": [
-            {"contribution_id": "B_CONT_001", "goal_id": "B_GOAL_001", "date": "2025-12-20", "amount_cents": 10000},
-            {"contribution_id": "B_CONT_002", "goal_id": "B_GOAL_001", "date": "2026-04-28", "amount_cents": 20000},
-            {"contribution_id": "B_CONT_003", "goal_id": "B_GOAL_001", "date": "2026-07-29", "amount_cents": 25000},
-            {"contribution_id": "B_CONT_004", "goal_id": "B_GOAL_001", "date": "2026-10-28", "amount_cents": 15000},
-        ],
     }
     config['proactive'] = proactive_defaults()
+    config['autonomy'] = {'enabled': 1, 'wakes_per_day': 3, 'report_days': 7, 'response_preference': ''}
     return config, transactions, documents
 
 
@@ -448,6 +433,12 @@ def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
             f"profile_{profile_id}_config.json": lambda p, d=data: _write_text(p, json_text(d["config"])),
             f"demo_events_{profile_id}.csv": lambda p, d=data: _write_csv(p, d["demo_events"]),
             f"demo_events_{profile_id}.json": lambda p, d=data: _write_text(p, json_text(d["demo_events"])),
+            f"cash_{profile_id}.csv": lambda p, pid=profile_id: _write_csv(p, [{
+                'transaction_id': f'{pid}_CASH_001', 'account_id': pid, 'posted_at': '2026-12-12',
+                'amount_cents': -3000, 'currency': 'EUR', 'description': 'Cash groceries',
+                'merchant': None, 'category': 'groceries', 'kind': 'expense', 'source': 'csv',
+                'external_id': f'{pid}_CASH_001',
+            }]),
         }
         for name, writer in outputs.items():
             writer(out_dir / name)

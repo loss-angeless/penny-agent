@@ -25,7 +25,6 @@ def test_registered_tools(db):
     assert set(make_tools(db)) == {
         "get_expense_report",
         "get_budget_status",
-        "get_savings_progress",
         "get_financial_summary",
         "get_budget_proposal",
         "get_period_comparison",
@@ -72,19 +71,6 @@ def test_budget_status(db):
     assert rows[0]["limit_display"] == "120.00 EUR"
 
 
-def test_savings_progress(db):
-    result = invoke(
-        make_tools(db),
-        "get_savings_progress",
-    )
-
-    assert result["savings_status"]
-
-    for goal in result["savings_status"]:
-        assert "progress_cents" in goal
-        assert "progress_display" in goal
-
-
 def test_financial_summary(db):
     result = invoke(
         make_tools(db),
@@ -93,7 +79,7 @@ def test_financial_summary(db):
 
     assert result["report"]["spent_cents"] == 131054
     assert "budget_status" in result
-    assert "savings_status" in result
+    assert "savings_status" not in result
 
 
 def test_stale_warning(db):

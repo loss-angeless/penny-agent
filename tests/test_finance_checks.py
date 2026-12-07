@@ -25,26 +25,11 @@ BUDGETS = [{
     "limit_cents": 10000,
 }]
 
-GOALS = [{
-    "goal_id": "G1",
-    "name": "Emergency fund",
-    "target_cents": 100000,
-    "deadline": "2026-12-31",
-}]
-
-CONTRIBUTIONS = [{
-    "goal_id": "G1",
-    "date": "2026-12-01",
-    "amount_cents": 20000,
-}]
-
 
 def run_check(**overrides):
     args = {
         "transactions": TRANSACTIONS,
         "budgets": BUDGETS,
-        "savings_goals": GOALS,
-        "savings_contributions": CONTRIBUTIONS,
         "as_of_date": "2026-12-05",
     }
 
@@ -62,7 +47,7 @@ def test_complete_check():
     assert result["budget_status"][0]["level"] == "warning"
 
     assert len(result["budget_alerts"]) == 1
-    assert result["savings_status"][0]["progress_pct"] == 20.0
+    assert "savings_status" not in result
 
 
 def test_report_consistency():
@@ -77,14 +62,12 @@ def test_empty_data():
     result = run_check(
         transactions=[],
         budgets=[],
-        savings_goals=[],
-        savings_contributions=[],
     )
 
     assert result["report"]["spent_cents"] == 0
     assert result["budget_status"] == []
     assert result["budget_alerts"] == []
-    assert result["savings_status"] == []
+    assert "savings_status" not in result
 
 
 def test_future_transactions():

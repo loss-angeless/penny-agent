@@ -63,26 +63,14 @@ def budget_candidate(step: dict) -> dict:
         "limit": money(budget["limit_cents"]), "remaining": money(budget["remaining_cents"])}}
 
 
-def savings_candidate(profile_id: str, results: dict) -> dict:
-    goal_id, goal = sorted(results["savings"].items())[0]
-    return {"source": "finance", "event_id": f"{profile_id}:2026-12:savings:{goal_id}", "facts": {
-        "kind": "savings_progress", "goal": goal["name"], "progress_cents": goal["progress_cents"],
-        "target_cents": goal["target_cents"], "progress_pct": goal["progress_pct"], "deadline": goal["deadline"],
-        "as_of_date": goal["as_of_date"], "progress": money(goal["progress_cents"]),
-        "target": money(goal["target_cents"])}}
-
-
 def checkin_events(profile_id: str, results: dict) -> list[dict]:
     steps = {step["budget"]["level"]: step for step in results["demo"]["steps"]}
     warning, critical = budget_candidate(steps["warning"]), budget_candidate(steps["critical"])
-    savings = savings_candidate(profile_id, results)
     warning_day, critical_day = day_number(steps["warning"]["posted_at"]), day_number(steps["critical"]["posted_at"])
     if week_start(warning_day) != week_start(warning_day + 1) or week_start(warning_day) == week_start(critical_day):
         raise ValueError("The warning and the next day must share a week; the critical day must be in the next one")
     return [
         {"day": warning_day, "type": "checkin_candidate", "candidate": warning},
-        {"day": warning_day, "type": "checkin_candidate", "candidate": savings},
-        {"day": warning_day + 1, "type": "checkin_candidate", "candidate": savings},
         {"day": critical_day, "type": "checkin_candidate", "candidate": critical},
         {"day": critical_day + 1, "type": "checkin_candidate", "candidate": warning},
     ]
@@ -110,11 +98,21 @@ def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifes
     events += [{"day": DOCUMENT_QUESTION_DAY, "type": "message", "text": q["question"]}
                for q in own if q["intent"] == "documents"]
     demo = load_transactions_csv(DATASET_DIR / f"demo_events_{profile_id}.csv")
+    prior_balance = results['closing_balance_cents']
     for row, step in zip(demo, results["demo"]["steps"], strict=True):
         events.append({"day": day_number(row["posted_at"]), "type": "bank_transaction", "transaction": row,
-                       "expected_balance_cents": step["balance_after_cents"]})
+                       "expected_balance_cents": prior_balance})
+        prior_balance = step['balance_after_cents']
     events.append({"day": FINAL_CHECK_DAY, "type": "message", "text": "/balance",
                    "expected_balance_cents": results["demo"]["final_balance_cents"]})
+    events.append({'day': 11, 'type': 'bank_transaction', 'transaction': {
+        'transaction_id': f'{profile_id}_WITHDRAWAL_001', 'account_id': profile_id,
+        'posted_at': '2026-12-11', 'amount_cents': -20000, 'currency': 'EUR',
+        'description': 'Cash withdrawal', 'merchant': None, 'category': None,
+        'kind': 'withdrawal', 'source': 'mock_bank', 'external_id': f'{profile_id}_WITHDRAWAL_001',
+    }, 'expected_balance_cents': results['demo']['final_balance_cents']})
+    events.append({'day': 12, 'type': 'file', 'file': f'simulation/datasets/cash_{profile_id}.csv',
+                   'expected_balance_cents': results['demo']['final_balance_cents'] - 20000})
     events.sort(key=lambda event: event["day"])  # stable sort: same-day events keep the order above
     return {
         "profile": profile_id,

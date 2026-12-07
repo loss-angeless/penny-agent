@@ -3,7 +3,7 @@ import argparse
 import asyncio
 from contextlib import AsyncExitStack
 from contextlib import suppress
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -19,11 +19,13 @@ from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
 from penny.core.wizard import Wizard, today
 from penny.core.preferences import Preferences, MENU, unknown_command, unknown_command_message
-from penny.core.proactive import ProactiveScheduler, parse_time
-from penny.bank.sync import synced_bank
+from penny.bank.client import connect_bank
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
 from penny.agent.finance_tools import finance_tools
+from penny.agent.memory_tools import memory_tools
+from penny.core.autonomy import Autonomy
+from penny.core.central_proactive import CentralScheduler
 from penny.agent.document_tools import document_tools
 from penny.documents.pipeline import DocumentPipeline
 from penny.documents.review import DocumentReview, format_proposal
@@ -69,16 +71,22 @@ class TelegramHandlers:
         if unknown_command(text):
             await update.effective_message.reply_text(unknown_command_message())
             return
+        if text.strip().lower() == '/help':
+            await update.effective_message.reply_text(MENU)
+            return
         if self.config is not None:
             wizard = Wizard(self.session, self.account_id, self.config)
             if not wizard.done:
+                if text.strip().lower() == '/menu':
+                    await update.effective_message.reply_text(MENU)
+                    return
                 await update.effective_message.reply_text(await wizard.message(text))
                 return
             db = PennyDB(self.session.database)
             try:
                 preferences = Preferences(db, self.account_id)
                 review = DocumentReview(db, self.account_id)
-                if review.state() and text.strip().lower() in ('/report', '/budget', '/documents'):
+                if review.state() and text.strip().lower() in ('/proactive', '/budget'):
                     reply = 'Finish the current document review with confirm or cancel before changing settings.'
                 else:
                     reply = preferences.handle(text, today()) if preferences.handles(text) else None
@@ -89,8 +97,8 @@ class TelegramHandlers:
             if reply is not None:
                 await update.effective_message.reply_text(reply)
                 return
-            if not text.startswith("/") or text.strip() in ("/balance", "/saldo"):
-                question = "What is my current account balance?" if text.strip() in ("/balance", "/saldo") else text
+            if not text.startswith("/") or text.strip() == "/balance":
+                question = "What is my current account balance?" if text.strip() == "/balance" else text
                 await update.effective_message.reply_text(await self.ask_agent(question, wizard))
                 return
 
@@ -138,8 +146,7 @@ class TelegramHandlers:
         if self.config is not None:
             wizard = Wizard(self.session, self.account_id, self.config)
             if not wizard.done:
-                response = wizard.receive_csv(destination) if suffix == ".csv" else wizard.prompt()
-                await update.effective_message.reply_text(response)
+                await update.effective_message.reply_text(wizard.prompt())
                 return
 
         db = PennyDB(self.session.database)
@@ -176,10 +183,11 @@ class TelegramHandlers:
             *bank_tools(db, bank, self.account_id, clock, stale),
             *finance_tools(db, bank, self.account_id, clock, stale),
             *document_tools(db, self.account_id, clock),
+            *memory_tools(db, self.account_id),
             ]
 
             agent = Conversation(
-                build_graph(self.config["model"], tools)
+                build_graph(self.config["model"], tools, response_preference=Autonomy(db, self.account_id).state()['response_preference'])
             )
             agent.history = history
             response = await agent.ask(text, clock["date"])
@@ -189,19 +197,18 @@ class TelegramHandlers:
             return response["text"]
 
         try:
-            if wizard.data["source"] == "csv":
-                warning = "Some CSV rows were rejected; transaction history is incomplete." if wizard.data.get("rejected") else None
-                reply = await answer(None, warning)
-                return (warning + "\n" if warning else "") + reply
             async with AsyncExitStack() as stack:
                 try:
-                    mcp = await stack.enter_async_context(
-                        synced_bank(self.session.path, db, self.account_id, clock["date"])
-                    )
+                    bank_path = self.session.path / 'bank.db'
+                    if not bank_path.is_file():
+                        raise FileNotFoundError('Bank database is missing')
+                    mcp = await stack.enter_async_context(connect_bank(bank_path))
                 except (OSError, RuntimeError, ValueError, ExceptionGroup):
                     warning = f"Bank unavailable; data may be out of date. Last sync: {last_sync or 'unknown'}."
                     return warning + "\n" + await answer(None, warning)
-                return await answer(mcp)
+                stale = not last_sync or last_sync < (clock['date'] - timedelta(days=1)).isoformat()
+                warning = f"Bank data may be out of date. Last sync: {last_sync or 'unknown'}." if stale else None
+                return await answer(mcp, warning)
         except Exception as exc:
             with (self.session.path / "agent_events.jsonl").open("a", encoding="utf-8") as log:
                 log.write(json.dumps({"input": text, "error": type(exc).__name__}) + "\n")
@@ -227,12 +234,11 @@ def run(config_path):
         raise ValueError("account_id is required in normal mode")
 
     resume = config.get("session", {}).get("resume")
-    parse_time(config.get("proactive", {}).get("daily_time", "09:00"))
     session = TelegramSession.open(resolve(config["paths"]["output"]), resume, account_id)
     handlers = TelegramHandlers(session, account_id, allowed, config)
 
     async def start_proactive(application):
-        scheduler = ProactiveScheduler(session, account_id, config, application.bot, allowed, resumed=bool(resume))
+        scheduler = CentralScheduler(session, account_id, config, application.bot, allowed, resumed=bool(resume))
         application.bot_data["proactive_task"] = asyncio.create_task(scheduler.run())
 
     async def stop_proactive(application):
@@ -246,7 +252,7 @@ def run(config_path):
         print(f"Telegram session started at {datetime.now(timezone.utc).isoformat()}: {session.path}", flush=True)
         app = (Application.builder().token(token).post_init(start_proactive)
                .post_stop(stop_proactive).post_shutdown(stop_proactive).build())
-        app.add_handler(CommandHandler(["start", "help", "balance", "saldo", "menu", "report", "budget", "documents"], handlers.message))
+        app.add_handler(CommandHandler(["start", "help", "balance", "menu", "proactive", "income", "budget"], handlers.message))
         app.add_handler(MessageHandler(filters.COMMAND, handlers.message))
         app.add_handler(MessageHandler(filters.Document.ALL, handlers.file))
         app.add_handler(MessageHandler(filters.PHOTO, handlers.file))

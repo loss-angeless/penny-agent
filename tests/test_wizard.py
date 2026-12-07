@@ -38,14 +38,14 @@ class WizardTests(unittest.TestCase):
     def fill_profile(self, wizard):
         asyncio.run(wizard.message('Giuseppe'))
         asyncio.run(wizard.message('employee'))
-        asyncio.run(wizard.message('skip'))
 
     def test_revoloot_is_created_and_wizard_resumes(self):
         wizard = Wizard(self.session, 'A', self.config)
         self.fill_profile(wizard)
         wizard = Wizard(self.session, 'A', self.config)
         self.assertEqual(wizard.data['step'], 'source')
-        self.assertIn('Setup complete', asyncio.run(wizard.message('revoloot')))
+        self.assertIn('2000.00', asyncio.run(wizard.message('revoloot')))
+        self.assertIn('Setup complete', asyncio.run(wizard.message('confirm')))
         self.assertTrue((self.session.path / 'bank.db').is_file())
         db = PennyDB(self.session.database)
         try:
@@ -54,48 +54,21 @@ class WizardTests(unittest.TestCase):
             db.close()
         self.assertTrue(Wizard(self.session, 'A', self.config).done)
 
-    def test_partial_csv_needs_confirmation_and_no_bank(self):
+    def test_csv_is_not_an_initial_bank_source(self):
         wizard = Wizard(self.session, 'A', self.config)
         self.fill_profile(wizard)
-        asyncio.run(wizard.message('csv'))
-        with (ROOT / 'simulation/datasets/profile_A.csv').open(encoding='utf-8-sig', newline='') as source:
-            reader = csv.DictReader(source)
-            row = next(reader)
-            headers = reader.fieldnames
-        path = self.folder / 'partial.csv'
-        with path.open('w', encoding='utf-8', newline='') as handle:
-            writer = csv.DictWriter(handle, fieldnames=headers)
-            writer.writeheader()
-            writer.writerow(row)
-            bad = dict(row, transaction_id='bad', amount_cents='invalid')
-            writer.writerow(bad)
-        self.assertIn('rejected 1', wizard.receive_csv(path))
-        wizard = Wizard(self.session, 'A', self.config)
-        self.assertEqual(wizard.data['step'], 'csv_confirm')
-        asyncio.run(wizard.message('continue'))
-        self.assertIn('Setup complete', asyncio.run(wizard.message('100.00')))
+        self.assertIn('Revoloot', asyncio.run(wizard.message('csv')))
+        self.assertEqual(wizard.data['step'], 'source')
         self.assertFalse((self.session.path / 'bank.db').exists())
-        db = PennyDB(self.session.database)
-        try:
-            self.assertEqual(db.get_balance('A')['balance_cents'], 10000)
-        finally:
-            db.close()
-        self.assertEqual(len(wizard.data['rejected']), 1)
 
-    def test_csv_recovers_empty_profile_left_by_failed_bank_setup(self):
+    def test_user_can_override_detected_salary(self):
         wizard = Wizard(self.session, 'A', self.config)
         self.fill_profile(wizard)
-        seed = json.loads((ROOT / 'simulation/datasets/profile_A_config.json').read_text(encoding='utf-8'))
-        db = PennyDB(self.session.database)
-        db.create_profile(wizard.profile('A'), seed['account'])
-        db.close()
-        asyncio.run(wizard.message('csv'))
-        wizard.receive_csv(ROOT / 'simulation/datasets/profile_A.csv')
-        self.assertIn('Setup complete', asyncio.run(wizard.message('800')))
+        self.assertIn('2000.00', asyncio.run(wizard.message('revoloot')))
+        self.assertIn('Setup complete', asyncio.run(wizard.message('1800')))
         db = PennyDB(self.session.database)
         try:
-            self.assertEqual(db.get_balance('A')['balance_cents'], 80000)
-            self.assertEqual(db.connection.execute('SELECT COUNT(*) FROM transactions').fetchone()[0], 264)
+            self.assertEqual(db.connection.execute('SELECT expected_monthly_income_cents FROM profiles').fetchone()[0], 180000)
         finally:
             db.close()
 
@@ -130,7 +103,7 @@ with contextlib.redirect_stderr(io.StringIO()):
         config = {"bank": {"profile": str(root / "simulation/datasets/profile_A_config.json"), "history": str(root / "simulation/datasets/profile_A.csv")}}
         wizard = Wizard(session, "A", config)
         async def run():
-            for value in ("Test", "employee", "skip", "revoloot"):
+            for value in ("Test", "employee", "revoloot", "confirm"):
                 result = await wizard.message(value)
             assert wizard.done, result
         asyncio.run(run())
@@ -142,8 +115,9 @@ with contextlib.redirect_stderr(io.StringIO()):
         wizard = Wizard(self.session, 'A', self.config)
         self.fill_profile(wizard)
         asyncio.run(wizard.message('revoloot'))
+        asyncio.run(wizard.message('confirm'))
         handler = TelegramHandlers(self.session, 'A', '42', self.config)
-        factory = lambda config, tools: build_graph(config, tools, FakeModel(), FakeGuard())
+        factory = lambda config, tools, **kwargs: build_graph(config, tools, FakeModel(), FakeGuard(), **kwargs)
         with patch('penny.telegram_bot.bot.build_graph', side_effect=factory), \
                 patch('penny.telegram_bot.bot.today', return_value=date(2026, 12, 1)):
             reply = asyncio.run(handler.ask_agent('What is my balance?', wizard))

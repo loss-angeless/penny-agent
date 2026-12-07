@@ -54,17 +54,8 @@ def test_profile_isolation(db, profile):
     assert repo.profile_id == profile
 
     budgets = repo.get_budgets("2026-11")
-    goals = repo.get_savings_goals()
-    contributions = repo.get_savings_contributions()
 
     assert all(b["profile_id"] == profile for b in budgets)
-    assert all(g["profile_id"] == profile for g in goals)
-
-    goal_ids = {g["goal_id"] for g in goals}
-
-    assert all(
-        c["goal_id"] in goal_ids for c in contributions
-    )
 
 
 @pytest.mark.parametrize("profile", ["A", "B"])
@@ -79,8 +70,6 @@ def test_financial_check(db, profile):
     expected = run_financial_check(
         transactions=transactions,
         budgets=config["budgets"],
-        savings_goals=config["savings_goals"],
-        savings_contributions=config["savings_contributions"],
         as_of_date="2026-11-30",
         settings=config["settings"],
     )

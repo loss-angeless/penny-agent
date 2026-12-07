@@ -49,17 +49,9 @@ class ReferenceOutputsTest(unittest.TestCase):
         got = [ref.new_alerts(s["reached"], s["previous"]) for s in case["input"]["steps"]]
         self.assertEqual(got, case["expected"]["new"])
 
-    def test_savings(self):
-        for case_id in ("EC13_savings_without_contributions", "EC14_savings_future_contribution"):
-            with self.subTest(case_id):
-                case, i = CASES[case_id], CASES[case_id]["input"]
-                result = ref.savings_progress(i["goal"], i["contributions"], i["as_of"])
-                for key, expected in case["expected"].items():
-                    self.assertEqual(result[key], expected, key)
-
     def test_every_case_is_covered(self):
         covered = {"summarize", "balance", "simulate_import", "budget_entry", "new_alerts",
-                   "savings_progress", "integration"}
+                   "integration"}
         self.assertLessEqual({c["function"] for c in EDGE["cases"]}, covered)
 
 

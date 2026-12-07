@@ -9,17 +9,17 @@
 
 ## Current handoff
 
-The document extraction and confirmation pipeline is still unimplemented. Build document functions and return structured reminder candidates to the shared scheduler; do not send Telegram notifications directly. A candidate has `source`, stable `event_id`, and JSON-safe `facts`. The scheduler and guardrails are already prepared, but no document provider is enabled.
+The independent document extraction, parsing, classification, lookup and reminder prototype is implemented. Build document functions and return structured reminder candidates to the shared scheduler; do not send Telegram notifications directly. A candidate has `source`, stable `event_id`, and JSON-safe `facts`. The scheduler and guardrails are already prepared, but no document provider is enabled and the confirmation pipeline remains to be integrated.
 
 ## 1. Responsibilities
 
-- [ ] Read digital PDFs, scanned PDFs and receipt images, using OCR where needed.
-- [ ] Detect document types: bill, receipt, invoice; contract only if manageable with structured data.
-- [ ] Extract the main fields: amount, date, vendor/merchant, due date, period, category and description.
+- [x] Read digital PDFs, scanned PDFs and receipt images, using OCR where needed.
+- [x] Detect document types: bill, receipt, invoice; contract only if manageable with structured data.
+- [x] Extract the main fields: amount, date, vendor/merchant, due date, period, category and description.
 - [ ] Normalize the data and **propose** saving it in SQLite through Giuseppe’s service.
-- [ ] Prepare **transaction classification** with explicit rules and a fallback for uncertain cases.
-- [ ] Expose **structured document retrieval** functions for the agent.
-- [ ] Prepare document deadline checks and reminders.
+- [x] Prepare **transaction classification** with explicit rules and a fallback for uncertain cases.
+- [x] Expose **structured document retrieval** functions for the agent.
+- [x] Prepare document deadline checks and reminders.
 - [ ] Create synthetic documents consistent with the history Luca generates.
 
 **Do not build:** another MCP server, another LLM agent, a separate permanent database or vector RAG. **Do not automatically change account balances** when a document is uploaded.
@@ -28,17 +28,17 @@ The document extraction and confirmation pipeline is still unimplemented. Build 
 
 ### A. Extraction pipeline — `penny/documents/extract.py`
 
-- [ ] Write `extract_text(path)` for PDFs with selectable text.
-- [ ] Prepare `extract_text_from_image(path)` with OCR for JPG/PNG and scanned PDFs. If time is short, **finish text PDFs first**, then verify at least one OCR path.
-- [ ] Keep raw text and useful diagnostic information; do not send whole PDFs to the prompt indiscriminately.
-- [ ] Test with 2–3 sample PDFs and at least one readable photo.
+- [x] Write `extract_text(path)` for PDFs with selectable text.
+- [x] Prepare `extract_text_from_image(path)` with OCR for JPG/PNG and scanned PDFs. OCR code is present, but validation is pending because Tesseract is not installed/on `PATH`; verify at least one OCR path.
+- [ ] Keep raw text and useful diagnostic information; raw text and contextual errors are available, but page/OCR diagnostics are not yet reported.
+- [ ] Test with 2–3 sample PDFs and at least one readable photo; representative sample files have not yet been tested.
 
 ### B. Document type and fields — `penny/documents/parse.py`
 
-- [ ] `detect_document_type(text)`: start with `bill`, `receipt`, `invoice`, `unknown`.
-- [ ] `extract_fields(text, document_type)`: return amount, date, due date, payee, period and category when found.
-- [ ] Mark missing or ambiguous fields as `needs_confirmation`; **do not invent values**.
-- [ ] Support at least one electricity/gas bill and one realistic receipt or invoice.
+- [x] `detect_document_type(text)`: start with `bill`, `receipt`, `invoice`, `unknown`.
+- [x] `extract_fields(text, document_type)`: return amount, date, due date, payee, period and category when found.
+- [x] Mark missing or ambiguous fields as `needs_confirmation`; **do not invent values**.
+- [x] Support at least one electricity/gas bill and one realistic receipt or invoice.
 
 Proposed exchange format, to align with Giuseppe:
 
@@ -60,23 +60,23 @@ A document’s `amount_cents` is the amount **shown on the document**, not a pos
 
 ### C. Classification — `penny/documents/classify.py`
 
-- [ ] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
-- [ ] Use reproducible rules for known merchants and return `other`/`needs_review` for ambiguous cases.
-- [ ] Allow category corrections without changing amounts or dates.
-- [ ] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
+- [x] `classify_transaction(description, merchant, known_rules) -> category` using Giuseppe’s shared category vocabulary.
+- [x] Use reproducible rules for known merchants and return `other`/`needs_review` for ambiguous cases.
+- [x] Allow category corrections without changing amounts or dates.
+- [x] Prepare tests for at least 15 transaction descriptions, including two deliberately ambiguous cases.
 
 ### D. Document lookup — `penny/documents/queries.py`
 
-- [ ] `get_latest_bill(documents, utility_type)`.
-- [ ] `get_upcoming_document_deadlines(documents, as_of_date, days)`.
-- [ ] `get_document_info(documents, document_id)` or search by type/vendor.
-- [ ] Support **factual, structured** questions such as “What was the amount of my latest gas bill?”.
+- [x] `get_latest_bill(documents, utility_type)`.
+- [x] `get_upcoming_document_deadlines(documents, as_of_date, days)`.
+- [x] `get_document_info(documents, document_id)` or search by type/vendor.
+- [x] Support **factual, structured** questions such as “What was the amount of my latest gas bill?”.
 
 ### E. Reminder prototype — `penny/documents/reminders.py`
 
-- [ ] Find deadlines within a set number of days and return structured events.
-- [ ] Avoid duplicate reminders for the same document and due date.
-- [ ] Missing recurring document checks are optional: they need regular history; do not automatically assume an absent document is an error.
+- [x] Find deadlines within a set number of days and return structured events.
+- [x] Avoid duplicate reminders for the same document and due date.
+- [x] Missing recurring document checks are optional: they need regular history; do not automatically assume an absent document is an error.
 
 ## 3. Work with Luca before integration
 
@@ -107,9 +107,9 @@ Luca will build two profiles (fixed salary / variable income) and the transactio
 
 ## 6. Handoff
 
-- [ ] `penny/documents/extract.py`, `parse.py`, `classify.py`, `queries.py`, `reminders.py`.
+- [x] `penny/documents/extract.py`, `parse.py`, `classify.py`, `queries.py`, `reminders.py`.
 - [ ] Test documents, manifest and expected results.
-- [ ] Automated extraction and query tests.
+- [x] Automated extraction and query tests.
 - [ ] Technical note for Luca: supported formats, successful examples, known errors and OCR limits.
 
 **Intentional MVP choice:** the knowledge representation is **structured in SQLite**; retrieval is agentic because the agent chooses tools. Without full-text search we cannot promise reliable answers about free-form clauses or semantic questions on long contracts. If Luca finds this limitation, it belongs in the report.
@@ -117,7 +117,7 @@ Luca will build two profiles (fixed salary / variable income) and the transactio
 ## 7. Working with Luca's simulation
 
 - [ ] Agree synthetic documents and JSON labels with Luca; share test files separately under `simulation/documents/`.
-- [ ] Return the actual extracted fields and mark uncertain values. Do not read the labels as extraction output.
+- [x] Return the actual extracted fields and mark uncertain values. Do not read the labels as extraction output.
 - [ ] Provide the proposal, confirmation and correction interface described in `penny/documents/README.md`, so both Telegram and the simulator use the same service.
 - [ ] Keep the original result available for evaluation before user corrections, and save confirmed data without changing the account balance.
 - [ ] Work with Luca on correct, uncertain and silently incorrect extraction cases.

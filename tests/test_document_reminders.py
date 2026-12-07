@@ -1,0 +1,97 @@
+import asyncio
+from datetime import date
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from types import SimpleNamespace
+
+from penny.core.db import PennyDB
+from penny.documents.reminders import DocumentReminderProvider
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DocumentReminderTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.database = Path(self.temp.name) / "penny.db"
+        self.db = PennyDB(self.database)
+        self.db.initialize()
+        profile = json.loads(
+            (ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8")
+        )
+        self.db.create_profile(profile, profile["account"])
+        self.profile_id = profile["profile"]["profile_id"]
+        self.account_id = profile["account"]["account_id"]
+
+    def tearDown(self):
+        self.db.close()
+
+    def add_document(self, document_id, due_date, status="confirmed"):
+        self.db.save_document({
+            "document_id": document_id,
+            "profile_id": self.profile_id,
+            "document_type": "bill",
+            "service_type": "gas",
+            "vendor": "Gas Demo",
+            "amount_cents": 9600,
+            "issue_date": "2026-11-10",
+            "due_date": due_date,
+            "category": "utilities",
+            "file_path": f"{document_id}.pdf",
+            "file_sha256": hashlib.sha256(document_id.encode()).hexdigest(),
+            "linked_transaction_id": None,
+            "status": status,
+        })
+
+    def context(self, current_date=date(2026, 12, 5)):
+        return SimpleNamespace(
+            account_id=self.account_id,
+            current_date=current_date,
+            database=self.database,
+        )
+
+    def test_collects_only_confirmed_deadlines_inclusive_window(self):
+        self.add_document("due-today", "2026-12-05")
+        self.add_document("due-soon", "2026-12-12")
+        self.add_document("too-late", "2026-12-13")
+        self.add_document("pending", "2026-12-06", status="pending_review")
+        self.add_document("rejected", "2026-12-07", status="rejected")
+
+        events = asyncio.run(DocumentReminderProvider().collect(self.context()))
+
+        self.assertEqual(
+            [event["facts"]["document_id"] for event in events],
+            ["due-today", "due-soon"],
+        )
+        self.assertEqual(events[0]["source"], "documents")
+        self.assertEqual(events[0]["event_id"], "deadline:due-today:2026-12-05")
+        self.assertEqual(events[1]["facts"]["days_until_due"], 7)
+
+    def test_event_ids_are_stable_across_collections(self):
+        self.add_document("same-doc", "2026-12-07")
+        provider = DocumentReminderProvider(days=3)
+
+        first = asyncio.run(provider.collect(self.context()))
+        second = asyncio.run(provider.collect(self.context()))
+
+        self.assertEqual(first, second)
+        self.assertEqual(len({event["event_id"] for event in first}), len(first))
+
+    def test_empty_history_does_not_create_missing_document_warnings(self):
+        self.assertEqual(
+            asyncio.run(DocumentReminderProvider().collect(self.context())),
+            [],
+        )
+
+    def test_rejects_negative_reminder_window(self):
+        with self.assertRaises(ValueError):
+            DocumentReminderProvider(days=-1)
+
+
+if __name__ == "__main__":
+    unittest.main()

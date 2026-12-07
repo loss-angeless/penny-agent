@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from penny.documents.parse import detect_document_type, extract_fields
+from penny.documents.ingestion.parse import detect_document_type, extract_fields
 
 
 class DocumentParsingTests(unittest.TestCase):
@@ -88,7 +88,7 @@ Data emissione: 10/11/2026
 Scadenza: 10/12/2026
 """
 
-        with patch("penny.documents.parse.load_categories", return_value=italian_categories):
+        with patch("penny.documents.ingestion.parse.load_categories", return_value=italian_categories):
             result = extract_fields(text)
 
         self.assertEqual(result["category"], "utenze")

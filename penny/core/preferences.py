@@ -91,7 +91,7 @@ class Preferences:
             self.db.connection.execute("DELETE FROM proactive_wizard WHERE account_id=?", (self.account_id,))
 
     def handles(self, text):
-        from penny.core.autonomy import Autonomy
+        from penny.proactive.memory import Autonomy
         return text.strip().lower() in ('/proactive', '/income', '/budget', '/menu') or unknown_command(text) or (not text.startswith('/') and (self.draft() is not None or Autonomy(self.db, self.account_id).state()['wizard_step'] is not None))
 
     def handle(self, text, day=None):
@@ -99,7 +99,7 @@ class Preferences:
         text = text.strip().lower()
         if unknown_command(text):
             return unknown_command_message()
-        from penny.core.autonomy import Autonomy
+        from penny.proactive.memory import Autonomy
         autonomy = Autonomy(self.db, self.account_id)
         if text == '/income':
             self.clear_draft()

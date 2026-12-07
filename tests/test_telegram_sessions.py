@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import yaml
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
 from penny.telegram_bot.bot import TelegramHandlers, format_response, run

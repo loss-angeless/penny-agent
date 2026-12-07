@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.preferences import Preferences
 from simulation import runner
 

@@ -2,9 +2,9 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
-from penny.core.autonomy import Autonomy, wake_times
-from penny.core.central_proactive import CentralProactive
-from penny.core.db import PennyDB
+from penny.proactive.memory import Autonomy, wake_times
+from penny.proactive.scheduler import CentralProactive
+from penny.storage.db import PennyDB
 
 
 def finish(coro):
@@ -238,7 +238,7 @@ def test_help_explains_commands_during_setup_and_simulation(tmp_path):
 def test_bank_sync_uses_previous_day_and_recovers(tmp_path, monkeypatch):
     from contextlib import asynccontextmanager
     from types import SimpleNamespace
-    from penny.core.central_proactive import CentralScheduler
+    from penny.proactive.scheduler import CentralScheduler
     from revoloot.store import MockBankStore
     db = make_db()
     bank = MockBankStore(tmp_path / 'bank.db')

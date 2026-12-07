@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def _configure_tessdata() -> None:
-    tessdata_dir = Path(__file__).resolve().parents[2] / ".tessdata"
+    tessdata_dir = Path(__file__).resolve().parents[3] / ".tessdata"
     if any(tessdata_dir.glob("*.traineddata")):
         os.environ["TESSDATA_PREFIX"] = str(tessdata_dir)
 

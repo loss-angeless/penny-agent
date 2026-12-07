@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import yaml
 
-from penny.core.contracts import validate_budget, validate_transaction
+from penny.storage.contracts import validate_budget, validate_transaction
 from simulation import build_scenarios, generate_documents, generate_profiles as gen, reference_outputs as ref
 from simulation.runner import run
 
@@ -217,7 +217,7 @@ class ScenarioRunTest(unittest.TestCase):
                     scan_text = ('Gas Demo\nBOLLETTA GAS\nFornitore: Gas Demo\n'
                                  'Data emissione: 31/07/2026\nTotale da pagare: 39,16 EUR\n'
                                  'Scadenza: 20/08/2026')
-                    with patch('penny.documents.pipeline.extract_text_from_image', return_value=scan_text):
+                    with patch('penny.documents.ingestion.pipeline.extract_text_from_image', return_value=scan_text):
                         run_dir = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SendFirst())
                     records = read_json(run_dir / "events.json")
                     wakes = [r for r in records if r['type'] == 'proactive_wake']

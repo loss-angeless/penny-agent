@@ -11,7 +11,7 @@ import traceback
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 
 
 def run_identity(instant):

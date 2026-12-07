@@ -11,7 +11,7 @@ from penny.bank.client import call_bank, connect_bank
 from penny.bank.ingestion import read_transactions
 from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -6,7 +6,7 @@ Bugs and limits found while running the A/B scenarios. Each entry has reproducti
 
 ## F01 — One-day transaction query for a month question
 
-- **Module:** `penny/agent/bank_tools.py` (`get_transactions`) — Giuseppe
+- **Module:** `penny/agent/tools/bank_tools.py` (`get_transactions`) — Giuseppe
 - **Steps:** profile A, ask "How much did I spend in total in November 2026?" (Q02).
 - **Expected:** €1,310.54 (`profiles.A.months.2026-11.spent_cents`).
 - **Observed:** the model calls `get_transactions` with only `start_date: 2026-11-01`; the tool treats a missing `end_date` as a single day and returns no rows; Penny answers "0.00 EUR". Q03 (groceries in November) fails the same way.
@@ -42,7 +42,7 @@ Bugs and limits found while running the A/B scenarios. Each entry has reproducti
 
 ## F06 — Check-in message misstates the facts it was given
 
-- **Module:** `penny/core/proactive.py` (message fact check) — Giuseppe
+- **Module:** `penny/proactive/decision.py` (message fact check) — Giuseppe
 - **Steps:** profile A scenario with Ollama running (branch `feat/luca-qa-update`): day 7 critical groceries candidate, facts `spent 365.00 EUR`, `limit 360.00 EUR`, `remaining -5.00 EUR`.
 - **Expected:** the message states the facts correctly (over budget by €5.00).
 - **Observed:** "Your grocery spending has exceeded the critical threshold by 50 cents. You are currently at -5.00 EUR remaining". The model check that compares the message with the facts did not catch it. The day 5 message says "€65.00 remaining before hitting the warning limit" while €65.00 is what remains before the budget limit.

@@ -8,7 +8,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from datetime import datetime, timezone
 import yaml
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.services import PennyService
 from simulation.runner import evaluate_document, run
 from simulation.output import _run_identity

@@ -3,7 +3,7 @@ import sqlite3
 import unittest
 from pathlib import Path
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 
 ROOT = Path(__file__).resolve().parents[1]
 

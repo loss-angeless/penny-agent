@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from langchain_core.tools import tool
 
-from penny.agent.bank_tools import money
+from penny.agent.tools.bank_tools import money
 from penny.finance.repository import FinancialRepository
 from penny.finance.calculations import (
     compute_expense_report,

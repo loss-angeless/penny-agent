@@ -8,13 +8,13 @@ import pytest
 import json
 import yaml
 
-from penny.agent.document_tools import document_tools
+from penny.agent.tools.document_tools import document_tools
 from penny.agent.graph import Conversation, build_graph
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.preferences import Preferences
-from penny.core.proactive import CheckContext, get_providers
+from penny.proactive.decision import CheckContext, get_providers
 from penny.core.session import TelegramSession
-from penny.documents.pipeline import DocumentPipeline
+from penny.documents.ingestion.pipeline import DocumentPipeline
 from penny.documents.review import DocumentReview
 from penny.telegram_bot.bot import TelegramHandlers
 from tests.test_finance_repository import db
@@ -29,7 +29,7 @@ def create_document(db, tmp_path, account='A'):
     path = tmp_path / f'bill-{account}.pdf'
     path.write_bytes(b'%PDF synthetic')
     profile = db.get_account_info(account)['profile_id']
-    with patch('penny.documents.pipeline.extract_text', return_value=TEXT):
+    with patch('penny.documents.ingestion.pipeline.extract_text', return_value=TEXT):
         proposal = DocumentPipeline(db, profile).propose(path, profile)
     return proposal, path
 
@@ -106,7 +106,7 @@ def test_document_provider_is_registered_and_uses_its_own_category(db, tmp_path)
 
 def test_document_alert_configuration_is_independent(db):
     preferences = Preferences(db, 'A')
-    from penny.core.autonomy import Autonomy
+    from penny.proactive.memory import Autonomy
     assert '/proactive' in preferences.handle('/menu')
     assert 'not recognized' in preferences.handle('/documents')
     preferences.handle('/proactive')
@@ -127,7 +127,7 @@ def test_telegram_upload_review_and_reopen_without_real_telegram(tmp_path):
     message = SimpleNamespace(document=SimpleNamespace(file_name='bill.pdf', file_id='file'), reply_text=AsyncMock())
     update = SimpleNamespace(effective_chat=SimpleNamespace(id=42, type='private'), effective_message=message)
     context = SimpleNamespace(bot=SimpleNamespace(get_file=AsyncMock(return_value=SimpleNamespace(download_to_drive=download))))
-    with patch('penny.documents.pipeline.extract_text', return_value=TEXT):
+    with patch('penny.documents.ingestion.pipeline.extract_text', return_value=TEXT):
         asyncio.run(handler.file(update, context))
     assert 'Document proposal' in message.reply_text.await_args.args[0]
     for text in ('amount_cents=97.50', 'confirm'):
@@ -156,7 +156,7 @@ def test_telegram_photo_uses_image_extraction_without_ocr(tmp_path):
     message = SimpleNamespace(photo=[SimpleNamespace(file_id='photo')], reply_text=AsyncMock())
     update = SimpleNamespace(effective_chat=SimpleNamespace(id=42, type='private'), effective_message=message)
     context = SimpleNamespace(bot=SimpleNamespace(get_file=AsyncMock(return_value=SimpleNamespace(download_to_drive=download))))
-    with patch('penny.documents.pipeline.extract_text_from_image', return_value=TEXT) as extract:
+    with patch('penny.documents.ingestion.pipeline.extract_text_from_image', return_value=TEXT) as extract:
         asyncio.run(handler.file(update, context))
     extract.assert_called_once()
     assert 'Document proposal' in message.reply_text.await_args.args[0]
@@ -187,7 +187,7 @@ def test_simulation_uses_real_document_pipeline_and_deadline_provider(tmp_path):
         async def choose(self, candidates, day, stale, last_sync):
             return {'status': 'ready', 'event_id': candidates[0]['event_id'], 'message': 'Synthetic reminder'}
     registered = []
-    with patch('penny.documents.pipeline.extract_text', return_value=TEXT):
+    with patch('penny.documents.ingestion.pipeline.extract_text', return_value=TEXT):
         output = run(config_path, agent_factory=lambda config, tools: registered.extend(tool.name for tool in tools),
                      decider_factory=lambda *_: Decider())
     events = json.loads((output / 'events.json').read_text(encoding='utf-8'))

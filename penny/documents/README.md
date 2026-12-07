@@ -4,19 +4,19 @@ Lorenzo owns extraction, classification and structured retrieval. Luca and Loren
 
 ## Extraction and parsing pipeline
 
-`penny.documents.extract.extract_text(path)` extracts text page by page from PDFs and uses Tesseract OCR for pages without selectable text. `penny.documents.extract.extract_text_from_image(path)` applies OCR directly to images.
+`penny.documents.ingestion.extract.extract_text(path)` extracts text page by page from PDFs and uses Tesseract OCR for pages without selectable text. `penny.documents.ingestion.extract.extract_text_from_image(path)` applies OCR directly to images.
 
 The Conda environment installs the Tesseract executable. After activating it, run `python -m penny.documents.setup_ocr` once to download the English and Italian models into the ignored project-local `.tessdata/` directory. The extraction functions use these models automatically, including for scanned PDFs.
 
 To run a real OCR check, generate the synthetic documents with `python -m simulation.generate_documents`, then run:
 
 ```powershell
-python -c "from penny.documents.extract import extract_text_from_image; print(extract_text_from_image(r'simulation\documents\A\A_gas_bill_previous_scan.png'))"
+python -c "from penny.documents.ingestion.extract import extract_text_from_image; print(extract_text_from_image(r'simulation\documents\A\A_gas_bill_previous_scan.png'))"
 ```
 
 The output should contain readable Italian bill text. This is a live OCR check; the automated extraction tests mock OCR and do not test model accuracy.
 
-`penny.documents.parse.detect_document_type(text)` recognizes bills, receipts and invoices using explicit terminology. `penny.documents.parse.extract_fields(text, document_type=None)` returns the extracted document fields (`amount_cents`, `vendor`, dates, category and service type), plus `missing_fields`, `ambiguous_fields` and `needs_confirmation`. Dates written as `DD/MM/YYYY` use the Italian/European convention. Unknown or ambiguous values remain unset for user review; the ingestion layer supplies `document_id`, `source_file`, and persistence metadata.
+`penny.documents.ingestion.parse.detect_document_type(text)` recognizes bills, receipts and invoices using explicit terminology. `penny.documents.ingestion.parse.extract_fields(text, document_type=None)` returns the extracted document fields (`amount_cents`, `vendor`, dates, category and service type), plus `missing_fields`, `ambiguous_fields` and `needs_confirmation`. Dates written as `DD/MM/YYYY` use the Italian/European convention. Unknown or ambiguous values remain unset for user review; the ingestion layer supplies `document_id`, `source_file`, and persistence metadata.
 
 Classification and parsing resolve category codes against the active shared vocabulary, supporting both the Italian codes in the project handoff ZIP and the English codes currently used by the application.
 

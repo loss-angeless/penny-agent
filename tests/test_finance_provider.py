@@ -3,8 +3,8 @@ from datetime import date
 
 import pytest
 
-from penny.core.db import PennyDB
-from penny.core.proactive import (
+from penny.storage.db import PennyDB
+from penny.proactive.decision import (
     CheckContext,
     normalize_candidate,
     get_providers,

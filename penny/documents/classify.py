@@ -4,7 +4,7 @@ import re
 import unicodedata
 from typing import Any, Mapping, TypedDict
 
-from penny.core.contracts import load_categories
+from penny.storage.contracts import load_categories
 from penny.documents.category_vocab import resolve_category
 
 

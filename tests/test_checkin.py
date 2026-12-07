@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock
 
 import yaml
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.session import TelegramSession
 from penny.telegram_bot.bot import TelegramHandlers
 from simulation.runner import run

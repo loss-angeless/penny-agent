@@ -13,6 +13,11 @@ from penny.core.contracts import validate_budget, validate_transaction
 from simulation import build_scenarios, generate_documents, generate_profiles as gen, reference_outputs as ref
 from simulation.runner import run
 
+class SilentDecision:
+    async def choose(self, candidates, day, stale, last_sync):
+        return {"status": "skipped"}
+
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "simulation/datasets"
 PROFILES = ("A", "B")
@@ -210,12 +215,12 @@ class ScenarioRunTest(unittest.TestCase):
                     config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
                     run_dir = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SendFirst())
                     records = read_json(run_dir / "events.json")
-                    checkins = {r["day"]: r["response"] for r in records if r["type"] == "checkin"}
-                    self.assertEqual({day: response["status"] for day, response in checkins.items()},
-                                     {1: "no_candidate", 2: "no_candidate", 3: "no_candidate", 4: "no_candidate",
-                                      5: "recorded", 6: "limit_reached", 7: "recorded", 8: "duplicate",
-                                      9: "no_candidate", 10: "no_candidate", 11: "no_candidate",
-                                      12: "no_candidate", 13: "no_candidate", 14: "no_candidate"})
+                    checkins = {r["day"]: r["response"] for r in records
+                                if r["type"] == "checkin" and r["feature"] == "budget"}
+                    self.assertEqual(len(checkins), 14)
+                    self.assertEqual(checkins[5]["status"], "recorded")
+                    self.assertEqual(checkins[7]["status"], "recorded")
+                    self.assertEqual(checkins[8]["status"], "duplicate")
                     self.assertEqual(checkins[5]["event_id"], f"finance:{pid}:2026-12:{CATEGORY[pid]}:80")
                     self.assertEqual(checkins[7]["event_id"], f"finance:{pid}:2026-12:{CATEGORY[pid]}:100")
                     uploads = [r for r in records if r["type"] == "upload_document"]

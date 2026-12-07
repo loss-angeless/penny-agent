@@ -18,17 +18,18 @@ from penny.core.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
 from penny.core.wizard import Wizard, today
-from penny.core.checkin import Checkin
+from penny.core.preferences import Preferences, MENU, unknown_command, unknown_command_message
 from penny.core.proactive import ProactiveScheduler, parse_time
 from penny.bank.sync import synced_bank
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
+from penny.agent.finance_tools import finance_tools
 
 
 def format_response(response):
     """Turn shared service results into messages for the Telegram user."""
     if response.get("type") == "help":
-        return "Hello, I'm Penny!\n\nAvailable commands:\n/balance - Show your balance\n/help - Show this message"
+        return "Hello, I'm Penny!\n\n" + MENU
 
     if isinstance(response.get("text"), str):
         return response["text"]
@@ -62,6 +63,9 @@ class TelegramHandlers:
             return
 
         text = update.effective_message.text
+        if unknown_command(text):
+            await update.effective_message.reply_text(unknown_command_message())
+            return
         if self.config is not None:
             wizard = Wizard(self.session, self.account_id, self.config)
             if not wizard.done:
@@ -69,8 +73,8 @@ class TelegramHandlers:
                 return
             db = PennyDB(self.session.database)
             try:
-                checkin = Checkin(db, self.account_id)
-                reply = checkin.handle(text) if checkin.handles(text) else None
+                preferences = Preferences(db, self.account_id)
+                reply = preferences.handle(text, today()) if preferences.handles(text) else None
             finally:
                 db.close()
             if reply is not None:
@@ -127,7 +131,14 @@ class TelegramHandlers:
         last_sync = json.loads(sync_file.read_text(encoding="utf-8")).get("date") if sync_file.exists() else None
 
         async def answer(bank, stale=None):
-            agent = Conversation(build_graph(self.config["model"], bank_tools(db, bank, self.account_id, clock, stale)))
+            tools = [
+            *bank_tools(db, bank, self.account_id, clock, stale),
+            *finance_tools(db, bank, self.account_id, clock, stale),
+            ]
+
+            agent = Conversation(
+                build_graph(self.config["model"], tools)
+            )
             agent.history = history
             response = await agent.ask(text, clock["date"])
             history_file.write_text(json.dumps(messages_to_dict(agent.history), ensure_ascii=False, indent=2), encoding="utf-8")
@@ -193,7 +204,8 @@ def run(config_path):
         print(f"Telegram session started at {datetime.now(timezone.utc).isoformat()}: {session.path}", flush=True)
         app = (Application.builder().token(token).post_init(start_proactive)
                .post_stop(stop_proactive).post_shutdown(stop_proactive).build())
-        app.add_handler(CommandHandler(["start", "help", "balance", "saldo", "checkin"], handlers.message))
+        app.add_handler(CommandHandler(["start", "help", "balance", "saldo", "menu", "report", "budget"], handlers.message))
+        app.add_handler(MessageHandler(filters.COMMAND, handlers.message))
         app.add_handler(MessageHandler(filters.Document.ALL, handlers.file))
         app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handlers.message))
         try:

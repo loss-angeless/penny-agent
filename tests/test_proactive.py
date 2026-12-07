@@ -6,13 +6,16 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
+from types import SimpleNamespace
 from langchain_core.messages import AIMessage
 from telegram.error import BadRequest
 
 from penny.core.checkin import Checkin
+from penny.core.preferences import Preferences
 from penny.core.db import PennyDB
 from penny.core.proactive import ProactiveDecision, ProactiveScheduler, ProactiveStore, next_daily, parse_time, scheduled_at
 from penny.core.session import TelegramSession
+from penny.telegram_bot.bot import TelegramHandlers
 from revoloot.bootstrap import create_bank
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,8 +54,8 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
         profile = json.loads((ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8"))
         db = PennyDB(self.session.database)
         db.create_profile(profile, profile["account"])
-        checkin = Checkin(db, "A")
-        for value in ("/checkin", "enable", "1"): checkin.handle(value)
+        prefs = Preferences(db, 'A')
+        with db.connection: prefs.set_state('budget', enabled=1, weekly_limit=1)
         db.close()
         (self.session.path / "wizard.json").write_text('{"step":"done","source":"csv"}', encoding="utf-8")
         self.now = datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc)
@@ -67,31 +70,102 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
         try: return [dict(row) for row in db.connection.execute("SELECT * FROM proactive_outbox")]
         finally: db.close()
 
+    async def test_report_setup_through_telegram_handler(self):
+        handler = TelegramHandlers(self.session, 'A', '42', CONFIG)
+        for value in ('/report', 'configure', 'default', '2'):
+            message = SimpleNamespace(text=value, reply_text=AsyncMock())
+            update = SimpleNamespace(effective_chat=SimpleNamespace(id=42, type='private'), effective_message=message)
+            await handler.message(update, None)
+            self.assertTrue(message.reply_text.await_count)
+        db = PennyDB(self.session.database)
+        try:
+            state = Preferences(db, 'A').state('report')
+            self.assertEqual((state['enabled'], state['weekly_limit'], state['frequency_days']), (1, 2, 7))
+        finally:
+            db.close()
+
+    async def test_unknown_commands_show_menu_without_changing_configuration(self):
+        handler = TelegramHandlers(self.session, 'A', '42', CONFIG)
+        for value in ('/checkin', '/unknown', '/unknown@penny_bot'):
+            message = SimpleNamespace(text=value, reply_text=AsyncMock())
+            update = SimpleNamespace(effective_chat=SimpleNamespace(id=42, type='private'), effective_message=message)
+            await handler.message(update, None)
+            reply = message.reply_text.await_args.args[0]
+            self.assertIn('not recognized', reply)
+            self.assertIn('/menu', reply)
+            self.assertIn('/report', reply)
+            self.assertIn('/budget', reply)
+
+    async def test_both_categories_are_delivered_independently(self):
+        db = PennyDB(self.session.database)
+        try:
+            prefs = Preferences(db, 'A')
+            with db.connection: prefs.set_state('report', enabled=1, weekly_limit=1)
+        finally:
+            db.close()
+        provider = Provider([
+            {'source': 'finance', 'feature': 'report', 'event_id': 'report-one', 'facts': {}},
+            {'source': 'finance', 'feature': 'budget', 'event_id': 'budget-one', 'facts': {}},
+        ])
+        scheduler = self.scheduler(providers=[provider])
+        result = await scheduler.check(date(2026, 12, 1))
+        self.assertEqual({key: value['status'] for key, value in result['categories'].items()},
+                         {'report': 'reserved', 'budget': 'reserved'})
+        await scheduler.deliver_due(self.now)
+        self.assertEqual(len(self.bot.calls), 2)
+        self.assertEqual({row['feature'] for row in self.read_outbox()}, {'report', 'budget'})
+
     async def test_empty_registry_never_calls_model_or_bot(self):
         scheduler = self.scheduler(providers=[])
-        self.assertEqual((await scheduler.check(date(2026,12,1)))["status"], "no_candidate")
+        self.assertEqual((await scheduler.check(date(2026,12,1)))['categories']['budget']['status'], "no_candidate")
         self.assertEqual((await scheduler.check(date(2026,12,1)))["status"], "already_checked")
         await scheduler.deliver_due(self.now)
         self.assertEqual(self.decider.calls, 0)
         self.assertEqual(self.bot.calls, [])
+
+    async def test_financial_provider_reaches_delivery_and_deduplicates(self):
+        transactions = json.loads((ROOT / "simulation/datasets/profile_A.json").read_text(encoding="utf-8"))
+        db = PennyDB(self.session.database)
+        try:
+            self.assertEqual(db.import_transactions("A", transactions, "csv")["errors"], [])
+            prefs = Preferences(db, 'A')
+            with db.connection:
+                prefs.set_state('budget', enabled=0)
+                prefs.set_state('report', enabled=1, weekly_limit=1)
+        finally:
+            db.close()
+
+        scheduler = self.scheduler()
+        result = await scheduler.check(date(2026, 11, 30))
+        self.assertEqual(result['categories']['report']['status'], "reserved")
+        self.assertTrue(result['categories']['report']["event_id"].startswith("finance:"))
+        await scheduler.deliver_due(self.now)
+        self.assertEqual(len(self.bot.calls), 1)
+        self.assertEqual(self.read_outbox()[0]["status"], "sent")
+
+        # A restarted scheduler must not reserve the same delivered event again.
+        scheduler = self.scheduler(resumed=True)
+        await scheduler.check(date(2026, 12, 1))
+        await scheduler.deliver_due(self.now)
+        self.assertEqual(len(self.bot.calls), 1)
 
     async def test_multiple_candidates_choose_one_and_deliver_without_database_lock(self):
         provider = Provider([{"source":"finance","event_id":"a","facts":{}}, {"source":"documents","event_id":"b","facts":{"note":"synthetic"}}])
         async def send(chat_id, text):
             other = PennyDB(self.session.database)
             try:
-                with other.connection: other.connection.execute("UPDATE checkin_settings SET weekly_limit=1 WHERE account_id='A'")
+                with other.connection: other.connection.execute("UPDATE proactive_preferences SET weekly_limit=1 WHERE account_id='A' AND feature='budget'")
             finally: other.close()
             self.bot.calls.append((chat_id,text))
         self.bot.send_message = send
         scheduler = self.scheduler(providers=[provider])
         result = await scheduler.check(date(2026,12,1))
-        self.assertEqual(result["status"], "reserved")
+        self.assertEqual(result['categories']['budget']["status"], "reserved")
         self.assertEqual(len(self.decider.seen), 2)
         await scheduler.deliver_due(self.now)
         self.assertEqual(len(self.bot.calls), 1)
         self.assertEqual(self.read_outbox()[0]["status"], "sent")
-        self.assertEqual((await scheduler.check(date(2026,12,2)))["status"], "limit_reached")
+        self.assertEqual((await scheduler.check(date(2026,12,2)))['categories']['budget']["status"], "limit_reached")
 
     async def test_three_attempts_persist_and_uncertainty_counts(self):
         self.bot.outcomes = [TimeoutError(), TimeoutError(), TimeoutError()]
@@ -141,12 +215,12 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
         await scheduler.deliver_due(self.now)
         self.now += timedelta(seconds=10)
         db = PennyDB(self.session.database)
-        Checkin(db,'A').set_state(enabled=0)
+        with db.connection: Preferences(db,'A').set_state('budget', enabled=0)
         db.close()
         await scheduler.deliver_due(self.now)
         self.assertEqual(len(self.bot.calls), 1)
         db = PennyDB(self.session.database)
-        Checkin(db,'A').set_state(enabled=1)
+        with db.connection: Preferences(db,'A').set_state('budget', enabled=1)
         db.close()
         await scheduler.deliver_due(self.now)
         self.assertEqual((self.read_outbox()[0]['status'], self.read_outbox()[0]['attempts']), ('sent', 2))
@@ -161,8 +235,8 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
                 profile = json.loads((ROOT / 'simulation/datasets/profile_A_config.json').read_text(encoding='utf-8'))
                 db = PennyDB(session.database)
                 db.create_profile(profile, profile['account'])
-                checkin = Checkin(db,'A')
-                for value in ('/checkin','enable','1'): checkin.handle(value)
+                prefs = Preferences(db,'A')
+                with db.connection: prefs.set_state('budget', enabled=1, weekly_limit=1)
                 db.close()
                 (session.path/'wizard.json').write_text('{"step":"done","source":"csv"}',encoding='utf-8')
                 bot = Bot([first, BadRequest('rejected'), BadRequest('rejected')])
@@ -210,14 +284,14 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_disabled_and_stale_context(self):
         db = PennyDB(self.session.database)
-        Checkin(db,'A').set_state(enabled=0)
+        with db.connection: Preferences(db,'A').set_state('budget', enabled=0)
         db.close()
         provider = Provider([{"source":"finance","event_id":"a","facts":{}}])
         scheduler = self.scheduler(providers=[provider])
         self.assertEqual((await scheduler.check(date(2026,12,1)))["status"], "disabled")
         self.assertIsNone(provider.context)
         db = PennyDB(self.session.database)
-        Checkin(db,'A').set_state(enabled=1)
+        with db.connection: Preferences(db,'A').set_state('budget', enabled=1)
         db.close()
         with patch.object(scheduler,'refresh_bank',new=AsyncMock(return_value=(True,'2026-11-30'))):
             await scheduler.check(date(2026,12,1))

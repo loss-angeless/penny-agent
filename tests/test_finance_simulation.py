@@ -7,6 +7,7 @@ import pytest
 
 from penny.core.db import PennyDB
 from penny.core.checkin import Checkin
+from penny.core.preferences import Preferences
 from simulation import runner
 
 from tests.test_finance_repository import db
@@ -80,8 +81,10 @@ def run_days(
         events_by_day={},
     )
 
-    checkin = Checkin(database, "A")
-    checkin.set_state(enabled=1, weekly_limit=10)
+    checkin = Preferences(database, "A")
+    with database.connection:
+        checkin.set_state('report', enabled=1, weekly_limit=10)
+        checkin.set_state('budget', enabled=1, weekly_limit=10)
 
     results = []
 

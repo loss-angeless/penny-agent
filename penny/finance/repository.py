@@ -23,7 +23,7 @@ class FinancialRepository:
         )
 
     def get_budgets(self, month: str) -> list[dict]:
-        return self._query(
+        rows = self._query(
             """
             SELECT * FROM budgets
             WHERE profile_id = ? AND month = ?
@@ -31,6 +31,13 @@ class FinancialRepository:
             """,
             (self.profile_id, month),
         )
+        if self.db.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recurring_budget_versions'").fetchone():
+            version = self.db.connection.execute("SELECT allocations FROM recurring_budget_versions WHERE profile_id=? AND effective_month<=? ORDER BY effective_month DESC LIMIT 1", (self.profile_id, month)).fetchone()
+            if version:
+                import json
+                return [{"profile_id": self.profile_id, "month": month, "category": category, "limit_cents": limit}
+                        for category, limit in sorted(json.loads(version[0]).items())]
+        return rows
 
     def get_savings_goals(self) -> list[dict]:
         return self._query(
@@ -67,7 +74,15 @@ class FinancialRepository:
             (self.profile_id,),
         )
 
-        return {**defaults, **(rows[0] if rows else {})}
+        settings = {**defaults, **(rows[0] if rows else {})}
+        if self.db.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proactive_preferences'").fetchone():
+            preferences = self._query("SELECT * FROM proactive_preferences WHERE account_id=?", (self.account_id,))
+            for item in preferences:
+                if item['feature'] == 'report': settings['report_frequency_days'] = item['frequency_days']
+                if item['feature'] == 'budget':
+                    settings['warning_threshold_pct'] = item['warning_pct']
+                    settings['critical_threshold_pct'] = item['critical_pct']
+        return settings
 
     def get_previous_alerts(self) -> set[str]:
         rows = self._query(

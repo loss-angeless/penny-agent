@@ -13,6 +13,11 @@ from penny.core.contracts import validate_budget, validate_transaction
 from simulation import build_scenarios, generate_profiles as gen, reference_outputs as ref
 from simulation.runner import run
 
+class SilentDecision:
+    async def choose(self, candidates, day, stale, last_sync):
+        return {"status": "skipped"}
+
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "simulation/datasets"
 PROFILES = ("A", "B")
@@ -152,7 +157,7 @@ class ScenarioRunTest(unittest.TestCase):
                     config["paths"]["output"] = str(Path(temp) / f"runs_{pid}")
                     config_file = Path(temp) / f"config_{pid}.yml"
                     config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-                    run_dir = run(config_file, agent_factory=lambda *_: None)
+                    run_dir = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SilentDecision())
                     records = read_json(run_dir / "events.json")
                     checks = [r for r in records if "expected_balance_cents" in r]
                     self.assertEqual(len(checks), 5)

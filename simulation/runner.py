@@ -14,7 +14,8 @@ from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
-from penny.core.checkin import Checkin, evaluate_candidates
+from penny.core.checkin import evaluate_candidates
+from penny.core.preferences import Preferences, SimulationCategory, FEATURES
 from penny.core.proactive import (
     ProactiveDecision,
     normalize_candidate,
@@ -103,7 +104,7 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
         if kind == "message":
             result["input"] = event["text"]
             if checkin.handles(event["text"]):
-                result["response"] = {"type": "checkin_setup", "text": checkin.handle(event["text"])}
+                result["response"] = {"type": "checkin_setup", "text": checkin.handle(event["text"], current_date)}
             elif agent is None or event["text"].startswith("/"):
                 result["response"] = service.handle_message(event["text"])
             else:
@@ -202,12 +203,15 @@ async def _run_days(scenario, service, db, bank, session,
                         event.get("candidate"),
                         allow_legacy=True,
                     )
-                except ValueError:
-                    candidate = None
-
+                    if candidate.get('feature') not in (*FEATURES, None):
+                        raise ValueError('Unknown proactive category')
+                except ValueError as exc:
+                    results.append({'day': day, 'date': current_date.isoformat(),
+                                    'type': 'candidate_error', 'reason': str(exc)})
+                    continue
                 items.append(candidate)
 
-        if providers and checkin.state()["enabled"]:
+        if providers and any(checkin.state(feature)["enabled"] for feature in FEATURES):
             context = CheckContext(
                 account_id=account_id,
                 current_date=current_date,
@@ -240,25 +244,13 @@ async def _run_days(scenario, service, db, bank, session,
                 "errors": errors,
             })
 
-        if items:
-            response = await evaluate_candidates(
-                checkin, decider, current_date, items
-            )
-
-            results.append({
-                "day": day,
-                "date": current_date.isoformat(),
-                "type": "checkin",
-                "response": response,
-            })
-
-        elif checkin.state()["enabled"]:
-            results.append({
-                "day": day,
-                "date": current_date.isoformat(),
-                "type": "checkin",
-                "response": {"status": "no_candidate"},
-            })
+        for feature in FEATURES:
+            if not checkin.state(feature)['enabled']:
+                continue
+            selected = [item for item in items if isinstance(item, dict) and (item.get('feature') or ('report' if item.get('facts', {}).get('type') == 'periodic_report' else 'budget')) == feature]
+            response = (await evaluate_candidates(SimulationCategory(checkin, feature), decider, current_date, selected)
+                        if selected else {'status': 'no_candidate'})
+            results.append({'day': day, 'date': current_date.isoformat(), 'type': 'checkin', 'feature': feature, 'response': response})
 
 def _execute_run(config, scenario, output, service_factory, agent_factory, decider_factory):
     output.prepare(config)
@@ -286,7 +278,16 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
             raise ValueError(f"History import error: {imported['errors']}")
 
         service = service_factory(db, account_id)
-        checkin = Checkin(db, account_id)
+        checkin = Preferences(db, account_id)
+        with db.connection:
+            for feature, preferences in scenario.profile_data.get('proactive', {}).items():
+                if feature not in FEATURES: raise ValueError(f'Unknown proactive category: {feature}')
+                checkin.set_state(feature, **preferences)
+            if checkin.state('budget')['enabled']:
+                month = scenario.start.strftime('%Y-%m')
+                budgets = db.connection.execute('SELECT category,limit_cents FROM budgets WHERE profile_id=? AND month=?', (checkin.profile_id, month)).fetchall()
+                if budgets:
+                    checkin.save_budget(month, {row['category']: row['limit_cents'] for row in budgets})
         decider = decider_factory(config["model"])
 
         async def run_with_bank():

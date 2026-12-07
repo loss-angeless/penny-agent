@@ -14,6 +14,7 @@ from penny.finance.provider import FinancialEventProvider
 from penny.finance.repository import FinancialRepository
 from tests.test_finance_repository import db
 from penny.core.checkin import Checkin
+from penny.core.preferences import Preferences
 from penny.finance.provider import completed_period
 from penny.finance.calculations import compute_expense_report
 from tests.test_finance_tools import make_tools, invoke
@@ -21,6 +22,12 @@ from tests.test_finance_tools import make_tools, invoke
 
 @pytest.fixture
 def database_path(db, tmp_path):
+    preferences = Preferences(db, 'A')
+    with db.connection:
+        for account in ('A', 'B'):
+            pref = Preferences(db, account)
+            pref.set_state('report', enabled=1, weekly_limit=3)
+            pref.set_state('budget', enabled=1, weekly_limit=3)
     path = tmp_path / "finance.sqlite"
     target = PennyDB(path)
 
@@ -91,19 +98,33 @@ def test_unreliable_data(database_path, field):
     assert collect(database_path, **{field: True}) == []
 
 
-def test_notifications_disabled(database_path):
+def test_categories_disabled(database_path):
     database = PennyDB(database_path)
 
     try:
+        prefs = Preferences(database, 'A')
         with database.connection:
-            database.connection.execute(
-                "UPDATE settings SET notifications_enabled=0 "
-                "WHERE profile_id='A'"
-            )
+            prefs.set_state('budget', enabled=0)
+            prefs.set_state('report', enabled=0)
     finally:
         database.close()
 
     assert collect(database_path) == []
+
+
+@pytest.mark.parametrize('enabled,disabled', [('report', 'budget'), ('budget', 'report')])
+def test_provider_respects_independent_categories(database_path, enabled, disabled):
+    database = PennyDB(database_path)
+    try:
+        prefs = Preferences(database, 'A')
+        with database.connection:
+            prefs.set_state(disabled, enabled=0)
+            database.connection.execute("UPDATE budgets SET limit_cents=1 WHERE profile_id='A' AND month='2026-11'")
+    finally:
+        database.close()
+    events = collect(database_path)
+    assert events
+    assert {event['feature'] for event in events} == {enabled}
 
 
 def test_scheduler_deduplication(database_path):
@@ -131,11 +152,7 @@ def test_scheduler_deduplication(database_path):
     database = PennyDB(database_path)
 
     try:
-        Checkin(database, "A").set_state(
-            enabled=1,
-            weekly_limit=3,
-        )   
-        store = ProactiveStore(database, "A")
+        store = ProactiveStore(database, "A", events[0]['feature'])
         day = date(2026, 11, 30)
 
         assert not store.known(event_id)
@@ -148,7 +165,7 @@ def test_scheduler_deduplication(database_path):
     reopened = PennyDB(database_path)
 
     try:
-        assert ProactiveStore(reopened, "A").known(event_id)
+        assert ProactiveStore(reopened, "A", events[0]['feature']).known(event_id)
     finally:
         reopened.close()
 

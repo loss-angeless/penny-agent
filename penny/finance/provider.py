@@ -4,6 +4,7 @@ from penny.core.db import PennyDB
 from penny.agent.bank_tools import money
 from penny.finance.repository import FinancialRepository
 from penny.finance.calculations import compute_expense_report
+from penny.core.preferences import Preferences
 
 
 def completed_period(current_date: date, frequency: int):
@@ -35,10 +36,8 @@ class FinancialEventProvider:
 
         try:
             repo = FinancialRepository(db, context.account_id)
+            preferences = Preferences(db, context.account_id)
             settings = repo.get_settings()
-
-            if not settings.get("notifications_enabled", True):
-                return []
 
             result = repo.financial_check(
                 context.current_date.isoformat()
@@ -46,12 +45,12 @@ class FinancialEventProvider:
 
             currency = db.get_account_info(context.account_id)["currency"]
             events = []
-            for event in result["budget_alerts"]:
+            for event in result["budget_alerts"] if preferences.state('budget')['enabled'] else []:
                 facts = dict(event["facts"])
                 facts["type"] = "budget_alert"
                 for field in ("limit", "spent", "remaining"):
                     facts[f"{field}_display"] = money(facts[f"{field}_cents"], currency)
-                events.append({**event, "facts": facts})
+                events.append({**event, "feature": "budget", "facts": facts})
 
             frequency = settings["report_frequency_days"]
 
@@ -62,13 +61,14 @@ class FinancialEventProvider:
             rows = repo.get_transactions(start, end)
             report = compute_expense_report(rows, start, end)
 
-            if report["transaction_count"] > 0:
+            if preferences.state('report')['enabled'] and report["transaction_count"] > 0:
                 event_id = (
                     f"{repo.profile_id}:report:{start}:{end}"
                 )
 
                 events.append({
                     "source": "finance",
+                    "feature": "report",
                     "event_id": event_id,
                     "facts": {
                         "type": "periodic_report",

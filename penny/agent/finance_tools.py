@@ -343,6 +343,11 @@ def finance_tools(db, session, account_id, clock, stale=None):
             rows, start_month, end_month
         )
 
+        # A single month's minimum is not evidence about any other month.
+        if start == last:
+            result.pop("lowest_income_cents")
+            result.pop("lowest_income_months")
+
         result["income_by_month_display"] = {
             month: money(amount, currency)
             for month, amount in result["income_by_month"].items()

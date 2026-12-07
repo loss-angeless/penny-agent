@@ -272,6 +272,14 @@ def test_monthly_income_tool(db):
     assert result["lowest_income_display"] == "2000.00 EUR"
 
 
+def test_single_month_income_does_not_claim_a_comparison(db):
+    result = invoke(make_tools(db), "get_monthly_income",
+                    start_month="2026-09", end_month="2026-09")
+    assert result["income_by_month"] == {"2026-09": 200000}
+    assert "lowest_income_months" not in result
+    assert "lowest_income_cents" not in result
+
+
 def test_monthly_income_incomplete_month(db):
     result = invoke(
         make_tools(db),

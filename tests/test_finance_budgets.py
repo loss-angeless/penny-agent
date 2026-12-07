@@ -54,6 +54,23 @@ def test_no_budgets():
     assert budget_status([], [], "2026-12") == []
 
 
+@pytest.mark.parametrize("spent,level,reached", [
+    (-100, "ok", []),
+    (0, "ok", []),
+    (1, "critical", [100]),
+])
+def test_zero_budget(spent, level, reached):
+    budget = {"profile_id": "A", "month": "2026-12",
+              "category": "groceries", "limit_cents": 0}
+    transactions = [] if spent == 0 else [{
+        "posted_at": "2026-12-05", "category": "groceries",
+        "kind": "expense" if spent > 0 else "refund", "amount_cents": -spent,
+    }]
+    result = budget_status([budget], transactions, "2026-12")[0]
+    assert (result["level"], result["thresholds_reached"]) == (level, reached)
+    assert result["used_pct"] is None
+
+
 @pytest.mark.parametrize(
     "spent,level",
     [

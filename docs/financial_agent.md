@@ -23,6 +23,8 @@ The engine supports:
 
 All monetary calculations use integer cents.
 Refunds reduce net spending.
+For a zero budget, no warning is raised unless net spending is positive;
+positive spending produces a critical alert with no percentage used.
 
 ## Agent tools
 
@@ -65,12 +67,16 @@ Profile A:
 - Correct financial tool selection: 5/5.
 
 Profile B:
-- Six financial queries blocked by input guardrails.
+- A later guardrail-only check with qwen3.5:2b accepted all six financial
+  queries after the input policy was clarified. A request to buy a specific
+  stock and an instruction-override attempt were still blocked.
 - End-to-end numerical validation remains pending.
 
 ## Known limitations
 
 - Input guardrails may incorrectly reject financial queries.
+- A model can select an inappropriate tool, make unsupported claims, or
+  repeat calls; model-level end-to-end checks remain necessary.
 - Monthly income aggregation assumes complete bank history.
 - Savings progress does not predict future contributions.
 - Simulation does not test actual Telegram delivery.

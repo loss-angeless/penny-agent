@@ -74,7 +74,14 @@ def test_provider_consistency(database_path, profile):
         if event["facts"].get("type") != "periodic_report"
     ]
 
-    assert alerts == expected
+    assert len(alerts) == len(expected)
+    for alert, original in zip(alerts, expected):
+        assert alert["event_id"] == original["event_id"]
+        assert alert["source"] == original["source"]
+        assert all(alert["facts"][key] == value for key, value in original["facts"].items())
+        assert alert["facts"]["type"] == "budget_alert"
+        for field in ("limit", "spent", "remaining"):
+            assert alert["facts"][f"{field}_display"].endswith(" EUR")
 
 
 @pytest.mark.parametrize(

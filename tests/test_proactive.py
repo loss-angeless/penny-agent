@@ -75,6 +75,28 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.decider.calls, 0)
         self.assertEqual(self.bot.calls, [])
 
+    async def test_financial_provider_reaches_delivery_and_deduplicates(self):
+        transactions = json.loads((ROOT / "simulation/datasets/profile_A.json").read_text(encoding="utf-8"))
+        db = PennyDB(self.session.database)
+        try:
+            self.assertEqual(db.import_transactions("A", transactions, "csv")["errors"], [])
+        finally:
+            db.close()
+
+        scheduler = self.scheduler()
+        result = await scheduler.check(date(2026, 11, 30))
+        self.assertEqual(result["status"], "reserved")
+        self.assertTrue(result["event_id"].startswith("finance:"))
+        await scheduler.deliver_due(self.now)
+        self.assertEqual(len(self.bot.calls), 1)
+        self.assertEqual(self.read_outbox()[0]["status"], "sent")
+
+        # A restarted scheduler must not reserve the same delivered event again.
+        scheduler = self.scheduler(resumed=True)
+        await scheduler.check(date(2026, 12, 1))
+        await scheduler.deliver_due(self.now)
+        self.assertEqual(len(self.bot.calls), 1)
+
     async def test_multiple_candidates_choose_one_and_deliver_without_database_lock(self):
         provider = Provider([{"source":"finance","event_id":"a","facts":{}}, {"source":"documents","event_id":"b","facts":{"note":"synthetic"}}])
         async def send(chat_id, text):

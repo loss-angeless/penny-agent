@@ -44,7 +44,14 @@ class FinancialEventProvider:
                 context.current_date.isoformat()
             )
 
-            events = list(result["budget_alerts"])
+            currency = db.get_account_info(context.account_id)["currency"]
+            events = []
+            for event in result["budget_alerts"]:
+                facts = dict(event["facts"])
+                facts["type"] = "budget_alert"
+                for field in ("limit", "spent", "remaining"):
+                    facts[f"{field}_display"] = money(facts[f"{field}_cents"], currency)
+                events.append({**event, "facts": facts})
 
             frequency = settings["report_frequency_days"]
 
@@ -56,10 +63,6 @@ class FinancialEventProvider:
             report = compute_expense_report(rows, start, end)
 
             if report["transaction_count"] > 0:
-                currency = db.get_account_info(
-                    context.account_id
-                )["currency"]
-
                 event_id = (
                     f"{repo.profile_id}:report:{start}:{end}"
                 )

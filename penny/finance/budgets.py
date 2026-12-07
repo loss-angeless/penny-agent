@@ -1,6 +1,7 @@
 from datetime import date
 
 from penny.finance.calculations import group_expenses_by_category
+from penny.finance.alerts import reached_thresholds
 
 
 def propose_budget(
@@ -93,14 +94,7 @@ def budget_status(
         limit = budget["limit_cents"]
         spent = spending.get(category, 0)
 
-        if limit < 0:
-            raise ValueError("Negative budget limit")
-
-        reached = [
-            threshold
-            for threshold in (warning_pct, critical_pct)
-            if spent * 100 >= limit * threshold
-        ]
+        reached = reached_thresholds(spent, limit, warning_pct, critical_pct)
 
         if critical_pct in reached:
             level = "critical"

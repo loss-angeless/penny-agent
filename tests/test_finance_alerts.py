@@ -104,6 +104,16 @@ def test_no_budgets():
     assert evaluate_thresholds([]) == []
 
 
+@pytest.mark.parametrize("spent,levels", [
+    (-100, []),
+    (0, []),
+    (1, ["critical"]),
+])
+def test_zero_budget_alerts(spent, levels):
+    events = evaluate_thresholds([{**ROW, "limit_cents": 0, "spent_cents": spent}])
+    assert [event["facts"]["level"] for event in events] == levels
+
+
 def test_invalid_thresholds():
     with pytest.raises(ValueError):
         evaluate_thresholds([], {

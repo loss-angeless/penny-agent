@@ -1,6 +1,16 @@
 from typing import Iterable
 
 
+def reached_thresholds(spent: int, limit: int, warning: int, critical: int) -> list[int]:
+    """For a zero budget, only positive net spending is over budget."""
+    if limit < 0:
+        raise ValueError("Negative budget limit")
+    if limit == 0:
+        return [critical] if spent > 0 else []
+    return [threshold for threshold in (warning, critical)
+            if spent * 100 >= limit * threshold]
+
+
 def evaluate_thresholds(
     budget_status: Iterable[dict],
     configured_thresholds: dict | None = None,
@@ -23,11 +33,12 @@ def evaluate_thresholds(
         spent = row["spent_cents"]
         limit = row["limit_cents"]
 
+        reached = reached_thresholds(spent, limit, warning, critical)
         for threshold, level in (
             (warning, "warning"),
             (critical, "critical"),
         ):
-            if spent * 100 < limit * threshold:
+            if threshold not in reached:
                 continue
 
             event_id = (

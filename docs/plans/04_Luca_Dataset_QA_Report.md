@@ -16,7 +16,7 @@ Keep using isolated A/B simulations and independent expected results. Include ch
 - [x] Design **two fictional financial profiles** that are different but realistic.
 - [x] Generate about **12 months of transactions** per profile, with consistent IDs and amounts.
 - [x] Export the same data for the mock bank and as **CSV/JSON** for import tests.
-- [ ] Prepare tests and **ground truth** independent of the LLM’s answers.
+- [x] Prepare tests and **ground truth** independent of the LLM’s answers.
 - [ ] Work with Lorenzo on consistent synthetic documents.
 - [ ] Run simulations, measure correctness and stability, and collect evidence.
 - [ ] Write the official report (maximum three pages), slides (10-minute slot), demo instructions and final ZIP.
@@ -30,20 +30,20 @@ Keep using isolated A/B simulations and independent expected results. Include ch
 **Profile A — Public employee:** fairly stable recurring income, fixed expenses, predictable budgets and regular savings.  
 **Profile B — Variable-income worker:** less regular income, low-cash months, higher risk of crossing thresholds and more difficulty saving.
 
-- [ ] Use `random.seed(...)` so every generated dataset is reproducible.
-- [ ] Include important events: salary/payments, rent, groceries, transport, utilities, leisure and unexpected expenses.
-- [ ] Create 12 months of data and some separate **new demo events** that can be added later to trigger an alert.
-- [ ] Use stable IDs and amounts in cents (negative expenses / positive income).
-- [ ] Create a dataset README with explicit assumptions: every transaction goes through one virtual account, no cash and no real accounts.
+- [x] Use `random.seed(...)` so every generated dataset is reproducible.
+- [x] Include important events: salary/payments, rent, groceries, transport, utilities, leisure and unexpected expenses.
+- [x] Create 12 months of data and some separate **new demo events** that can be added later to trigger an alert.
+- [x] Use stable IDs and amounts in cents (negative expenses / positive income).
+- [x] Create a dataset README with explicit assumptions: every transaction goes through one virtual account, no cash and no real accounts.
 
 **Files that can be delivered before the final schema:** `profile_A.json`, `profile_B.json`, `profile_A.csv`, `profile_B.csv`, `profiles_manifest.json`.
 
 ### B. Expected results — `simulation/reference_outputs.py`
 
-- [ ] Calculate balances, period income/expenses and category totals **independently**.
-- [ ] Prepare budgets, savings goals and threshold examples with known expected results.
-- [ ] Prepare success and edge cases: no transactions, duplicate transaction, refund, date outside the period and new expense above a threshold.
-- [ ] Save `expected_results.json` and document **how** it was calculated.
+- [x] Calculate balances, period income/expenses and category totals **independently**.
+- [x] Prepare budgets, savings goals and threshold examples with known expected results.
+- [x] Prepare success and edge cases: no transactions, duplicate transaction, refund, date outside the period and new expense above a threshold.
+- [x] Save `expected_results.json` and document **how** it was calculated.
 - [ ] Suggest numerical test cases to Eugenio.
 
 ### C. Test matrix and experiment protocol — `simulation/test_plan.md`
@@ -79,8 +79,8 @@ You can also draft the slide outline and a short demo script, without inventing 
 
 ## 3. What depends on Giuseppe’s base
 
-- [ ] Adapt CSV/JSON files to the **canonical format** and mock bank loader.
-- [ ] Run A and B in **separate simulations**, without mixing profiles.
+- [x] Adapt CSV/JSON files to the **canonical format** and mock bank loader.
+- [x] Run A and B in **separate simulations**, without mixing profiles.
 - [ ] Agree a PDF/receipt manifest with Lorenzo that matches the transactions and create expected answers.
 - [ ] Turn planned checks into automated tests or repeatable scripts against SQLite, MCP and the bot.
 - [ ] Record bugs with reproduction steps, expected result, observed result and responsible module.
@@ -104,8 +104,8 @@ You can also draft the slide outline and a short demo script, without inventing 
 
 ## 6. Done when
 
-- [ ] Reproducible A/B dataset with a seed and instructions.
-- [ ] Expected outputs calculated independently of the LLM.
+- [x] Reproducible A/B dataset with a seed and instructions.
+- [x] Expected outputs calculated independently of the LLM.
 - [ ] Test matrix with pass/fail results, evidence and documented failures.
 - [ ] Separate, repeatable profile runs without contamination.
 - [ ] Report **≤3 pages** and slides for **10 minutes**, focused on technologies, decisions and actual results.
@@ -115,7 +115,7 @@ You can also draft the slide outline and a short demo script, without inventing 
 
 ## 7. Time-based simulation
 
-- [ ] Prepare a YAML scenario for each profile with user actions and external events on specific simulated days. Write same-day events in the order they happen; do not script Penny's tool choices or answers.
+- [x] Prepare a YAML scenario for each profile with user actions and external events on specific simulated days. Write same-day events in the order they happen; do not script Penny's tool choices or answers.
 - [ ] Work with Lorenzo on synthetic PDFs/images and JSON labels in `simulation/documents/`. The labels contain the correct fields and must be independent of OCR output.
 - [ ] Mark document events with `review: true` when the simulated user should check and correct the proposal. Agree the fields and review flow with Lorenzo and Giuseppe.
 - [ ] Run scenarios, keep the initial extraction results as well as later corrections, compare expected and observed behavior, and document failures and improvements.

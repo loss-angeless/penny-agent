@@ -203,6 +203,11 @@ def budgets_for(profile_id: str, limits: dict[str, int], overrides: dict[tuple[s
     return rows
 
 
+def proactive_defaults():
+    return {'report': {'enabled': 1, 'weekly_limit': 2, 'frequency_days': 7},
+            'budget': {'enabled': 1, 'weekly_limit': 3, 'warning_pct': 80, 'critical_pct': 100}}
+
+
 def settings_for(profile_id: str) -> dict:
     return {
         "profile_id": profile_id, "telegram_chat_id": None, "report_frequency_days": 7,
@@ -278,6 +283,7 @@ def profile_a(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
             for i, m in enumerate(range(1, 12), start=1)
         ],
     }
+    config['proactive'] = proactive_defaults()
     return config, transactions, documents
 
 
@@ -359,6 +365,7 @@ def profile_b(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
             {"contribution_id": "B_CONT_004", "goal_id": "B_GOAL_001", "date": "2026-10-28", "amount_cents": 15000},
         ],
     }
+    config['proactive'] = proactive_defaults()
     return config, transactions, documents
 
 

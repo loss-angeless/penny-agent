@@ -167,15 +167,19 @@ class CheckinTests(unittest.TestCase):
             message = SimpleNamespace(text='/checkin', reply_text=AsyncMock())
             update = SimpleNamespace(effective_chat=SimpleNamespace(id=42, type='private'), effective_message=message)
             asyncio.run(handler.message(update, None))
-            self.assertIn('Choose enable', message.reply_text.await_args.args[0])
+            self.assertIn('/menu', message.reply_text.await_args.args[0])
 
     def test_simulation_uses_daily_candidates_without_telegram(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            events = [{'day':1,'type':'message','text':text} for text in ('/checkin','enable','1')]
+            events = []
             for day, event in ((1,'first'), (2,'first'), (3,'second'), (7,'second')):
                 events.append({'day':day,'type':'checkin_candidate','candidate':{'event_id':event,'facts':{'note':'synthetic'}}})
-            scenario={'profile':'A','profile_file':str(ROOT/'simulation/datasets/profile_A_config.json'), 'history_file':str(ROOT/'simulation/datasets/profile_A.csv'), 'events':events}
+            profile = json.loads((ROOT/'simulation/datasets/profile_A_config.json').read_text(encoding='utf-8'))
+            profile['proactive']['budget']['weekly_limit'] = 1
+            profile['proactive']['report']['enabled'] = 0
+            profile_path = folder/'profile.json'; profile_path.write_text(json.dumps(profile), encoding='utf-8')
+            scenario={'profile':'A','profile_file':str(profile_path), 'history_file':str(ROOT/'simulation/datasets/profile_A.csv'), 'events':events}
             sp=folder/'scenario.yml'; sp.write_text(yaml.safe_dump(scenario),encoding='utf-8')
             config=yaml.safe_load((ROOT/'config/simulation.yml').read_text(encoding='utf-8'))
             config['paths']['output']=str(folder/'out'); config['simulation'].update({'scenario':str(sp),'duration_days':7})
@@ -190,7 +194,7 @@ class CheckinTests(unittest.TestCase):
                 return {'status': 'ready', 'event_id': candidates[-1]['event_id'], 'message': 'Synthetic check-in'}
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            events = [{'day':1,'type':'message','text':text} for text in ('/checkin','enable','2')]
+            events = []
             for source in ('finance', 'documents'):
                 events.append({'day':1, 'type':'checkin_candidate', 'candidate':{'source':source, 'event_id':'same', 'facts':{'note':'synthetic'}}})
             scenario = {'profile':'A','profile_file':str(ROOT/'simulation/datasets/profile_A_config.json'), 'history_file':str(ROOT/'simulation/datasets/profile_A.csv'), 'events':events}
@@ -200,7 +204,7 @@ class CheckinTests(unittest.TestCase):
             cp=folder/'config.yml'; cp.write_text(yaml.safe_dump(config),encoding='utf-8')
             result=run(cp,agent_factory=lambda *_: None,decider_factory=lambda *_: ChooseLast())
             events=json.loads((result/'events.json').read_text(encoding='utf-8'))
-            decision=next(x['response'] for x in events if x['type']=='checkin')
+            decision=next(x['response'] for x in events if x['type']=='checkin' and x['feature']=='budget')
             self.assertEqual((decision['status'], decision['event_id']), ('recorded', 'documents:same'))
 
 

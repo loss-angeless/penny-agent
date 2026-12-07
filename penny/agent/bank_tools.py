@@ -46,7 +46,10 @@ def bank_tools(db, session, account_id, clock, stale=None):
 
     @tool
     async def get_transactions(start_date: str, end_date: str | None = None, category: str | None = None) -> dict:
-        """Get transactions by date. Both dates are inclusive. For one day, pass only start_date. Use YYYY-MM-DD."""
+        """List individual transactions, not totals or spending reports.
+        For any question asking how much was spent or earned, use get_expense_report instead.
+        Both dates are inclusive. For one day, pass only start_date. Use YYYY-MM-DD.
+        """
         await refresh()
         end = min(date.fromisoformat(end_date or start_date) + timedelta(days=1), clock["date"] + timedelta(days=1))
         if date.fromisoformat(start_date) >= end:

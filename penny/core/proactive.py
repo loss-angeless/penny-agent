@@ -40,8 +40,10 @@ class EventProvider(Protocol):
 
 
 def get_providers() -> tuple[EventProvider, ...]:
-    """Register production providers here when their real implementations are ready."""
-    return ()
+    """Register production event providers."""
+    from penny.finance.provider import FinancialEventProvider
+
+    return (FinancialEventProvider(),)
 
 
 def normalize_candidate(value, *, allow_legacy=False):

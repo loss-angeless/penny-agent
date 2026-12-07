@@ -1,0 +1,16 @@
+mode: simulation
+model:
+  provider: ollama
+  name: qwen3.5:2b
+  base_url: http://localhost:11434
+  temperature: 0
+
+simulation:
+  profile: B
+  scenario: simulation/scenarios/finance_B.yml
+  start_date: '2026-12-01'
+  duration_days: 1
+  history_months: 12
+
+paths:
+  output: output

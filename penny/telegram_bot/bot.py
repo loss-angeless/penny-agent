@@ -23,6 +23,7 @@ from penny.core.proactive import ProactiveScheduler, parse_time
 from penny.bank.sync import synced_bank
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
+from penny.agent.finance_tools import finance_tools
 
 
 def format_response(response):
@@ -127,7 +128,14 @@ class TelegramHandlers:
         last_sync = json.loads(sync_file.read_text(encoding="utf-8")).get("date") if sync_file.exists() else None
 
         async def answer(bank, stale=None):
-            agent = Conversation(build_graph(self.config["model"], bank_tools(db, bank, self.account_id, clock, stale)))
+            tools = [
+            *bank_tools(db, bank, self.account_id, clock, stale),
+            *finance_tools(db, bank, self.account_id, clock, stale),
+            ]
+
+            agent = Conversation(
+                build_graph(self.config["model"], tools)
+            )
             agent.history = history
             response = await agent.ask(text, clock["date"])
             history_file.write_text(json.dumps(messages_to_dict(agent.history), ensure_ascii=False, indent=2), encoding="utf-8")

@@ -21,10 +21,13 @@ from penny.core.proactive import (
     normalize_candidate,
     CheckContext,
     get_providers,
+    candidate_feature,
 )
 from simulation.output import RunOutput, _run_identity
 from simulation.scenario import load_scenario
 from penny.agent.finance_tools import finance_tools
+from penny.agent.document_tools import document_tools
+from penny.documents.pipeline import DocumentPipeline
 
 
 def evaluate_document(service, response, labels, review, result):
@@ -133,13 +136,15 @@ async def _run_days(scenario, service, db, bank, session,
 
     account_id = scenario.account["account_id"]
 
-    manual_mode = any(
-        event["type"] == "checkin_candidate"
-        for events in scenario.events_by_day.values()
-        for event in events
-    )
-
-    providers = () if manual_mode else get_providers()
+    manual_features = set()
+    for events in scenario.events_by_day.values():
+        for event in events:
+            if event['type'] == 'checkin_candidate' and isinstance(event.get('candidate'), dict):
+                try:
+                    manual_features.add(candidate_feature(event['candidate']))
+                except ValueError:
+                    pass
+    providers = get_providers()
 
     for day in range(1, scenario.duration_days + 1):
         current_date = scenario.start + timedelta(days=day - 1)
@@ -203,8 +208,7 @@ async def _run_days(scenario, service, db, bank, session,
                         event.get("candidate"),
                         allow_legacy=True,
                     )
-                    if candidate.get('feature') not in (*FEATURES, None):
-                        raise ValueError('Unknown proactive category')
+                    candidate['feature'] = candidate_feature(candidate)
                 except ValueError as exc:
                     results.append({'day': day, 'date': current_date.isoformat(),
                                     'type': 'candidate_error', 'reason': str(exc)})
@@ -225,13 +229,18 @@ async def _run_days(scenario, service, db, bank, session,
             )
 
             errors = []
+            collected = []
 
             for provider in providers:
                 try:
                     candidates = await provider.collect(context)
 
                     for candidate in candidates:
-                        items.append(normalize_candidate(candidate))
+                        item = normalize_candidate(candidate)
+                        item['feature'] = candidate_feature(item)
+                        if item['feature'] not in manual_features:
+                            items.append(item)
+                            collected.append(item)
 
                 except Exception as exc:
                     errors.append(str(exc))
@@ -240,14 +249,14 @@ async def _run_days(scenario, service, db, bank, session,
                 "day": day,
                 "date": current_date.isoformat(),
                 "type": "provider_collection",
-                "candidates": items.copy(),
+                "candidates": collected,
                 "errors": errors,
             })
 
         for feature in FEATURES:
             if not checkin.state(feature)['enabled']:
                 continue
-            selected = [item for item in items if isinstance(item, dict) and (item.get('feature') or ('report' if item.get('facts', {}).get('type') == 'periodic_report' else 'budget')) == feature]
+            selected = [item for item in items if isinstance(item, dict) and candidate_feature(item) == feature]
             response = (await evaluate_candidates(SimulationCategory(checkin, feature), decider, current_date, selected)
                         if selected else {'status': 'no_candidate'})
             results.append({'day': day, 'date': current_date.isoformat(), 'type': 'checkin', 'feature': feature, 'response': response})
@@ -296,6 +305,7 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
                 tools = [
                     *bank_tools(db, session, account_id, clock),
                     *finance_tools(db, session, account_id, clock),
+                    *document_tools(db, account_id, clock),
                 ]
 
                 agent = agent_factory(config["model"], tools)
@@ -310,7 +320,12 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
         output.save_results(results)
 
 
-def run(config_path, service_factory=PennyService, agent_factory=lambda config, tools: Conversation(build_graph(config, tools)), decider_factory=ProactiveDecision):
+def document_service(db, account_id):
+    profile_id = db.get_account_info(account_id)['profile_id']
+    return PennyService(db, account_id, DocumentPipeline(db, profile_id))
+
+
+def run(config_path, service_factory=document_service, agent_factory=lambda config, tools: Conversation(build_graph(config, tools)), decider_factory=ProactiveDecision):
     config = load_config(config_path)
     if config["mode"] != "simulation":
         raise ValueError("Simulation requires mode: simulation")

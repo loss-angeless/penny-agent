@@ -205,7 +205,8 @@ def budgets_for(profile_id: str, limits: dict[str, int], overrides: dict[tuple[s
 
 def proactive_defaults():
     return {'report': {'enabled': 1, 'weekly_limit': 2, 'frequency_days': 7},
-            'budget': {'enabled': 1, 'weekly_limit': 3, 'warning_pct': 80, 'critical_pct': 100}}
+            'budget': {'enabled': 1, 'weekly_limit': 3, 'warning_pct': 80, 'critical_pct': 100},
+            'documents': {'enabled': 1, 'weekly_limit': 2, 'frequency_days': 7}}
 
 
 def settings_for(profile_id: str) -> dict:

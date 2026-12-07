@@ -7,10 +7,10 @@ from penny.finance.budgets import propose_budget
 from penny.finance.calculations import group_expenses_by_category
 
 
-FEATURES = ("report", "budget")
+FEATURES = ("report", "budget", "documents")
 MENU = ("Penny commands:\n/balance or /saldo - account balance\n/report - periodic reports\n"
-        "/budget - budget alerts\n/menu or /help - this menu\n/start - start Penny")
-COMMANDS = frozenset(('/start', '/help', '/balance', '/saldo', '/menu', '/report', '/budget'))
+        "/budget - budget alerts\n/documents - document deadline alerts\n/menu or /help - this menu\n/start - start Penny")
+COMMANDS = frozenset(('/start', '/help', '/balance', '/saldo', '/menu', '/report', '/budget', '/documents'))
 
 
 def unknown_command(text):
@@ -95,7 +95,7 @@ class Preferences:
             self.db.connection.execute("DELETE FROM proactive_wizard WHERE account_id=?", (self.account_id,))
 
     def handles(self, text):
-        return text.strip().lower() in ('/report', '/budget', '/menu') or unknown_command(text) or (not text.startswith('/') and self.draft() is not None)
+        return text.strip().lower() in ('/report', '/budget', '/documents', '/menu') or unknown_command(text) or (not text.startswith('/') and self.draft() is not None)
 
     def handle(self, text, day=None):
         day = day or date.today()
@@ -105,7 +105,7 @@ class Preferences:
         if text == '/menu':
             self.clear_draft()
             return MENU
-        if text in ('/report', '/budget'):
+        if text in ('/report', '/budget', '/documents'):
             feature = text[1:]
             self.put_draft(feature, 'menu', {})
             state = self.state(feature)
@@ -130,9 +130,10 @@ class Preferences:
                 return f'{feature.title()} enabled.'
             if text not in ('configure', 'enable'):
                 return 'Choose configure, enable, pause, or cancel.'
-            if feature == 'report':
+            if feature in ('report', 'documents'):
                 self.put_draft(feature, 'frequency', {})
-                return 'Report period in days (1-365), or default for 7:'
+                return ('Days before a document deadline to check (1-365), or default for 7:' if feature == 'documents'
+                        else 'Report period in days (1-365), or default for 7:')
             profile = self.db.connection.execute('SELECT expected_monthly_income_cents FROM profiles WHERE profile_id=?', (self.profile_id,)).fetchone()
             draft['income'] = profile[0] if profile else None
             if draft['income'] is None:
@@ -146,7 +147,7 @@ class Preferences:
                 if not 1 <= value <= 365: raise ValueError()
                 draft['frequency_days'] = value
                 self.put_draft(feature, 'limit', draft)
-                return 'Maximum report messages per week (1-10000):'
+                return f'Maximum {feature} messages per week (1-10000):'
             if step == 'income':
                 draft['income'] = cents(text)
                 if draft['income'] < 0: raise ValueError()

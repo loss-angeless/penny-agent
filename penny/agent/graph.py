@@ -36,6 +36,8 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
     "get_budget_proposal",
     "get_period_comparison",
     "get_monthly_income",
+    "get_document_info",
+    "get_upcoming_document_deadlines",
     )
 
     allowed = set(
@@ -90,6 +92,10 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             "Never invent income or fixed expenses; ask for missing information. "
             "Use get_period_comparison to compare financial periods. "
             "Use get_monthly_income to compare income across completed months and identify the lowest-income months. "
+            "Use get_document_info to answer questions about confirmed documents and utility bills; "
+            "for the latest gas bill use service_type gas and latest_only true. "
+            "use get_upcoming_document_deadlines for upcoming document due dates. "
+            "An absent document or date is unknown, not evidence that a bill was paid. "
             "A lowest-income result applies only to the months actually compared, never to an entire year unless all its months were included. "
             "Budget proposals require explicit user approval and are not saved by this tool. "
             "Never modify approved budgets or savings contributions. "

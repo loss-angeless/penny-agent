@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from penny.core.db import PennyDB
 from penny.documents.queries import get_upcoming_document_deadlines
+from penny.agent.bank_tools import money
 
 if TYPE_CHECKING:
     from penny.core.proactive import CheckContext
@@ -20,6 +21,12 @@ class DocumentReminderProvider:
         db = PennyDB(context.database)
         try:
             profile_id = db.get_account_info(context.account_id)["profile_id"]
+            days = self.days
+            if db.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='proactive_preferences'").fetchone():
+                setting = db.connection.execute("SELECT enabled,frequency_days FROM proactive_preferences WHERE account_id=? AND feature='documents'", (context.account_id,)).fetchone()
+                if not setting or not setting['enabled']:
+                    return []
+                days = setting['frequency_days']
             rows = db.connection.execute(
                 """SELECT document_id, document_type, service_type, vendor,
                           amount_cents, due_date, status
@@ -33,7 +40,7 @@ class DocumentReminderProvider:
             db.close()
 
         due_documents = get_upcoming_document_deadlines(
-            documents, context.current_date, self.days
+            documents, context.current_date, days
         )
         events = []
         seen = set()
@@ -46,6 +53,7 @@ class DocumentReminderProvider:
             seen.add(identity)
             events.append({
                 "source": "documents",
+                "feature": "documents",
                 "event_id": f"deadline:{document_id}:{due_date.isoformat()}",
                 "facts": {
                     "document_id": document_id,
@@ -53,6 +61,7 @@ class DocumentReminderProvider:
                     "service_type": document["service_type"],
                     "vendor": document["vendor"],
                     "amount_cents": document["amount_cents"],
+                    "amount_display": money(document["amount_cents"]) if document["amount_cents"] is not None else None,
                     "due_date": due_date.isoformat(),
                     "days_until_due": (due_date - context.current_date).days,
                 },

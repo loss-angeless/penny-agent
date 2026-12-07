@@ -186,7 +186,7 @@ class CheckinTests(unittest.TestCase):
             cp=folder/'config.yml'; cp.write_text(yaml.safe_dump(config),encoding='utf-8')
             result=run(cp,agent_factory=lambda *_: None,decider_factory=lambda *_: Decision())
             output=json.loads((result/'events.json').read_text(encoding='utf-8'))
-            self.assertEqual([x['response']['status'] for x in output if x['type']=='checkin'], ['recorded','duplicate','limit_reached','no_candidate','no_candidate','no_candidate','recorded'])
+            self.assertEqual([x['response']['status'] for x in output if x['type']=='checkin' and x['feature']=='budget'], ['recorded','duplicate','limit_reached','no_candidate','no_candidate','no_candidate','recorded'])
 
     def test_simulation_lets_decider_choose_between_multiple_sources(self):
         class ChooseLast:
@@ -204,8 +204,9 @@ class CheckinTests(unittest.TestCase):
             cp=folder/'config.yml'; cp.write_text(yaml.safe_dump(config),encoding='utf-8')
             result=run(cp,agent_factory=lambda *_: None,decider_factory=lambda *_: ChooseLast())
             events=json.loads((result/'events.json').read_text(encoding='utf-8'))
-            decision=next(x['response'] for x in events if x['type']=='checkin' and x['feature']=='budget')
-            self.assertEqual((decision['status'], decision['event_id']), ('recorded', 'documents:same'))
+            decisions={x['feature']: x['response'] for x in events if x['type']=='checkin'}
+            self.assertEqual((decisions['budget']['status'], decisions['budget']['event_id']), ('recorded', 'finance:same'))
+            self.assertEqual((decisions['documents']['status'], decisions['documents']['event_id']), ('recorded', 'documents:same'))
 
 
 if __name__ == '__main__':

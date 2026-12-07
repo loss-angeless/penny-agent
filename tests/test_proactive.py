@@ -110,10 +110,26 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
         scheduler = self.scheduler(providers=[provider])
         result = await scheduler.check(date(2026, 12, 1))
         self.assertEqual({key: value['status'] for key, value in result['categories'].items()},
-                         {'report': 'reserved', 'budget': 'reserved'})
+                         {'report': 'reserved', 'budget': 'reserved', 'documents': 'disabled'})
         await scheduler.deliver_due(self.now)
         self.assertEqual(len(self.bot.calls), 2)
         self.assertEqual({row['feature'] for row in self.read_outbox()}, {'report', 'budget'})
+
+    async def test_document_event_has_separate_limit_and_ignores_stale_bank(self):
+        db = PennyDB(self.session.database)
+        try:
+            prefs = Preferences(db, 'A')
+            with db.connection: prefs.set_state('documents', enabled=1, weekly_limit=1)
+        finally:
+            db.close()
+        provider = Provider([{'source': 'documents', 'feature': 'documents', 'event_id': 'deadline-1', 'facts': {}}])
+        scheduler = self.scheduler(providers=[provider])
+        with patch.object(scheduler, 'refresh_bank', new=AsyncMock(return_value=(True, '2026-11-30'))):
+            result = await scheduler.check(date(2026, 12, 1))
+        self.assertEqual(result['categories']['documents']['status'], 'reserved')
+        await scheduler.deliver_due(self.now)
+        self.assertEqual(self.read_outbox()[0]['feature'], 'documents')
+        self.assertEqual(len(self.bot.calls), 1)
 
     async def test_empty_registry_never_calls_model_or_bot(self):
         scheduler = self.scheduler(providers=[])
@@ -150,7 +166,7 @@ class ProactiveTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.bot.calls), 1)
 
     async def test_multiple_candidates_choose_one_and_deliver_without_database_lock(self):
-        provider = Provider([{"source":"finance","event_id":"a","facts":{}}, {"source":"documents","event_id":"b","facts":{"note":"synthetic"}}])
+        provider = Provider([{"source":"finance","event_id":"a","facts":{}}, {"source":"finance","event_id":"b","facts":{"note":"synthetic"}}])
         async def send(chat_id, text):
             other = PennyDB(self.session.database)
             try:

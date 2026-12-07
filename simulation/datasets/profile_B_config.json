@@ -431,6 +431,11 @@
       "weekly_limit": 3,
       "warning_pct": 80,
       "critical_pct": 100
+    },
+    "documents": {
+      "enabled": 1,
+      "weekly_limit": 2,
+      "frequency_days": 7
     }
   }
 }

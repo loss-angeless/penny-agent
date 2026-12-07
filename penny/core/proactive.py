@@ -43,8 +43,9 @@ class EventProvider(Protocol):
 def get_providers() -> tuple[EventProvider, ...]:
     """Register production event providers."""
     from penny.finance.provider import FinancialEventProvider
+    from penny.documents.reminders import DocumentReminderProvider
 
-    return (FinancialEventProvider(),)
+    return (FinancialEventProvider(), DocumentReminderProvider())
 
 
 def normalize_candidate(value, *, allow_legacy=False):
@@ -56,6 +57,20 @@ def normalize_candidate(value, *, allow_legacy=False):
     if not isinstance(source, str) or not source.strip() or ":" in source:
         raise ValueError("Invalid candidate source")
     return {**value, "event_id": source + ":" + value["event_id"]}
+
+
+def candidate_feature(candidate):
+    feature = candidate.get('feature')
+    if feature is None:
+        if candidate.get('source') == 'documents':
+            feature = 'documents'
+        elif isinstance(candidate.get('facts'), dict) and candidate['facts'].get('type') == 'periodic_report':
+            feature = 'report'
+        else:
+            feature = 'budget'
+    if feature not in FEATURES:
+        raise ValueError('Unknown proactive category')
+    return feature
 
 
 def parse_time(value: str) -> time:
@@ -291,9 +306,7 @@ class ProactiveScheduler:
                         raise ValueError("Provider must return a list")
                     for value in values:
                         item = normalize_candidate(value)
-                        feature = item.get('feature') or ('report' if item.get('facts', {}).get('type') == 'periodic_report' else 'budget')
-                        if feature not in FEATURES:
-                            raise ValueError('Unknown proactive category')
+                        feature = candidate_feature(item)
                         item['feature'] = feature
                         category_store = ProactiveStore(db, self.account_id, feature)
                         if category_store.preferences.state(feature)['enabled'] and not category_store.known(item["event_id"]):
@@ -314,7 +327,8 @@ class ProactiveScheduler:
                     results[feature] = {'status': 'limit_reached'}
                     continue
                 try:
-                    result = await self.decider.choose(items, day, stale, last_sync)
+                    result = await self.decider.choose(items, day, stale if feature != 'documents' else False,
+                                                       last_sync if feature != 'documents' else None)
                 except Exception:
                     result = {"status": "error", "reason": "decision_unavailable"}
                 if not isinstance(result, dict):
@@ -323,7 +337,7 @@ class ProactiveScheduler:
                     if result.get("event_id") not in {item["event_id"] for item in items} or not isinstance(result.get("message"), str) or not result["message"].strip():
                         result = {"status": "error", "reason": "invalid_selection"}
                     else:
-                        if incomplete:
+                        if incomplete and feature != 'documents':
                             result["message"] += "\n\nSome CSV rows were rejected; transaction history is incomplete."
                     if result.get("status") == "ready" and not category_store.reserve(day, result["event_id"], result["message"]):
                         result = {"status": "not_reserved"}

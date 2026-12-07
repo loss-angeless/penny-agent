@@ -1,6 +1,6 @@
 # Documents
 
-Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). PDF text extraction, OCR entry points, parsing, classification and structured query helpers are implemented; the Telegram and agent integrations remain pending.
+Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). The shared pipeline is connected to Telegram, simulation and read-only document tools.
 
 ## Extraction and parsing pipeline
 
@@ -22,15 +22,15 @@ Classification and parsing resolve category codes against the active shared voca
 
 ## Shared service interface
 
-`PennyService(db, account_id, document_pipeline=...)` can receive a document pipeline. The same service handles files for Telegram and the simulator. The pipeline should provide:
+`PennyService(db, account_id, document_pipeline=...)` receives `DocumentPipeline` in Telegram and the simulator. The pipeline provides:
 
 - `propose(path, profile_id)`: read the actual uploaded file and return `{"type": "document_proposal", "document_id": "...", "fields": {...}, "needs_confirmation": true}`. `fields` contains extracted values, not the label file. Keep the proposal available for review.
 - `confirm(document_id, corrections)`: apply the user's confirmed changes, validate them and save the confirmed document through the shared database service. An empty `corrections` object means approval without changes. Return a structured response or raise an error.
 
-The simulator looks up the final document through `PennyService.get_document(document_id)` after review. The Telegram user-facing confirmation flow is not connected yet; it must call the same `confirm_document` service. Keep the original file and record uncertain or missing fields. A document does not create a bank transaction or change the balance.
+The Telegram user can reply `confirm`, `cancel`, or correct a field using `field=value`; for `amount_cents`, enter an amount in EUR such as `amount_cents=96.50`. The draft and review survive session restarts. Confirmed documents are available through the agent's read-only tools. Original files and uncertain or missing values are retained. A document does not create a bank transaction or change the balance.
 
-The simulation evaluator records extraction errors before review and only passes label values as simulated user corrections when `review: true`. If no pipeline is connected, uploads report that the feature is unavailable. The test suite uses a fake pipeline solely to check this interface; it does not test OCR.
+The simulation evaluator records extraction errors before review and only passes label values as simulated user corrections when `review: true`. OCR accuracy still requires a separate test with Tesseract and language data installed.
 
 ## Proactive reminders
 
-`DocumentReminderProvider.collect(context)` returns stable, structured candidates for confirmed document deadlines over the next seven days by default. It reuses the shared SQLite database and scheduler event format; it does not send Telegram messages or report missing recurring documents. The provider is not registered with the scheduler yet, and the query helpers are not registered as agent tools.
+`DocumentReminderProvider.collect(context)` returns stable, structured candidates for confirmed document deadlines over the next seven days by default. `/documents` configures this category independently, including look-ahead and weekly maximum. The agent can remain silent. The provider reuses the shared SQLite database and scheduler and does not send messages directly. A confirmed document is not necessarily unpaid: payment-state tracking is not implemented.

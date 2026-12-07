@@ -34,14 +34,14 @@ def run_lines(run_dir):
     balances = [e for e in events if "expected_balance_cents" in e]
     uploads = Counter((e.get("document_evaluation") or {}).get("status", "?")
                       for e in events if e["type"] == "upload_document")
-    checkins = {e["day"]: e["response"].get("status") for e in events if e["type"] == "checkin"}
-    sent = [e["day"] for e in events if e["type"] == "checkin" and e["response"].get("status") == "recorded"]
+    checkins = [(e["day"], e.get("feature", "unknown"), e["response"].get("status")) for e in events if e["type"] == "checkin"]
+    sent = [(e["day"], e.get("feature", "unknown")) for e in events if e["type"] == "checkin" and e["response"].get("status") == "recorded"]
     errors = [e for e in events if "error" in e]
     return [
         f"### Profile {run_profile(Path(run_dir))} — `{Path(run_dir).name}`",
         f"- Balance checks passed: **{sum(bool(e.get('passed')) for e in balances)}/{len(balances)}**",
         f"- Documents uploaded: {sum(uploads.values())} ({', '.join(f'{k}: {v}' for k, v in uploads.items())})",
-        "- Check-in by day: " + ", ".join(f"{day}={status}" for day, status in sorted(checkins.items())
+        "- Check-in by day and category: " + ", ".join(f"{day}/{feature}={status}" for day, feature, status in sorted(checkins)
                                          if status != "no_candidate") + " (other days: no_candidate)",
         f"- Check-in messages sent on days: {sent}",
         f"- Events with errors: {len(errors)}",

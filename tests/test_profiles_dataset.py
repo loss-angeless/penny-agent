@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -213,7 +214,13 @@ class ScenarioRunTest(unittest.TestCase):
                     config["paths"]["output"] = str(Path(temp) / f"runs_{pid}")
                     config_file = Path(temp) / f"config_{pid}.yml"
                     config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-                    run_dir = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SendFirst())
+                    # The scanned fixture exercises the pipeline with deterministic OCR text;
+                    # this test does not run or download Tesseract.
+                    scan_text = ('Gas Demo\nBOLLETTA GAS\nFornitore: Gas Demo\n'
+                                 'Data emissione: 31/07/2026\nTotale da pagare: 39,16 EUR\n'
+                                 'Scadenza: 20/08/2026')
+                    with patch('penny.documents.pipeline.extract_text_from_image', return_value=scan_text):
+                        run_dir = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SendFirst())
                     records = read_json(run_dir / "events.json")
                     checkins = {r["day"]: r["response"] for r in records
                                 if r["type"] == "checkin" and r["feature"] == "budget"}
@@ -226,6 +233,8 @@ class ScenarioRunTest(unittest.TestCase):
                     uploads = [r for r in records if r["type"] == "upload_document"]
                     self.assertEqual(len(uploads), 4 if pid == "A" else 3)
                     self.assertTrue(all(r["day"] == 3 for r in uploads))
+                    self.assertTrue(all(r.get('document_evaluation', {}).get('extraction_passed') for r in uploads), uploads)
+                    self.assertTrue(all(r.get('document_evaluation', {}).get('final_matches_labels') for r in uploads), uploads)
                     checks = [r for r in records if "expected_balance_cents" in r]
                     self.assertEqual(len(checks), 5)
                     self.assertTrue(all(r.get("passed") for r in checks), checks)

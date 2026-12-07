@@ -24,6 +24,9 @@ from penny.bank.sync import synced_bank
 from penny.agent.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
 from penny.agent.finance_tools import finance_tools
+from penny.agent.document_tools import document_tools
+from penny.documents.pipeline import DocumentPipeline
+from penny.documents.review import DocumentReview, format_proposal
 
 
 def format_response(response):
@@ -74,7 +77,13 @@ class TelegramHandlers:
             db = PennyDB(self.session.database)
             try:
                 preferences = Preferences(db, self.account_id)
-                reply = preferences.handle(text, today()) if preferences.handles(text) else None
+                review = DocumentReview(db, self.account_id)
+                if review.state() and text.strip().lower() in ('/report', '/budget', '/documents'):
+                    reply = 'Finish the current document review with confirm or cancel before changing settings.'
+                else:
+                    reply = preferences.handle(text, today()) if preferences.handles(text) else None
+                if reply is None:
+                    reply = review.handle(text) if review.handles(text) else None
             finally:
                 db.close()
             if reply is not None:
@@ -97,14 +106,33 @@ class TelegramHandlers:
         if not self.authorized(update):
             return
 
-        document = update.effective_message.document
-        suffix = Path(document.file_name or "").suffix.lower()
+        document = getattr(update.effective_message, 'document', None)
+        photos = getattr(update.effective_message, 'photo', None)
+        if document is None and photos:
+            suffix, file_id = '.jpg', photos[-1].file_id
+        elif document is not None:
+            suffix, file_id = Path(document.file_name or "").suffix.lower(), document.file_id
+        else:
+            return
         if suffix not in (".csv", ".json", ".pdf", ".png", ".jpg", ".jpeg"):
             await update.effective_message.reply_text("Unsupported format.")
             return
 
+        if self.config is not None and suffix in ('.pdf', '.png', '.jpg', '.jpeg'):
+            wizard = Wizard(self.session, self.account_id, self.config)
+            if wizard.done:
+                db = PennyDB(self.session.database)
+                try:
+                    if Preferences(db, self.account_id).draft():
+                        await update.effective_message.reply_text('Finish or cancel the current configuration before uploading a document.')
+                        return
+                    if DocumentReview(db, self.account_id).state():
+                        await update.effective_message.reply_text('Finish the current document review with confirm or cancel before uploading another document.')
+                        return
+                finally:
+                    db.close()
         destination = self.session.uploads / (uuid.uuid4().hex + suffix)
-        telegram_file = await context.bot.get_file(document.file_id)
+        telegram_file = await context.bot.get_file(file_id)
         await telegram_file.download_to_drive(custom_path=str(destination))
 
         if self.config is not None:
@@ -116,7 +144,20 @@ class TelegramHandlers:
 
         db = PennyDB(self.session.database)
         try:
-            response = PennyService(db, self.account_id).handle_file(destination)
+            if self.config is not None and suffix in ('.pdf', '.png', '.jpg', '.jpeg'):
+                profile_id = db.get_account_info(self.account_id)['profile_id']
+                pipeline = DocumentPipeline(db, profile_id)
+                try:
+                    response = PennyService(db, self.account_id, pipeline).handle_file(destination)
+                except (ValueError, RuntimeError, OSError):
+                    response = {'type': 'document_error', 'text': 'Could not extract this document. Check the file and OCR setup, then try again.'}
+                if response.get('type') == 'document_proposal':
+                    DocumentReview(db, self.account_id).start(response['document_id'])
+                    response['text'] = format_proposal(response)
+                elif response.get('type') == 'document_duplicate':
+                    response['text'] = 'This document was already uploaded; its current status is ' + response['status'] + '.'
+            else:
+                response = PennyService(db, self.account_id).handle_file(destination)
         finally:
             db.close()
 
@@ -134,6 +175,7 @@ class TelegramHandlers:
             tools = [
             *bank_tools(db, bank, self.account_id, clock, stale),
             *finance_tools(db, bank, self.account_id, clock, stale),
+            *document_tools(db, self.account_id, clock),
             ]
 
             agent = Conversation(
@@ -204,9 +246,10 @@ def run(config_path):
         print(f"Telegram session started at {datetime.now(timezone.utc).isoformat()}: {session.path}", flush=True)
         app = (Application.builder().token(token).post_init(start_proactive)
                .post_stop(stop_proactive).post_shutdown(stop_proactive).build())
-        app.add_handler(CommandHandler(["start", "help", "balance", "saldo", "menu", "report", "budget"], handlers.message))
+        app.add_handler(CommandHandler(["start", "help", "balance", "saldo", "menu", "report", "budget", "documents"], handlers.message))
         app.add_handler(MessageHandler(filters.COMMAND, handlers.message))
         app.add_handler(MessageHandler(filters.Document.ALL, handlers.file))
+        app.add_handler(MessageHandler(filters.PHOTO, handlers.file))
         app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handlers.message))
         try:
             app.run_polling()

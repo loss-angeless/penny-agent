@@ -205,7 +205,7 @@ class SimulationTests(unittest.TestCase):
             config["simulation"].update({"profile": "B", "scenario": str(scenario), "duration_days": 1})
             config_file = folder / "config.yml"
             config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
-            result = run(config_file, agent_factory=lambda *_: None, decider_factory=lambda *_: SilentDecision())
+            result = run(config_file, service_factory=PennyService, agent_factory=lambda *_: None, decider_factory=lambda *_: SilentDecision())
             records = json.loads((result / "events.json").read_text(encoding="utf-8"))
             event = next(r for r in records if r["type"] == "upload_document")
             self.assertEqual(event["document_evaluation"]["status"], "unavailable")

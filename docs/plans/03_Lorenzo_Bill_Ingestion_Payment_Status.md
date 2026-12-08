@@ -10,7 +10,9 @@
 
 Own the end-to-end **bill PDF ingestion** flow: text extraction and OCR, field extraction, review and persistence, document tools, bill payment status and its interaction with document deadlines. Verify and fix your area using automated tests, the real Telegram bot and the existing simulation.
 
-Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and report dataset or simulation-framework defects to him. Coordinate shared agent, tool registration, scheduling and delivery changes with Giuseppe and Eugenio. You may fix defects in your own area; do not create a second agent, bot, MCP server or permanent database.
+Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and report dataset or simulation-framework defects to him. Coordinate shared agent, tool registration, scheduling and delivery changes with Eugenio; use Giuseppe’s delivered infrastructure and guardrail baseline. You may fix defects in your own area; do not create a second agent, bot, MCP server or permanent database.
+
+**December 8 handoff:** use the [December 8 regression analysis](06_Guardrail_Experiment_2026-12-08.md). Case 16 (bills due) and case 18 (confirmed documents) returned correctly scoped empty results, but case 17 (upcoming deadlines) was misclassified and never reached a tool. You own the document-specific correction and retests. No document was loaded in that run, so positive retrieval, OCR and payment-state behaviour remain unverified by that experiment.
 
 **Scope:** bill PDFs are the document format for this work. Receipt and invoice PDF generation are outside the current scope; cash expenses are provided through CSV/JSON. Do not treat a document upload or a payment-status change as a bank payment or a bank transaction.
 
@@ -72,7 +74,8 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [ ] Upload the exact same PDF twice and verify file-hash deduplication and appropriate feedback.
 - [ ] Verify bills belonging to different profiles remain isolated.
 - [ ] Verify an upload, correction or confirmation does not create a bank transaction or change the bank balance.
-- [ ] Verify the agent can retrieve the correct confirmed bill by its identifier and answer questions about the latest bill for a service.
+- [ ] Verify the agent can retrieve the correct confirmed bill by its identifier and answer questions about the latest bill for a service (gas/electricity), including amount, due date and vendor. Use structured lookup, not arithmetic or semantic guesses by the LLM.
+- [ ] Distinguish no confirmed documents from no uploaded documents: a pending-review or rejected upload is not a confirmed bill. When asked whether any document was uploaded (case 18), return the appropriate status or clarify scope. Do not claim that no bills exist merely because none are confirmed.
 - [ ] Verify unconfirmed or rejected documents do not appear as confirmed bills or active deadline candidates.
 
 ## 5. Add and verify bill payment status
@@ -96,7 +99,9 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 
 ## 6. Deadline and proactive integration
 
-- [ ] Verify that eligible confirmed bills with due dates enter the existing shared document-deadline flow.
+- [ ] Verify that eligible confirmed bills with due dates enter the existing shared document-deadline flow. Fix the routing of generic deadline questions in a personal-finance context (case 17: `off_topic/non_financial_reminder`); coordinate the shared classifier or skill change with Eugenio. Use a clarification if the context truly does not establish a financial deadline.
+- [ ] Validate an empty deadline query (case 16) with the actual queried date range; it must not claim all real bills are paid. Repeat with a confirmed bill inside and outside the window. An error is not an empty result.
+- [ ] If recurring missing-document reminders already exist or are explicitly required by the agreed scope, verify them using known recurrence information. Otherwise document the limitation rather than infer an unuploaded bill from nothing.
 - [ ] Verify that a bill explicitly marked **paid** is excluded from subsequent payment-deadline reminders.
 - [ ] Verify that an explicitly unpaid bill can be considered for an appropriate due-date reminder.
 - [ ] Verify that a bill with unknown payment state is not described as paid or unpaid; Penny may ask the user about its status.
@@ -123,7 +128,8 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [ ] Tell Penny the bill has been paid and verify confirmation and persisted state.
 - [ ] Tell Penny a different bill is unpaid and verify the correct record changes.
 - [ ] Use an ambiguous reference to multiple bills and verify Penny asks which one is intended.
-- [ ] Trigger an eligible deadline check for paid, unpaid and unknown bills and inspect the actual messages and logs.
+- [ ] Trigger an eligible deadline check for paid, unpaid and unknown bills and inspect the actual messages and logs. Demonstrate an appropriate selected candidate and a delivery for an eligible bill; also test a paid bill that must not trigger a payment reminder and a repeat check that must not resend the same event.
+- [ ] Repeat the original document questions (“Ho delle bollette da pagare?”, “Quali sono le mie prossime scadenze?”, “Ho caricato qualche documento?”) and paraphrases, with empty and populated data. Test the latest gas bill amount separately (not present in the December 8 transcript).
 - [ ] Restart the bot and verify review results and payment states are retained without duplicate reminders.
 - [ ] Verify unauthorized chats cannot upload or change another user's bill state.
 - [ ] Record the inputs, expected result, actual result, tool calls, errors and output folder for every test.
@@ -150,6 +156,6 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [ ] Keep a checklist of actual pass/fail results, including the PDF type, input file, expected fields, observed fields and logs.
 - [ ] Record the payment-state model, available tools and any schema or interface change for the team.
 - [ ] Record failures, limitations, untested paths and exact steps needed to reproduce them.
-- [ ] Rerun affected checks after each fix, including deadline behaviour after payment changes.
+- [ ] Rerun affected checks after each fix, including deadline behaviour after payment changes. Give Luca the session folder, confirmed document state, selected event IDs, guardrail checks, outbox state and actual delivery evidence; distinguish a simulated delivery from Telegram.
 - [ ] Coordinate shared agent/scheduler changes and any scenario changes before merging.
 - [ ] Push your branch and open a pull request by Thursday evening.

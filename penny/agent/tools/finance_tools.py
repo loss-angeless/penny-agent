@@ -152,7 +152,7 @@ def finance_tools(db, session, account_id, clock, stale=None):
                 if row["category"] == category
             ]
 
-        return response({"budget_status": statuses})
+        return response({"budget_status": statuses, "month": month, "category": category})
 
     @tool
     async def get_financial_summary() -> dict:

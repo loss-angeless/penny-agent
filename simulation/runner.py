@@ -194,7 +194,8 @@ async def _run_days(scenario, service, db, bank, session,
                     output, results, agent, clock, checkin, decider):
 
     account_id = scenario.account["account_id"]
-    last_day = min(scenario.duration_days, scenario.last_day or scenario.duration_days)
+    # Scenarios built by hand in tests may not have last_day.
+    last_day = min(scenario.duration_days, getattr(scenario, "last_day", None) or scenario.duration_days)
 
     for day in range(1, last_day + 1):
         current_date = scenario.start + timedelta(days=day - 1)
@@ -315,7 +316,11 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
                     *memory_tools(db, account_id),
                 ]
 
-                agent = agent_factory(config["model"], tools)
+                if agent_factory is None:
+                    agent = Conversation(build_graph(config["model"], tools,
+                        response_preference=lambda: autonomy.state()['response_preference']))
+                else:
+                    agent = agent_factory(config["model"], tools)
                 await _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider)
 
         asyncio.run(run_with_bank())
@@ -332,11 +337,7 @@ def document_service(db, account_id):
     return PennyService(db, account_id, DocumentPipeline(db, profile_id))
 
 
-def model_agent(config, tools):
-    return Conversation(build_graph(config, tools))
-
-
-def run(config_path, service_factory=document_service, agent_factory=model_agent, decider_factory=ProactiveDecision,
+def run(config_path, service_factory=document_service, agent_factory=None, decider_factory=ProactiveDecision,
         last_day=None):
     config = load_config(config_path)
     if config["mode"] != "simulation":
@@ -366,6 +367,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     run(args.config,
-        agent_factory=model_agent if args.agent == "model" else (lambda config, tools: None),
+        agent_factory=None if args.agent == "model" else (lambda config, tools: None),
         decider_factory=ProactiveDecision if args.decisions == "model" else (lambda config: ScriptedDecision()),
         last_day=args.last_day)

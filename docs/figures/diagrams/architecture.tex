@@ -10,7 +10,7 @@
   \node[guard box, text width=16mm] (gin) at (63,0) {Input\\guardrail};
   \node[llm box, text width=20mm] (llm) at (89,0) {Local LLM\\\scriptsize Ollama, $\le$10B};
   \node[guard box, text width=16mm] (gout) at (115,0) {Output\\guardrail};
-  \node[code box, text width=20mm] (tools) at (89,-20) {12 read-only\\tools};
+  \node[code box, text width=20mm] (tools) at (89,-20) {16 tools\\\scriptsize 11 read-only};
   \node[group, fit=(gin)(llm)(gout)(tools), label={[group label]above:LangGraph agent}] (agent) {};
 
   % data

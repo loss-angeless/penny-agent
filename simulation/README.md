@@ -39,7 +39,7 @@ python -m simulation.runner --config config/simulation_profile_B.yml --agent non
 python -m simulation.check_run output/<run_A> output/<run_B> --json output/run_checks.json
 ```
 
-**Run with the real local model** (Ollama with the configured model, `qwen3.5:2b`). On 7 December a full 90-day run took about 5 minutes per profile on a laptop GPU; `--last-day` stops early for a short check. Before reporting results read `findings.md`: F14 and F15 currently make reminders and most proactive decisions fail.
+**Run with the real local model** (Ollama with the configured model, `qwen3.5:9b-q4_K_M` since 8 December). On 8 December a full 90-day run of A took 2 h 19 min on a laptop GPU (RTX 2060, 6 GB); `--last-day` stops early for a short check (5 days in about 5 minutes). Before reporting results read `findings.md`, in particular F21 (budget alerts never sent by the model).
 
 ```powershell
 python -m simulation.runner --config config/simulation_profile_A.yml --last-day 10
@@ -49,6 +49,13 @@ python -m simulation.evaluate_questions output/<run_A> output/<run_B> --json out
 ```
 
 `python -m simulation.run_all` regenerates the documents, runs A and B with the model, scores the questions and writes `output/summary.md`.
+
+**December 8 regression cases.** `regression.py` asks the 30 questions of Giuseppe's Telegram session (`docs/plans/06_Guardrail_Experiment_2026-12-08.md`) again, plus one paraphrase each, on a copy of that session's databases with the clock fixed at 8 December. Expected amounts are computed from the copied database; each answer gets PASS, PARTIAL or FAIL with the reasons, next to the 8 December verdict. Read the answers in `regression.md` before reporting. With `qwen3.5:9b-q4_K_M` on a 6 GB laptop GPU the whole set (60 answers) took 29 minutes on 8 December.
+
+```powershell
+python -m simulation.regression docs/plans/2026-12-08_11-31-16_0f83cc6c.zip
+python -m simulation.regression docs/plans/2026-12-08_11-31-16_0f83cc6c.zip --cases 21,22,23 --no-paraphrases
+```
 
 ## Files
 
@@ -63,6 +70,7 @@ python -m simulation.evaluate_questions output/<run_A> output/<run_B> --json out
 | `check_run.py` | Checks a run against the ground truth: balances, cash imports, monthly totals, documents, wakes, stale data, thresholds, duplicates, reminders, deliveries, failed proactive decisions, unexpected errors |
 | `llm_questions.json` | 41 questions with day, intent, expected tools and fact paths (and a simulated tool call where a reminder or preference is expected) |
 | `evaluate_questions.py` | Scores the model's answers: expected tool called, ground-truth facts in the answer, guardrail decision |
+| `regression_cases.json`, `regression.py` | The 30 cases of 8 December with paraphrases, expected tools, facts and guardrail decisions; replays them and gives each answer a verdict |
 | `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import and exact thresholds) |
 | `test_plan.md` | Test matrix and experiment protocol |
 | `findings.md` | Problems found in the simulations, with reproduction steps and owner |

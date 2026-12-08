@@ -6,23 +6,25 @@ from penny.proactive.memory import Autonomy
 def memory_tools(db, account_id):
     store = Autonomy(db, account_id)
 
+    # LangGraph runs async tools on the event-loop thread that owns the SQLite
+    # connection; synchronous tools would be dispatched to a worker thread.
     @tool
-    def create_financial_reminder(description: str, due_at: str) -> dict:
+    async def create_financial_reminder(description: str, due_at: str) -> dict:
         """Save an explicit personal-finance reminder; due_at is local YYYY-MM-DD or YYYY-MM-DDTHH:MM. Never use for nonfinancial requests."""
         return store.add_reminder(description, due_at)
 
     @tool
-    def list_financial_reminders() -> list[dict]:
+    async def list_financial_reminders() -> list[dict]:
         """List the user's pending personal-finance reminders."""
         return store.reminders()
 
     @tool
-    def cancel_financial_reminder(reminder_id: str) -> dict:
+    async def cancel_financial_reminder(reminder_id: str) -> dict:
         """Cancel a reminder only when explicitly requested by the user."""
         return {'cancelled': store.cancel_reminder(reminder_id)}
 
     @tool
-    def update_financial_reminder(reminder_id: str, description: str, due_at: str) -> dict:
+    async def update_financial_reminder(reminder_id: str, description: str, due_at: str) -> dict:
         """Change a pending reminder when explicitly requested. Use YYYY-MM-DD or YYYY-MM-DDTHH:MM local time."""
         from datetime import datetime
         parsed = datetime.fromisoformat(due_at)
@@ -34,7 +36,7 @@ def memory_tools(db, account_id):
         return {'updated': bool(result.rowcount), 'description': value, 'due_at': parsed.isoformat()}
 
     @tool
-    def set_response_preference(preference: str) -> dict:
+    async def set_response_preference(preference: str) -> dict:
         """Save an explicitly requested response-style preference, such as a friendly or formal tone."""
         value = preference.strip()
         if not value or len(value) > 500:

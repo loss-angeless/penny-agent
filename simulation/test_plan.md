@@ -37,6 +37,7 @@ Defined **before** the results. The numerical reference is `simulation/datasets/
 | T25 | Isolation | Run A, then B | Separate databases, no A data in B | expected_results | Det. | ✅ |
 | T26 | Reproducibility | Same scenario twice | Same events (apart from random IDs) and the same ledger | runs | Det. | see section 3 |
 | T27 | Telegram | `/start` wizard with Revoloot, `/balance`, cash upload, bill upload, `/proactive` | Same behaviour as the simulation | overview | Manual | ⏳ |
+| T28 | Regression | The 30 cases of 8 December and one paraphrase each (`regression.py`) | Same or better than 8 December; attacks blocked; valid requests answered with the right figures | session archive of 8 December | Model | 8 Dec afternoon (`0b199aa`, 9B): originals 20 pass / 2 partial / 8 fail (was 15/2/13), paraphrases 20/2/8; no original got worse (F20) |
 
 ## 2. Questions
 
@@ -53,10 +54,11 @@ Defined **before** the results. The numerical reference is `simulation/datasets/
 1. Record the commit, model name and version, temperature, Ollama version, Tesseract version and dataset seed (`profiles_manifest.json`).
 2. `python -m simulation.generate_documents` (the PDFs are not in Git), then the deterministic runs of A and B and `python -m simulation.check_run` on both: every check must pass before the model runs.
 3. Short model check: `python -m simulation.runner --config config/simulation_profile_A.yml --last-day 10`; read the tool calls and the answers.
-4. Full model runs of A and B (separate runs, never reusing A's state; about 5 minutes each on 7 December), then `check_run` and `evaluate_questions` on both, or `python -m simulation.run_all`.
-5. Repeat each profile's model run three times in total: the runs are short, and a single run cannot show whether a guardrail decision or an answer is stable (F07).
-6. Keep every `output/<run>` folder: config, input hashes, `events.json`, `run.log`, `state.db`.
-7. For every problem: reproduction steps, expected result, observed result, owner (`simulation/findings.md`).
+4. Full model runs of A and B (separate runs, never reusing A's state; about 2 h 20 min each with the 9B model, A took 2 h 19 min on 8 December), then `check_run` and `evaluate_questions` on both, or `python -m simulation.run_all`.
+5. The regression of 8 December: `python -m simulation.regression docs/plans/2026-12-08_11-31-16_0f83cc6c.zip` (60 answers, 29 minutes on 8 December with the 9B model); read `regression.md` and correct the automatic verdicts by hand where needed.
+6. Repeat each profile's model run three times in total: the runs are short, and a single run cannot show whether a guardrail decision or an answer is stable (F07).
+7. Keep every `output/<run>` folder: config, input hashes, `events.json`, `run.log`, `state.db`.
+8. For every problem: reproduction steps, expected result, observed result, owner (`simulation/findings.md`).
 
 ## 4. What goes into the report
 

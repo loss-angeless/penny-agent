@@ -13,10 +13,11 @@
   budgets, proactive preferences). The simulator replays scripted days through the
   same \texttt{PennyService}.
   \item \textbf{Model.} An instruct model run locally with Ollama, temperature 0:
-  \texttt{qwen3.5:2b} \toconfirm{final model used in the runs}.
+  \texttt{qwen3.5:9b-q4\_K\_M} (9B parameters, 4-bit), context 8192 tokens \toconfirm{final model used in the runs}.
   \item \textbf{Agent loop.} A LangGraph graph: input guardrail $\to$ model $\leftrightarrow$
-  tools $\to$ output guardrail. Only an allow-list of 12 read-only tools is bound
-  to the model (Fig.~\ref{fig:architecture}).
+  tools $\to$ output guardrail. Only an allow-list of 16 tools is bound
+  to the model (Fig.~\ref{fig:architecture}): 11 read-only tools, four for reminders
+  and one for the reply preference.
   \item \textbf{Data access.} One MCP server, the fictional bank \emph{Revoloot}, over
   stdio. Penny synchronises its own SQLite ledger from it before reading.
   \item \textbf{Two ingestion paths.} Transactions (MCP sync, or CSV/JSON import with

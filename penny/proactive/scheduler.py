@@ -62,23 +62,41 @@ class CentralProactive:
         decision = {'status': 'no_candidate'}
         if items or hasattr(self.decider, 'model'):
             try:
-                self.decider.recent_checks = self.store.history()
-                self.decider.response_preference = settings['response_preference']
                 from penny.proactive.decision import ProactiveDecision
                 if isinstance(self.decider, ProactiveDecision):
                     from penny.agent.tools.finance_tools import finance_tools
                     from penny.agent.tools.document_tools import document_tools
                     from penny.agent.tools.skills_tools import read_skill
+                    from penny.core.preferences import Preferences
+                    budget = Preferences(self.db, self.account_id).state('budget')['enabled']
+                    history = self.store.history()
+                    delivered = self.db.connection.execute(
+                        "SELECT message FROM central_outbox WHERE account_id=? AND status='sent' ORDER BY rowid DESC LIMIT 15",
+                        (self.account_id,)).fetchall()
+                    self.decider.known = self.known
+                    self.decider.wake_context = {
+                        'local_time': now.isoformat(), 'report_days': settings['report_days'],
+                        'budget_enabled': bool(budget), 'style': settings['response_preference'],
+                        'recent_checks': [{'time': row['occurred_at'], 'decision': row['details']['decision'],
+                                           'tools': row['details'].get('tool_trace', []),
+                                           'facts': row['details'].get('selected_facts', [])[:3]} for row in history],
+                        'delivered': [row[0][:240] for row in delivered],
+                    }
                     clock = {'date': now.date()}
                     self.decider.wake_tools = finance_tools(self.db, None, self.account_id, clock) + document_tools(self.db, self.account_id, clock) + [read_skill]
+                    if not budget:
+                        self.decider.wake_tools = [t for t in self.decider.wake_tools if t.name != 'get_budget_status']
                 if hasattr(self.decider, 'choose'):
                     decision = await self.decider.choose(items, now.date(), stale, last_sync)
+                    if isinstance(self.decider, ProactiveDecision):
+                        items.extend(decision.get('discoveries', []))
                 else:
                     decision = await self.decider.decide(items[0], now.date())
                     if decision.get('status') == 'ready':
                         decision = {**decision, 'event_id': items[0]['event_id']}
-            except Exception:
+            except Exception as exc:
                 decision = {'status': 'error', 'reason': 'decision_unavailable'}
+                errors.append(type(exc).__name__)
         selected_ids = decision.get('event_ids') or ([decision.get('event_id')] if decision.get('event_id') else []) if decision.get('status') == 'ready' else []
         if not isinstance(selected_ids, list) or any(ident not in {item['event_id'] for item in items} for ident in selected_ids):
             selected_ids = []
@@ -105,6 +123,7 @@ class CentralProactive:
                 outbox_id = None
         result = {'status': 'checked', 'candidates': items, 'candidate_ids': [i['event_id'] for i in items], 'decision': decision.get('status'),
                   'selected': selected_ids[0] if selected_ids else None, 'selected_ids': selected_ids, 'reminders': [r['reminder_id'] for r in reminders], 'outbox_id': outbox_id, 'errors': errors}
+        result.update({k: decision[k] for k in ('reason', 'tool_trace', 'checks', 'selected_facts') if k in decision})
         self.store.record(now, result)
         return result
 
@@ -229,7 +248,10 @@ class CentralScheduler:
                             result = await engine.wake(now, stale, last)
                             with (self.session.path / 'proactive_events.jsonl').open('a', encoding='utf-8') as log:
                                 log.write(json.dumps({'time': now.isoformat(), **result}, ensure_ascii=False) + '\n')
-                        await engine.deliver(now, lambda text: self.bot.send_message(chat_id=self.chat_id, text=text))
+                        deliveries = await engine.deliver(now, lambda text: self.bot.send_message(chat_id=self.chat_id, text=text))
+                        if deliveries:
+                            with (self.session.path / 'proactive_events.jsonl').open('a', encoding='utf-8') as log:
+                                log.write(json.dumps({'time': now.isoformat(), 'delivery': deliveries}) + '\n')
                     finally:
                         db.close()
             except asyncio.CancelledError:

@@ -1,4 +1,6 @@
 """Read-only document tools scoped to the current account."""
+from datetime import timedelta
+
 from langchain_core.tools import tool
 
 from penny.agent.tools.bank_tools import money
@@ -44,6 +46,8 @@ def document_tools(db, account_id, clock):
         if not 0 <= days <= 365:
             return {'error': 'days must be between 0 and 365'}
         rows = find_deadlines(documents(), clock['date'], days)
-        return {'documents': [display(row) for row in rows]}
+        return {'documents': [display(row) for row in rows],
+                'period_start': clock['date'].isoformat(),
+                'period_end_inclusive': (clock['date'] + timedelta(days=days)).isoformat()}
 
     return [get_document_info, get_upcoming_document_deadlines]

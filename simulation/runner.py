@@ -244,7 +244,11 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
                     *memory_tools(db, account_id),
                 ]
 
-                agent = agent_factory(config["model"], tools)
+                if agent_factory is None:
+                    agent = Conversation(build_graph(config["model"], tools,
+                        response_preference=lambda: autonomy.state()['response_preference']))
+                else:
+                    agent = agent_factory(config["model"], tools)
                 await _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider)
 
         asyncio.run(run_with_bank())
@@ -261,7 +265,7 @@ def document_service(db, account_id):
     return PennyService(db, account_id, DocumentPipeline(db, profile_id))
 
 
-def run(config_path, service_factory=document_service, agent_factory=lambda config, tools: Conversation(build_graph(config, tools)), decider_factory=ProactiveDecision):
+def run(config_path, service_factory=document_service, agent_factory=None, decider_factory=ProactiveDecision):
     config = load_config(config_path)
     if config["mode"] != "simulation":
         raise ValueError("Simulation requires mode: simulation")

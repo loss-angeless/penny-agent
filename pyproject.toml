@@ -21,6 +21,11 @@ dependencies = [
     "pytesseract>=0.3.10,<0.4",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<10",
+]
+
 [tool.setuptools.packages.find]
 include = ["penny", "penny.*", "simulation", "simulation.*", "revoloot", "revoloot.*"]
 

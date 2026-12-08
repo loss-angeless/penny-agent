@@ -10,7 +10,15 @@
 
 Own the overall integration of Penny's Telegram interface, Revoloot MCP, shared data and LangGraph agent. The initial centralized proactive loop has already been implemented: it brings together budget, reports, document opportunities and reminders under one schedule. The remaining work is to **check that the integration starts and operates as intended**, not to rebuild it or repeat the exhaustive domain tests assigned to Eugenio.
 
-Coordinate financial logic and guardrails with Eugenio, bill ingestion and payment status with Lorenzo, and 90-day datasets, simulation preparation and report/slide drafts with Luca. Record discrepancies and make the necessary integration fixes without changing their work independently.
+Own the specific December 8 proactive, grounding and guardrail findings below. Coordinate the remaining financial checks with Eugenio, bill ingestion and payment status with Lorenzo, and 90-day datasets, simulation preparation and report/slide drafts with Luca.
+
+### December 8 findings owned by Giuseppe and Codex
+
+- [ ] Reproduce and correct the 26 error decisions among 30 simulated wakes, including the empty-candidate case; preserve the intended autonomous wake behaviour and document silent decisions.
+- [ ] Correct proactive report grounding: compare dates and amounts with candidate facts, prevent internal candidate wording and raw cents in user-facing messages.
+- [ ] Investigate the guardrail false positives and `guardrail_unavailable` observed for a response preference and a financial reminder; retest both through the real Telegram bot.
+- [ ] Investigate the unsupported balance interpretation added to the Telegram preference response; prevent unsupported financial claims.
+- [ ] Recheck the above with the selected local model and synthetic data; record model, configuration, working-tree state, inputs and results.
 
 ## 1. Tonight: focused integration smoke test
 
@@ -35,7 +43,7 @@ The goal is a small, observable end-to-end check with the actual local model. Us
 - [ ] Verify the agent receives the recent-check history and the saved response preference as context.
 - [ ] Save an explicit response-style preference, start a new interaction and check that it is available after a restart.
 - [ ] Verify the Markdown skill index is loaded and `read_skill` can retrieve a detailed skill. Check whether the model actually calls it when appropriate; do not treat the mere presence of the files as proof.
-- [ ] Check that the input and output guardrail paths are connected to the agent; report detailed guardrail problems to Eugenio rather than repeating his full test matrix.
+- [ ] Check that the input and output guardrail paths are connected to the agent; investigate the December 8 guardrail findings listed above.
 - [ ] Check one wake where Penny sends a message and one where it remains silent, using controlled decisions where needed to exercise both paths.
 - [ ] Verify the selected facts, decision, delivery result and any error can be found in the session records. If tool calls or skill reads are not observable, record the gap and add the minimum integration tracing needed to verify them.
 - [ ] Inspect whether the agent can communicate a useful fact discovered by a tool when no provider candidate exists. The current implementation is candidate-driven; treat this as an open integration check, not as an already verified capability.

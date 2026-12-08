@@ -6,12 +6,14 @@ Bank and document amounts are formatted by Python before they reach the model. T
 
 ## Guardrails and future tools
 
-The graph checks input and output with deterministic rules and a local model. Decisions and reasons appear in `guardrails` in each response. A failed or invalid check asks for clarification or blocks the answer. These checks can make mistakes and do not prove that an answer is factually correct.
+The graph first checks for injection, greetings and narrowly defined requests. A separate, tool-free evaluator uses the configured local model and a constrained JSON schema to classify uncertain inputs. Invalid responses trigger one retry. A failed check is recorded as a technical failure, separate from ambiguous user intent. Reminder and style changes require explicit authorization before execution. Successful changes get a receipt based on the tool result.
+
+The output check uses labelled facts from successful calls in the current turn. Python renders inclusive periods and monetary values. The model selects references and can add a brief comment. A second attempt can omit the comment without rerunning tools. The evaluator checks the resulting text against the request and facts. Check the traces when evaluating a run, since a valid selection can still miss a relevant fact or use an incorrect query period.
 
 Three bank tools, six financial tools and two read-only document tools are enabled by default, alongside reminder and style-preference tools. Models must not modify financial data without an explicit confirmation flow. Tool outputs are data, not instructions.
 
 ## Proactive messages
 
-The Telegram scheduler starts with the bot. `/proactive` configures one to five daily wakes, a report period and a shared pause; `/budget` configures category budgets. `/checkin`, `/report` and other unknown commands show an error and the menu. Providers supply structured events; the agent may select several or stay silent. A model check compares the proposed message against the selected facts, followed by the output guard. Both checks can make mistakes and do not guarantee factual accuracy.
+The Telegram scheduler starts with the bot. `/proactive` configures one to five daily wakes, a report period and a shared pause. `/budget` configures category budgets. Each wake can investigate with up to four read-only tool calls, including skill lookups. The model sees recent checks and deliveries. Budget alerts, reports and deadlines retain their provider identities. Verified comparison and monthly income facts can independently trigger a message. The outbox deduplicates selected observations across restarts. A silent decision can still coincide with a due user reminder. Inspect both the decision and the delivery records.
 
 Notifications use a durable outbox. Up to two retries can cause duplicates if Telegram received a message but its confirmation was lost. Logs are written to `proactive_events.jsonl` in the session. A new session starts with fresh settings; resume a session to keep its data.

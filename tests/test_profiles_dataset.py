@@ -237,7 +237,11 @@ class ScenarioRunTest(unittest.TestCase):
                     self.assertFalse([r for r in records if "error" in r])
                     self.assertEqual(len([r for r in records if r["type"] == "bank_sync"]), 14)
                     events = [r for r in records if r["type"] == "bank_transaction"]
-                    self.assertTrue(all(r["sync"]["imported"] == 1 for r in events))
+                    # The bank cutoff is yesterday. Today's movements become visible tomorrow.
+                    daily = {r['day']: r['response'] for r in records if r['type'] == 'bank_sync'}
+                    self.assertTrue(all(r["sync"]["imported"] == 0 for r in events))
+                    for event in events:
+                        self.assertEqual(daily[event['day'] + 1]['imported'], 1)
 
                     for db_name in ("bank.db", "state.db"):
                         connection = sqlite3.connect(run_dir / db_name)
@@ -246,7 +250,10 @@ class ScenarioRunTest(unittest.TestCase):
                         finally:
                             connection.close()
                         expected = read_json(DATA / "expected_results.json")
-                        self.assertEqual(count, expected["profiles"][pid]["transaction_count"] + 3)
+                        # The four bank events include a withdrawal. Only Penny imports the cash file.
+                        self.assertEqual(len(events), 4)
+                        self.assertEqual(count, expected["profiles"][pid]["transaction_count"] + 4
+                                         + int(db_name == "state.db"))
 
 
 if __name__ == "__main__":

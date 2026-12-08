@@ -14,7 +14,7 @@ conda activate penny-agent
 Install and start Ollama separately. Download the model named in the YAML configuration, for example:
 
 ```powershell
-ollama pull qwen3.5:2b
+ollama pull qwen3.5:9b-q4_K_M
 ```
 
 Natural-language messages use the configured local model and read-only bank tools. Financial analysis and document extraction are still in development.

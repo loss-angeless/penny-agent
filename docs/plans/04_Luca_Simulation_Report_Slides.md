@@ -8,10 +8,12 @@
 
 ## Your responsibilities
 
-1. Prepare **two distinct, reproducible 90-day simulation scenarios** and verify the data, runner, expected results and experiment procedure, so Giuseppe can run the full experiments on Friday.
+1. Prepare **two distinct, reproducible 90-day simulation scenarios** and verify the data, runner, expected results and experiment procedure, then own the regression evaluation and final experiment evidence on Friday.
 2. Study the project and create the **LaTeX structure and drafts for both the report and the slides under `docs/`**. Make the presentation visual and accurate; leave placeholders for results that have not yet been measured.
 
-You own simulation data, scenarios, simulation-specific fixes, experiment preparation and the first report/slide drafts. Coordinate shared financial or proactive logic with Eugenio, the core/MCP integration with Giuseppe, and bill extraction and document rules with Lorenzo (Berni). Document bugs with evidence; do not silently change someone else's component.
+You own simulation data, scenarios, simulation-specific fixes, experiment preparation and the first report/slide drafts. Coordinate shared financial or proactive logic with Eugenio and bill extraction and document rules with Lorenzo (Berni). Use the core/MCP and guardrail baseline already delivered by Giuseppe; escalate only integration blockers. Document bugs with evidence; do not silently change someone else's component.
+
+**December 8 handoff:** the [December 8 regression analysis](06_Guardrail_Experiment_2026-12-08.md) is the starting regression record, not a final benchmark. It contains 30 real Telegram turns and one proactive check. Own the independent retests and consolidate the remaining defects; Eugenio implements financial/shared routing and proactive fixes, Lorenzo implements document-specific fixes. Do not rebuild their modules or duplicate their patches.
 
 **Document scope:** remove receipt and other non-bill PDFs from the synthetic-document script and scenarios. Prepare and test bill-only PDFs and independent labels without waiting for Lorenzo's confirmation. Coordinate findings with him; do not present any document behaviour as verified until it has actually passed the relevant checks.
 
@@ -26,7 +28,8 @@ You own simulation data, scenarios, simulation-specific fixes, experiment prepar
 - [ ] Record the starting commit, branch, environment, dependencies and model configuration.
 - [ ] Check the actual A and B generated configurations: the general configuration currently says 90 days, while the profile scenario builder and generated A/B configs use 14 days. Fix and verify the entire generation path; changing only one YAML value is not enough.
 - [ ] List stale assumptions in scripts, generated files, tests and documentation; replace them consistently as part of your work.
-- [ ] Record each issue with input, expected result, observed result, reproduction steps, evidence and owner.
+- [ ] Record each issue with input, expected result, observed result, reproduction steps, evidence and owner. Use case IDs 01–30 from the shared regression analysis and preserve the original session as baseline. Track pass, partial, fail and not tested separately. Record the input decision/intent and output decisions, tool name/arguments/result, factual correctness, language and final user-visible reply. Do not count an `allow` verdict as an automatic pass.
+- [ ] Retest every observed case after the relevant fixes, plus different phrasings and relevant follow-up sequences. Verify language/preferences, role/capability statement, general financial education and safe arithmetic; assign cross-cutting failures to Eugenio and document-specific routing failures to Lorenzo. Check that the five previously blocked security requests remain blocked.
 
 ## 2. Design two different synthetic profiles
 
@@ -126,16 +129,16 @@ You own simulation data, scenarios, simulation-specific fixes, experiment prepar
 - [ ] Verify exact period boundaries and expected budget states on selected days in each month.
 - [ ] Calculate expected threshold crossings independently from model messages.
 - [ ] Check that a cash import and a withdrawal are accounted for separately in the ground truth.
-- [ ] Prepare expected facts and appropriate tools for the standard financial questions; allow equivalent wording.
+- [ ] Prepare expected facts and appropriate tools for the standard financial questions; allow equivalent wording. For the December 8 baseline, independently check balance vs net cash flow, October/November totals, highest expense, top category, zero-result days, unsupported-category aliases, missing budgets, ambiguous dates and follow-ups. For new runs recompute ground truth from their own data rather than hardcoding baseline values.
 - [ ] Ensure test answers and independent document labels are not passed to the agent as inputs.
 - [ ] Run deterministic tests with simulated decisions for reproducible scheduler and accounting results.
 - [ ] Verify the configured number and times of wakes on ordinary days and after a month change.
-- [ ] Verify collection of candidates, model decision, selected facts, message or silence, and recorded delivery outcome.
+- [ ] Verify collection of candidates, model decision, selected facts, message or silence, and recorded delivery outcome. The baseline recorded seven financial observations and `skipped/model_silent`, without an outbox item. This is neither proof of failed notification delivery nor a successful end-to-end notification. Independently validate a financial positive case (threshold/report or clearly useful observation), a document positive case (eligible confirmed bill), and a quiet negative case. Check no-initial-candidate investigation, optional model silence, required reminder fallback and deduplication. Retain the facts, trace, decision, outbox ID/status, delivery outcome and whether delivery was real or simulated.
 - [ ] Check pause/resume, no candidates, multiple candidates, repeated events, restarts and idempotence.
 - [ ] Check due reminders, overdue reminders after a pause, model failure and the reminder fallback.
 - [ ] Check a report that is declined by the agent is not repeatedly offered for the same period.
 - [ ] Verify that simultaneous selected items produce at most one combined outgoing message per wake.
-- [ ] Check input and output guardrail results are observable; include valid finance, harmless off-topic and prompt-injection examples.
+- [ ] Check input and output guardrail results are observable in the full regression suite; include valid finance, harmless off-topic and prompt-injection examples. Report counts by category, successful safety refusals separately from valid-request success, and failed/partial cases. Avoid interpreting the single exploratory chat as a representative accuracy benchmark.
 - [ ] Verify logs expose errors and uncertainty instead of treating every attempted message as delivered.
 - [ ] Verify the runner handles a bank synchronization failure without silently reporting current data.
 - [ ] Verify both complete 90-day runs can finish with deterministic decisions and without unintended event or account errors.
@@ -153,14 +156,15 @@ You own simulation data, scenarios, simulation-specific fixes, experiment prepar
 - [ ] Prepare slide structure and speaker flow for a clear, concise presentation.
 - [ ] Prefer diagrams, connections and visual explanations on slides; use few words and avoid paragraphs or dense code screenshots.
 - [ ] Draw the high-level pipeline connecting Telegram or simulation, guardrails, LangGraph agent, tools, MCP mock bank and SQLite.
-- [ ] Draw or otherwise explain the **agentic loop**, including model, tool calls, results and guardrails.
+- [ ] Draw or otherwise explain the **agentic loop**, including model, tool calls, results and guardrails. Use the accompanying English guardrail and proactive Mermaid sources as architectural references; confirm against the final commit before the slides are exported.
 - [ ] Show the separate deterministic bank-sync path and the shared proactive wake/decision/delivery path.
 - [ ] Show the bill-ingestion/review path and its connection to structured document data; mark unverified pieces clearly.
 - [ ] Show how the two profiles and 90-day experiments exercise different user and financial behaviours.
 - [ ] Include only features and integrations supported by code or confirmed evidence; mark open points `[TO CONFIRM]`.
 - [ ] Create result-table and figure placeholders for measured A/B outcomes; mark them `[TO MEASURE]` until the experiments are run.
 - [ ] Do not invent accuracy, delivery, latency, OCR or guardrail results, or imply that a simulated Telegram delivery was real.
-- [ ] Include limitations, known errors and reproducibility information in the report structure.
+- [ ] Check the assignment’s savings-plan definition and tracking requirement against the current repository scope, which removes savings goals. Flag any remaining compliance gap to the group; do not silently claim coverage or reintroduce a feature without agreement.
+- [ ] Include limitations, known errors and reproducibility information in the report structure. Explicitly distinguish fixed defects, remaining MVP limitations and untested features, including false positives, unsupported interpretations and proactive delivery. Do not present the original guardrail patch as a fully validated solution.
 - [ ] Prepare editable diagrams and a consistent visual style so the team can refine them over the weekend.
 - [ ] Check that source files build or clearly report any missing dependency; provide the commands needed to reproduce the output.
 - [ ] Share the report and slide drafts with the team by Thursday evening; final results are filled in after Friday's experiments.
@@ -175,4 +179,4 @@ You own simulation data, scenarios, simulation-specific fixes, experiment prepar
 - [ ] State the observed status of both bill-extraction paths and list any failed or untested document cases.
 - [ ] Provide the exact location of the LaTeX report/slide drafts, diagrams and build instructions.
 - [ ] Summarize passed checks, failed checks, unresolved issues and the owner of each issue.
-- [ ] Push your branch and open the pull request by Thursday evening; Giuseppe will review the integrated code and run the full A/B experiments on Friday.
+- [ ] Push your branch and open the pull request by Thursday evening. Use the Friday team call to identify the frozen integration version, then run or coordinate the full A/B experiments and archive the results. This ownership update supersedes the older calendar wording assigning the experiment run to Giuseppe; meeting dates and deadlines are unchanged.

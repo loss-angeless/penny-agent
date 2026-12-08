@@ -20,6 +20,8 @@ class FakeModel:
 
     async def ainvoke(self, messages):
         if isinstance(messages[-1], ToolMessage):
+            if messages[-1].name == 'get_balance':
+                return AIMessage(content="The bank data is ready.\n[F0]")
             return AIMessage(content="The bank data is ready.")
         text = messages[-1].content
         if "movements" in text:

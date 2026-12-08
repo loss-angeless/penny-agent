@@ -2,7 +2,8 @@ mode: normal
 account_id: A
 model:
   provider: ollama
-  name: qwen3.5:2b
+  name: qwen3.5:9b-q4_K_M
+  num_ctx: 8192
   base_url: http://localhost:11434
   temperature: 0
 paths:

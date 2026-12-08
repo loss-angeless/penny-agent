@@ -43,12 +43,17 @@ def bank_tools(db, session, account_id, clock, stale=None):
         Both dates are inclusive. For one day, pass only start_date. Use YYYY-MM-DD.
         """
         end = min(date.fromisoformat(end_date or start_date) + timedelta(days=1), clock["date"] + timedelta(days=1))
-        if date.fromisoformat(start_date) >= end:
-            return warning({"transactions": []})
+        start = date.fromisoformat(start_date)
+        if start >= end:
+            return warning({"error": "invalid_or_future_period"})
+        scope = {"period_start": start.isoformat(),
+                 "period_end_inclusive": (end - timedelta(days=1)).isoformat()}
+        if category is not None:
+            scope["category"] = category
         rows = db.get_transactions(account_id, start_date, end.isoformat(), category)
         for row in rows:
             row["amount_display"] = money(row["amount_cents"], row["currency"])
             del row["amount_cents"]
-        return warning({"transactions": rows})
+        return warning({"transactions": rows, **scope})
 
     return [get_account_info, get_balance, get_transactions]

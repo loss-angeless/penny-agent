@@ -20,7 +20,7 @@ python -m simulation.runner --config config/simulation_profile_B.yml
 python -m simulation.evaluate_questions output/<run_A> output/<run_B> --json output/question_eval.json
 ```
 
-The runs need Ollama with the configured model (`qwen3.5:2b`); without it the balance checks still run, but every standard question fails.
+The runs need Ollama with the configured model (`qwen3.5:9b-q4_K_M`); without it the balance checks still run, but every standard question fails.
 
 | File | Role |
 |---|---|

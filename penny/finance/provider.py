@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
-from penny.core.db import PennyDB
-from penny.agent.bank_tools import money
+from penny.storage.db import PennyDB
+from penny.agent.tools.bank_tools import money
 from penny.finance.repository import FinancialRepository
 from penny.finance.calculations import compute_expense_report
 from penny.core.preferences import Preferences
@@ -38,7 +38,7 @@ class FinancialEventProvider:
             repo = FinancialRepository(db, context.account_id)
             preferences = Preferences(db, context.account_id)
             settings = repo.get_settings()
-            from penny.core.autonomy import Autonomy
+            from penny.proactive.memory import Autonomy
             autonomous = Autonomy(db, context.account_id).state()
 
             result = repo.financial_check(

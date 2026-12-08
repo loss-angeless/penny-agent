@@ -31,7 +31,7 @@ To check OCR on the included synthetic bill, generate its image and print the re
 
 ```powershell
 python -m simulation.generate_documents
-python -c "from penny.documents.extract import extract_text_from_image; print(extract_text_from_image(r'simulation\documents\A\A_gas_bill_previous_scan.png'))"
+python -c "from penny.documents.ingestion.extract import extract_text_from_image; print(extract_text_from_image(r'simulation\documents\A\A_gas_bill_previous_scan.png'))"
 ```
 
 The output should contain readable Italian bill text, including the vendor, amount, and dates. The model download requires an internet connection once; OCR runs locally afterward. For an existing Conda environment, update it from the project file before setup:

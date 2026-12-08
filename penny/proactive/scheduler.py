@@ -5,8 +5,8 @@ from uuid import uuid4
 import asyncio
 from datetime import time
 
-from penny.core.autonomy import Autonomy
-from penny.core.proactive import CheckContext, get_providers, normalize_candidate
+from penny.proactive.memory import Autonomy
+from penny.proactive.decision import CheckContext, get_providers, normalize_candidate
 
 
 class CentralProactive:
@@ -64,11 +64,11 @@ class CentralProactive:
             try:
                 self.decider.recent_checks = self.store.history()
                 self.decider.response_preference = settings['response_preference']
-                from penny.core.proactive import ProactiveDecision
+                from penny.proactive.decision import ProactiveDecision
                 if isinstance(self.decider, ProactiveDecision):
-                    from penny.agent.finance_tools import finance_tools
-                    from penny.agent.document_tools import document_tools
-                    from penny.agent.skills_tools import read_skill
+                    from penny.agent.tools.finance_tools import finance_tools
+                    from penny.agent.tools.document_tools import document_tools
+                    from penny.agent.tools.skills_tools import read_skill
                     clock = {'date': now.date()}
                     self.decider.wake_tools = finance_tools(self.db, None, self.account_id, clock) + document_tools(self.db, self.account_id, clock) + [read_skill]
                 if hasattr(self.decider, 'choose'):
@@ -166,7 +166,7 @@ class CentralProactive:
 class CentralScheduler:
     """Schedule bank refresh separately from model wakes."""
     def __init__(self, session, account_id, config, bot, chat_id, *, clock=None, decider=None, resumed=False):
-        from penny.core.proactive import ProactiveDecision
+        from penny.proactive.decision import ProactiveDecision
         self.session, self.account_id, self.config = session, account_id, config
         self.bot, self.chat_id, self.resumed = bot, chat_id, resumed
         self.clock = clock or (lambda: datetime.now(timezone.utc))
@@ -197,8 +197,8 @@ class CentralScheduler:
 
     async def run(self):
         from zoneinfo import ZoneInfo
-        from penny.core.autonomy import wake_times
-        from penny.core.db import PennyDB
+        from penny.proactive.memory import wake_times
+        from penny.storage.db import PennyDB
         from penny.core.wizard import Wizard
         rome = ZoneInfo('Europe/Rome')
         first = True

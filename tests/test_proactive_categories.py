@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.preferences import Preferences
 from penny.finance.repository import FinancialRepository
 from tests.test_finance_repository import db
@@ -23,7 +23,7 @@ def test_independent_configuration_and_approval(db):
     assert 'not recognized' in prefs.handle('/checkin')
     assert 'not recognized' in prefs.handle('/report')
     prefs.handle('/proactive'); prefs.handle('report'); prefs.handle('3')
-    from penny.core.autonomy import Autonomy
+    from penny.proactive.memory import Autonomy
     assert Autonomy(db, 'A').state()['report_days'] == 3
     assert prefs.state('budget')['enabled'] == 0
     prefs.handle('/budget')

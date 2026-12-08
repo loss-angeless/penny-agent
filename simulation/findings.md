@@ -28,7 +28,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 
 ## F01 — One-day transaction query for a month question
 
-- **Module:** `penny/agent/bank_tools.py` (`get_transactions`, line 45) — Giuseppe
+- **Module:** `penny/agent/tools/bank_tools.py` (`get_transactions`, line 45) — Giuseppe
 - **Steps:** profile A, ask "How much did I spend in total in November 2026?" (Q02).
 - **Expected:** €1,310.54 (`profiles.A.months.2026-11.spent_cents`).
 - **Observed (6 Dec):** the model calls `get_transactions` with only `start_date: 2026-11-01`; the tool treats a missing `end_date` as a single day and returns no rows; Penny answers "0.00 EUR". Q03 fails the same way.
@@ -64,7 +64,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 
 ## F06 — Proactive message misstates the facts it was given
 
-- **Module:** proactive decision prompt (`penny/core/central_proactive.py`) — Giuseppe
+- **Module:** proactive decision prompt (`penny/proactive/scheduler.py`) — Giuseppe
 - **Observed (6 Dec, old check-in engine):** with facts `spent 365.00 EUR`, `limit 360.00 EUR`, `remaining -5.00 EUR`, the message said "exceeded the critical threshold by 50 cents".
 - **7 Dec:** the check-in engine was replaced by the single proactive cycle. Seen again in the short run (F12): wrong period end date in both reports. To be measured on the 90-day model runs: every delivered message is compared with the facts of its candidates (T24 in `test_plan.md`).
 
@@ -76,7 +76,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 
 ## F08 — A budget threshold reached while proactivity is paused is never offered
 
-- **Module:** `penny/finance/provider.py` and `penny/core/central_proactive.py` — Eugenio, Giuseppe
+- **Module:** `penny/finance/provider.py` and `penny/proactive/scheduler.py` — Eugenio, Giuseppe
 - **Steps:** deterministic run of B (`output/2026-12-07_19-31-57_53b6ff5a`): `/proactive pause` on day 58 (27 January), `/proactive enable` on day 63 (1 February). B's January groceries reach 80% during the pause.
 - **Expected (overview):** not specified. While paused nothing is delivered; it is not said whether a threshold reached in the pause is offered after the resume.
 - **Observed:** on day 63 it is already February and the provider checks only the current date's month, so the January warning is never a candidate. The ground truth lists it under `threshold_events_missed_while_paused` and the check passes on this behaviour.
@@ -87,7 +87,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 - **Module:** `penny/agent/graph.py` (`default_tools`, lines 28–45) — Giuseppe
 - **Steps:** read the tool list of the chat graph.
 - **Expected (overview, "Agentic retrieval"):** a short skill index, with the detailed instructions "read when needed".
-- **Observed:** `read_skill` is given only to the proactive decider (`central_proactive.py`, line 73); the 16 chat tools do not include it, so in chat the model cannot open a skill.
+- **Observed:** `read_skill` is given only to the proactive decider (`scheduler.py`, line 73); the 16 chat tools do not include it, so in chat the model cannot open a skill.
 - **Suggestion:** add `read_skill` to `default_tools`, or state in the report that skills are read only by the proactive cycle.
 
 ## F10 — Bill payment state not implemented
@@ -98,7 +98,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 
 ## F11 — Scanned bills fail if the environment is not activated
 
-- **Module:** `penny/documents/extract.py` (OCR) — Lorenzo; setup instructions — Luca
+- **Module:** `penny/documents/ingestion/extract.py` (OCR) — Lorenzo; setup instructions — Luca
 - **Steps:** run a scenario with `…\envs\penny-agent\python.exe` without `conda activate penny-agent`.
 - **Expected:** the scanned bills are read by OCR.
 - **Observed:** `tesseract is not installed or it's not in your PATH`: the Tesseract installed by conda (`Library/bin`) is on `PATH` only in an activated environment, so every scanned bill becomes an extraction error.
@@ -117,7 +117,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 
 ## F13 — Wakes without candidates end as errors
 
-- **Module:** `penny/core/proactive.py` (`ProactiveDecision.choose`) and `central_proactive.py`, line 63 — Giuseppe
+- **Module:** `penny/proactive/decision.py` (`ProactiveDecision.choose`) and `scheduler.py`, line 63 — Giuseppe
 - **Steps:** profile A with the model, any wake with no candidate (21 of 30 wakes in F12). Reproduced by calling `ProactiveDecision.choose([], date(2026, 12, 2))` with the wake tools: three tries, three errors.
 - **Expected:** silence (`skipped`) when there is nothing to say.
 - **Observed:** the decider is called even with no candidates (`hasattr(decider, 'model')`), and the model answers `{"send": true, "event_ids": [], "message": "I need to investigate the candidates…"}`. `choose` rejects the empty selection with a `ValueError`, every exception becomes `decision_unavailable`, and nothing is logged. Nothing wrong is sent, but real model errors cannot be told apart from these, and each empty wake costs model calls.
@@ -125,7 +125,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 
 ## F14 — Every reminder and preference request crashes
 
-- **Module:** `penny/agent/memory_tools.py` (all five tools) and `penny/core/db.py`, line 19 — Giuseppe
+- **Module:** `penny/agent/tools/memory_tools.py` (all five tools) and `penny/storage/db.py`, line 19 — Giuseppe
 - **Steps:** full model run of A (`output/2026-12-07_19-40-45_b8659fad`), day 20: "Remind me on December 28 at 10:00 to check that the gas bill was paid." (T01).
 - **Expected:** a reminder saved for 2026-12-28 10:00 and delivered on day 28 (by the factual fallback, since the model is down that day).
 - **Observed:** the message ends with `ProgrammingError: SQLite objects created in a thread can only be used in that same thread`; no answer, no reminder, so the `reminders` check fails. Cause: `create_financial_reminder`, `list_financial_reminders`, `cancel_financial_reminder`, `update_financial_reminder` and `set_response_preference` are plain `def` tools, which LangGraph runs in a worker thread, while the `PennyDB` connection is opened without `check_same_thread=False`. All the other tools are `async def` and run in the event-loop thread. The same happens in Telegram, so no reminder or preference can be saved from chat.
@@ -133,7 +133,7 @@ Older entries (F01–F07) come from the runs of 6 December on commit `bec6faf`; 
 
 ## F15 — From about day 15 every proactive decision fails: the prompt exceeds the model context
 
-- **Module:** `penny/core/proactive.py` (`ProactiveDecision`, `recent_checks`), `penny/core/autonomy.py` (`history`), model settings — Giuseppe
+- **Module:** `penny/proactive/decision.py` (`ProactiveDecision`, `recent_checks`), `penny/proactive/memory.py` (`history`), model settings — Giuseppe
 - **Steps:** full model run of A (`output/2026-12-07_19-40-45_b8659fad`): 313 of 330 wakes end as `error` (new `decisions` check in `check_run`); only 5 messages are delivered, all by day 14. Replaying the day-20 wake with the run's history (scratch probe, exception re-raised): `ollama._types.ResponseError: the prompt is longer than the context length currently available to the model` (status 400), three tries out of three. Without the history the same wake works four times out of four.
 - **Cause:** the decider receives the last 15 checks with every candidate's full facts (whole expense reports included): 3,663 characters on day 5, 6,123 on day 15, 10,275 on day 20, 17,055 on day 90, plus the skill index and the schemas of the wake tools. Ollama runs `qwen3.5:2b` with a 4,096-token context (`/api/ps`), although the model supports 262,144; `ChatOllama` is created without `num_ctx`. The error is hidden as `decision_unavailable` (F04, F13).
 - **Effect:** from mid-December no budget alert, report or bill deadline reaches the user; only due reminders still arrive through the fallback. The `thresholds` check passes because with the model it only checks that the candidates were offered.

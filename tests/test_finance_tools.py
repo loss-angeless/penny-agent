@@ -1,7 +1,7 @@
 import asyncio
 from datetime import date
 
-from penny.agent.finance_tools import finance_tools
+from penny.agent.tools.finance_tools import finance_tools
 from tests.test_finance_repository import db
 
 

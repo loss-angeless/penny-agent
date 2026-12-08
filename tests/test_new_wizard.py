@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 import pytest
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.session import TelegramSession
 from penny.core.wizard import Wizard
 

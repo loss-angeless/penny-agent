@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.documents.reminders import DocumentReminderProvider
 
 

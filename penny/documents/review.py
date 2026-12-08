@@ -2,7 +2,7 @@
 import json
 
 from penny.core.wizard import cents
-from penny.documents.pipeline import EDITABLE_FIELDS, DocumentPipeline
+from penny.documents.ingestion.pipeline import EDITABLE_FIELDS, DocumentPipeline
 
 
 class DocumentReview:
@@ -63,7 +63,7 @@ class DocumentReview:
         row = self.db.get_document(state['document_id'])
         if row is None or row['profile_id'] != self.profile_id:
             return 'Document not found.'
-        from penny.core.contracts import validate_document
+        from penny.storage.contracts import validate_document
         try:
             validate_document({**row, **corrections, field: value})
         except ValueError as exc:

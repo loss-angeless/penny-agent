@@ -4,7 +4,7 @@ import re
 import unicodedata
 from datetime import date
 
-from penny.core.contracts import load_categories
+from penny.storage.contracts import load_categories
 from penny.documents.category_vocab import resolve_category
 
 

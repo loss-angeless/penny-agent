@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from simulation.reference_outputs import load_transactions_csv
 
 ROOT = Path(__file__).resolve().parents[1]

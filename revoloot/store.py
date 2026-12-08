@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 import sqlite3
 
-from penny.core.contracts import load_categories, validate_transaction
+from penny.storage.contracts import load_categories, validate_transaction
 
 
 class MockBankStore:

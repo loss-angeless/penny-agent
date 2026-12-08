@@ -7,7 +7,7 @@ from datetime import datetime
 
 from penny.bank.client import call_bank, connect_bank
 from penny.core.config import resolve
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from revoloot.bootstrap import create_bank
 
 

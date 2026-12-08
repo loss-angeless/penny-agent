@@ -1,4 +1,4 @@
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.finance.calculations import compute_expense_report
 from penny.core.services import PennyService
 

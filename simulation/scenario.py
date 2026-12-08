@@ -11,7 +11,7 @@ import yaml
 
 from penny.bank.ingestion import read_transactions
 from penny.core.config import resolve
-from penny.core.contracts import validate_transaction
+from penny.storage.contracts import validate_transaction
 
 
 @dataclass

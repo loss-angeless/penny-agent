@@ -2,7 +2,7 @@
 
 Luca owns the scenarios, datasets and evaluation. The folder holds synthetic test data and the tools that run and check it; the document-processing code belongs in `penny/documents/` (Lorenzo) and the shared proactive engine in `penny/core/` (Giuseppe).
 
-The code is split by responsibility: `scenario.py` loads and checks a scenario, `runner.py` runs its events day by day, `output.py` handles run folders and logs, `check_run.py` compares a finished run with the ground truth and `evaluate_questions.py` scores the model's answers. Database reads and writes go through the shared `PennyDB` service in `penny/core/db.py`.
+The code is split by responsibility: `scenario.py` loads and checks a scenario, `runner.py` runs its events day by day, `output.py` handles run folders and logs, `check_run.py` compares a finished run with the ground truth and `evaluate_questions.py` scores the model's answers. Database reads and writes go through the shared `PennyDB` service in `penny/storage/db.py`.
 
 ## Two 90-day scenarios
 

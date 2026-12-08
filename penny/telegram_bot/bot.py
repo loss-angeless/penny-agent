@@ -14,20 +14,20 @@ from langchain_core.messages import messages_from_dict, messages_to_dict
 from telegram.ext import Application, CommandHandler, MessageHandler, filters
 
 from penny.core.config import ROOT, load_config, resolve
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
 from penny.core.wizard import Wizard, today
 from penny.core.preferences import Preferences, MENU, unknown_command, unknown_command_message
 from penny.bank.client import connect_bank
-from penny.agent.bank_tools import bank_tools
+from penny.agent.tools.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
-from penny.agent.finance_tools import finance_tools
-from penny.agent.memory_tools import memory_tools
-from penny.core.autonomy import Autonomy
-from penny.core.central_proactive import CentralScheduler
-from penny.agent.document_tools import document_tools
-from penny.documents.pipeline import DocumentPipeline
+from penny.agent.tools.finance_tools import finance_tools
+from penny.agent.tools.memory_tools import memory_tools
+from penny.proactive.memory import Autonomy
+from penny.proactive.scheduler import CentralScheduler
+from penny.agent.tools.document_tools import document_tools
+from penny.documents.ingestion.pipeline import DocumentPipeline
 from penny.documents.review import DocumentReview, format_proposal
 
 

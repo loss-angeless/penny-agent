@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import yaml
 
-from penny.core.contracts import validate_budget, validate_transaction
+from penny.storage.contracts import validate_budget, validate_transaction
 from simulation import build_scenarios, check_run, generate_documents, generate_profiles as gen, reference_outputs as ref
 from simulation.decisions import ScriptedDecision
 from simulation.runner import pdf_route, run
@@ -328,7 +328,7 @@ class ScenarioRunTest(unittest.TestCase):
         generate_documents.generate(manifest_path=None)  # the scenarios upload these files
         truth = read_json(DATA / "expected_results.json")
         with tempfile.TemporaryDirectory() as temp, \
-                patch("penny.documents.extract._extract_pdf_with_ocr", side_effect=ocr_from_lines()):
+                patch("penny.documents.ingestion.extract._extract_pdf_with_ocr", side_effect=ocr_from_lines()):
             for pid in PROFILES:
                 with self.subTest(pid):
                     config = build_scenarios.config_for(pid)

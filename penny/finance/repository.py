@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.finance.checks import run_financial_check
 
 

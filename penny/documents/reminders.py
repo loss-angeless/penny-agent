@@ -3,12 +3,12 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.documents.queries import get_upcoming_document_deadlines
-from penny.agent.bank_tools import money
+from penny.agent.tools.bank_tools import money
 
 if TYPE_CHECKING:
-    from penny.core.proactive import CheckContext
+    from penny.proactive.decision import CheckContext
 
 
 class DocumentReminderProvider:

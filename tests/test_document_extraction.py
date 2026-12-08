@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from penny.documents.extract import (
+from penny.documents.ingestion.extract import (
     _configure_tessdata,
     extract_text,
     extract_text_from_image,
@@ -18,8 +18,8 @@ class DocumentExtractionTests(unittest.TestCase):
             tessdata_dir.mkdir()
             (tessdata_dir / "eng.traineddata").write_bytes(b"model")
             with patch(
-                "penny.documents.extract.Path.resolve",
-                return_value=Path(directory) / "penny" / "documents" / "extract.py",
+                "penny.documents.ingestion.extract.Path.resolve",
+                return_value=Path(directory) / "penny" / "documents" / "ingestion" / "extract.py",
             ):
                 with patch.dict(os.environ, {"TESSDATA_PREFIX": "wrong/path"}):
                     _configure_tessdata()
@@ -45,7 +45,7 @@ class DocumentExtractionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bill.pdf"
             path.write_bytes(b"%PDF")
-            with patch("penny.documents.extract.importlib.import_module", return_value=fake_pypdf()):
+            with patch("penny.documents.ingestion.extract.importlib.import_module", return_value=fake_pypdf()):
                 text = extract_text(path)
 
         self.assertIn("Gas Demo", text)
@@ -62,10 +62,10 @@ class DocumentExtractionTests(unittest.TestCase):
             path = Path(directory) / "mixed.pdf"
             path.write_bytes(b"%PDF")
             with patch(
-                "penny.documents.extract._extract_pdf_with_ocr",
+                "penny.documents.ingestion.extract._extract_pdf_with_ocr",
                 return_value=["OCR page", "Scanned page"],
             ):
-                with patch("penny.documents.extract.importlib.import_module", return_value=fake_pypdf()):
+                with patch("penny.documents.ingestion.extract.importlib.import_module", return_value=fake_pypdf()):
                     text = extract_text(path)
 
         self.assertIn("Selectable page", text)

@@ -8,23 +8,23 @@ import json
 import sys
 
 from penny.core.config import load_config, resolve
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.core.services import PennyService
 from penny.bank.client import connect_bank
 from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
-from penny.agent.bank_tools import bank_tools
+from penny.agent.tools.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
 from penny.core.preferences import Preferences, FEATURES
-from penny.core.proactive import ProactiveDecision
+from penny.proactive.decision import ProactiveDecision
 from simulation.output import RunOutput
 from simulation.scenario import load_scenario
-from penny.agent.finance_tools import finance_tools
-from penny.agent.memory_tools import memory_tools
-from penny.core.autonomy import Autonomy, wake_times
-from penny.core.central_proactive import CentralProactive
-from penny.agent.document_tools import document_tools
-from penny.documents.pipeline import DocumentPipeline
+from penny.agent.tools.finance_tools import finance_tools
+from penny.agent.tools.memory_tools import memory_tools
+from penny.proactive.memory import Autonomy, wake_times
+from penny.proactive.scheduler import CentralProactive
+from penny.agent.tools.document_tools import document_tools
+from penny.documents.ingestion.pipeline import DocumentPipeline
 from simulation.decisions import ScriptedDecision, UnavailableDecision
 
 
@@ -78,7 +78,7 @@ def evaluate_document(service, response, labels, review, result):
 def pdf_route(path):
     """The route the document pipeline takes for a PDF: `text` when every page has a text layer
     (direct extraction), `ocr` otherwise, `invalid` when the file cannot be read as a PDF.
-    It repeats the first check of `penny.documents.extract.extract_text` without running OCR."""
+    It repeats the first check of `penny.documents.ingestion.extract.extract_text` without running OCR."""
     import pypdf
 
     try:

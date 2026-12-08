@@ -5,9 +5,9 @@ import hashlib
 from pathlib import Path
 from uuid import uuid4
 
-from penny.core.contracts import validate_document
-from penny.documents.extract import extract_text, extract_text_from_image
-from penny.documents.parse import extract_fields
+from penny.storage.contracts import validate_document
+from penny.documents.ingestion.extract import extract_text, extract_text_from_image
+from penny.documents.ingestion.parse import extract_fields
 
 
 EDITABLE_FIELDS = frozenset({

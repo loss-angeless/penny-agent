@@ -31,7 +31,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from penny.core.contracts import validate_budget, validate_transaction
+from penny.storage.contracts import validate_budget, validate_transaction
 
 GENERATOR_VERSION = "2.0"
 DEFAULT_SEED = 20261201

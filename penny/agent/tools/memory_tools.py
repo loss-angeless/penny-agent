@@ -1,6 +1,6 @@
 """Controlled user-requested updates to reminders and response style."""
 from langchain_core.tools import tool
-from penny.core.autonomy import Autonomy
+from penny.proactive.memory import Autonomy
 
 
 def memory_tools(db, account_id):

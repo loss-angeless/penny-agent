@@ -11,7 +11,7 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
-from penny.core.contracts import load_categories, validate_document, validate_transaction
+from penny.storage.contracts import load_categories, validate_document, validate_transaction
 
 
 class PennyDB:

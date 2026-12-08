@@ -2,7 +2,7 @@
 from datetime import date
 import unittest
 from langchain_core.messages import AIMessage
-from penny.core.proactive import ProactiveDecision
+from penny.proactive.decision import ProactiveDecision
 
 CONFIG = {"model": {"name": "fake", "base_url": "http://localhost"}}
 

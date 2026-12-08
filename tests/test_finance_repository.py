@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from penny.core.db import PennyDB
+from penny.storage.db import PennyDB
 from penny.finance.repository import FinancialRepository
 from penny.finance.checks import run_financial_check
 

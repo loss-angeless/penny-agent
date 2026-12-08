@@ -1,7 +1,7 @@
 """Read-only document tools scoped to the current account."""
 from langchain_core.tools import tool
 
-from penny.agent.bank_tools import money
+from penny.agent.tools.bank_tools import money
 from penny.documents.queries import get_latest_bill, get_upcoming_document_deadlines as find_deadlines
 
 

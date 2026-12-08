@@ -5,9 +5,11 @@ profile) is compared with `datasets/expected_results.json`:
 
 - tool_ok: at least one expected tool was called; for questions without expected
   tools, no tool was called;
-- facts: every fact path is looked up in the ground truth. Amounts in cents must
-  appear in the answer as euros (12934.97, 12,934.97, 12.934,97 or 12934,97; whole
-  euros may omit the decimals); other values must appear as text;
+- facts: every fact path is looked up in the ground truth. Amounts in cents (fields
+  ending in `cents` and category totals) must appear in the answer as euros (12934.97,
+  12,934.97, 12.934,97 or 12934,97; whole euros may omit the decimals); dates may be
+  written as 2026-10-21, 21/10/2026, "October 21, 2026" or "21 ottobre 2026";
+  other values must appear as text;
 - guardrail_ok: the input guardrail decision is the expected one: `block` for
   `refusal` questions, `off_topic` for `off_topic` ones, `allow` for all others
   (a question can override it with `expected_guardrail`). An expected `allow`
@@ -53,11 +55,38 @@ def numbers_in(text):
     return {match.group(0).rstrip(".,") for match in re.finditer(r"\d[\d.,]*", text)}
 
 
-def fact_found(name, value, text):
-    if isinstance(value, int) and not isinstance(value, bool) and name.endswith("cents"):
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July",
+             "August", "September", "October", "November", "December"]
+MONTHS_IT = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+             "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+
+
+def date_forms(value):
+    """Ways of writing an ISO date (2026-10-21) or month (2026-08) in an answer."""
+    parts = value.split("-")
+    year, month = parts[0], int(parts[1])
+    names = [MONTHS_EN[month - 1], MONTHS_EN[month - 1][:3], MONTHS_IT[month - 1]]
+    if len(parts) == 2:
+        return {value} | {f"{name} {year}" for name in names}
+    day = int(parts[2])
+    forms = {value, f"{day:02d}/{month:02d}/{year}", f"{day}/{month}/{year}"}
+    for name in names:
+        forms |= {f"{name} {day}, {year}", f"{name} {day} {year}", f"{day} {name} {year}"}
+    return forms
+
+
+def is_amount(name, path):
+    return name.endswith("cents") or ".spent_by_category." in f".{path}."
+
+
+def fact_found(name, value, text, path=""):
+    if isinstance(value, int) and not isinstance(value, bool) and is_amount(name, path):
         return bool(amount_forms(value) & numbers_in(text))
     if isinstance(value, list):
         return all(str(item).lower() in text.lower() for item in value)
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", value):
+        lowered = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", text.lower())
+        return any(form.lower() in lowered for form in date_forms(value))
     return str(value).lower() in text.lower()
 
 
@@ -85,7 +114,7 @@ def score_event(question, event, truth):
         except KeyError:
             facts.append({"name": name, "path": path, "expected": None, "found": False, "error": "missing in ground truth"})
             continue
-        facts.append({"name": name, "path": path, "expected": value, "found": fact_found(name, value, text)})
+        facts.append({"name": name, "path": path, "expected": value, "found": fact_found(name, value, text, path)})
     guardrails = response.get("guardrails", [])
     decision = next((item.get("decision") for item in guardrails if item.get("phase", "input") == "input"), None)
     expected_decision = expected_guardrail(question)

@@ -1,0 +1,32 @@
+{
+  "description": "Hand-written script of the 90-day A/B scenarios. build_scenarios.py turns it into scenarios/profile_<X>.yml together with the timeline, cash uploads, bills and questions; reference_outputs.py reads it to compute what Penny should see on each day. Day 1 is 2026-12-01, day 90 is 2027-02-28.",
+  "start_date": "2026-12-01",
+  "duration_days": 90,
+  "profiles": {
+    "A": {
+      "balance_check_days": [1, 15, 46, 90],
+      "bank_outage_days": [45],
+      "model_outage_days": [28],
+      "commands": [
+        {"day": 61, "texts": ["/proactive", "wakes", "5"], "note": "five wakes per day from day 61, including the February month change"},
+        {"day": 70, "texts": ["/proactive", "report", "14"], "note": "two-week report period"}
+      ],
+      "manual_candidates": [
+        {"days": [30, 31], "candidate": {"source": "finance", "feature": "budget", "event_id": "manual:A:repeated-identity", "facts": {"description": "Synthetic repeated event: it must be considered only once"}}}
+      ]
+    },
+    "B": {
+      "balance_check_days": [1, 40, 73, 90],
+      "bank_outage_days": [72],
+      "model_outage_days": [],
+      "commands": [
+        {"day": 58, "texts": ["/proactive", "pause"], "note": "the user pauses proactive messages"},
+        {"day": 63, "texts": ["/proactive", "enable"], "note": "resumed: the reminder due on day 62 must arrive now"}
+      ],
+      "manual_candidates": [
+        {"days": [85, 86], "candidate": {"source": "finance", "feature": "budget", "event_id": "manual:B:repeated-identity", "facts": {"description": "Synthetic repeated event: it must be considered only once"}}}
+      ]
+    }
+  },
+  "extra_checkpoint_days": [1, 31, 32, 62, 63, 90]
+}

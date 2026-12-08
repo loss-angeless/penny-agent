@@ -1,4 +1,0 @@
-transaction_id,account_id,posted_at,amount_cents,currency,description,merchant,category,kind,source,external_id
-B_TX_9001,B,2026-12-03,-6000,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9001
-B_TX_9002,B,2026-12-05,-10500,EUR,Winter tyre change,Garage Demo,transport,expense,mock_bank,BANK_B_9002
-B_TX_9003,B,2026-12-07,-5000,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9003

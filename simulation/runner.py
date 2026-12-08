@@ -25,6 +25,7 @@ from penny.core.autonomy import Autonomy, wake_times
 from penny.core.central_proactive import CentralProactive
 from penny.agent.document_tools import document_tools
 from penny.documents.pipeline import DocumentPipeline
+from simulation.decisions import ScriptedDecision, UnavailableDecision
 
 
 def evaluate_document(service, response, labels, review, result):
@@ -74,11 +75,39 @@ def evaluate_document(service, response, labels, review, result):
             evaluation["review_error"] = f"{type(exc).__name__}: {exc}"
 
 
+def pdf_route(path):
+    """The route the document pipeline takes for a PDF: `text` when every page has a text layer
+    (direct extraction), `ocr` otherwise, `invalid` when the file cannot be read as a PDF.
+    It repeats the first check of `penny.documents.extract.extract_text` without running OCR."""
+    import pypdf
+
+    try:
+        with open(path, "rb") as source:
+            pages = [(page.extract_text() or "").strip() for page in pypdf.PdfReader(source).pages]
+    except Exception:
+        return "invalid"
+    return "text" if pages and all(pages) else "ocr"
+
+
+def evaluate_import(response, expected, result):
+    """Compare a cash-file import with the ground truth (status, counts and rejected rows)."""
+    status = {"import": "processed", "import_error": "rejected"}.get((response or {}).get("type"), "unexpected")
+    actual = {"status": status, "imported": (response or {}).get("imported", 0),
+              "skipped_duplicates": (response or {}).get("skipped_duplicates", 0),
+              "error_rows": sorted(item.get("row") for item in (response or {}).get("errors", []))}
+    result["import_evaluation"] = {"expected": expected, "actual": actual, "passed": actual == expected}
+
+
 def _handle_document(event, service, output, result):
     """Pass an uploaded file to the service, then compare its response with labels."""
     source = resolve(event.get("file", event.get("path")))
     copied = output.record_input(source, "event_file")
     labels = None
+    if event["type"] == "upload_document" and source.suffix.lower() == ".pdf":
+        result["extraction_route"] = pdf_route(source)
+        if "expected_route" in event:
+            result["expected_route"] = event["expected_route"]
+            result["route_matches"] = result["extraction_route"] == event["expected_route"]
 
     if event["type"] == "upload_document":
         label_path = resolve(event["expected"])
@@ -94,9 +123,27 @@ def _handle_document(event, service, output, result):
 
     if labels is not None:
         evaluate_document(service, response, labels, bool(event.get("review", False)), result)
+    if "expected_import" in event:
+        evaluate_import(response, event["expected_import"], result)
 
 
-async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, checkin):
+def _simulated_tool(event, db, account_id):
+    """Without an agent, apply the tool call the scenario expects for this message, and say so.
+    Used only by deterministic runs: the real model's own tool choice is tested with `--agent model`."""
+    spec = event["simulated_tool"]
+    store = Autonomy(db, account_id)
+    if spec["tool"] == "create_financial_reminder":
+        output = store.add_reminder(spec["args"]["description"], spec["args"]["due_at"])
+    elif spec["tool"] == "set_response_preference":
+        store.update(response_preference=spec["args"]["preference"])
+        output = {"preference": spec["args"]["preference"]}
+    else:
+        raise ValueError(f"Unsupported simulated tool: {spec['tool']}")
+    return {"type": "simulated_tool", "tool": spec["tool"], "args": spec["args"], "output": output}
+
+
+async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, checkin,
+                        bank_down=False):
     kind = event["type"]
     result = {"day": day, "date": current_date.isoformat(), "type": kind}
 
@@ -105,6 +152,8 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
             result["input"] = event["text"]
             if checkin.handles(event["text"]):
                 result["response"] = {"type": "checkin_setup", "text": checkin.handle(event["text"], current_date)}
+            elif agent is None and "simulated_tool" in event:
+                result["response"] = _simulated_tool(event, db, account_id)
             elif agent is None or event["text"].startswith("/"):
                 result["response"] = service.handle_message(event["text"])
             else:
@@ -113,18 +162,31 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
             _handle_document(event, service, output, result)
         elif kind == "bank_transaction":
             result["response"] = bank.add_transactions(account_id, [event["transaction"]])
-            result["sync"] = await sync_transactions(session, db, account_id, current_date - timedelta(days=1))
+            if bank_down:
+                result["sync"] = {"imported": 0, "skipped_duplicates": 0, "errors": ["bank_unavailable"]}
+            else:
+                result["sync"] = await sync_transactions(session, db, account_id, current_date - timedelta(days=1))
         elif kind == "checkin_candidate":
             result["candidate"] = event.get("candidate")
             result["response"] = {"type": "candidate_queued"}
+        elif kind == "bank_outage":
+            result["response"] = {"type": "bank_unavailable", "text": "Penny cannot reach the bank today"}
+        elif kind == "model_outage":
+            result["response"] = {"type": "model_unavailable", "text": "Proactive decisions fail today"}
 
         if "expected_balance_cents" in event:
             result["expected_balance_cents"] = event["expected_balance_cents"]
             actual_balance = db.get_balance(account_id)["balance_cents"]
+            result["actual_balance_cents"] = actual_balance
             result["passed"] = actual_balance == event["expected_balance_cents"]
 
     except Exception as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
+
+    if event.get("expect_error"):
+        # A malformed file must fail visibly, without producing a document.
+        result["expected_error"] = True
+        result["passed"] = "error" in result or (result.get("response") or {}).get("type") != "document_proposal"
 
     return result
 
@@ -132,16 +194,23 @@ async def _run_days(scenario, service, db, bank, session,
                     output, results, agent, clock, checkin, decider):
 
     account_id = scenario.account["account_id"]
+    last_day = min(scenario.duration_days, scenario.last_day or scenario.duration_days)
 
-    for day in range(1, scenario.duration_days + 1):
+    for day in range(1, last_day + 1):
         current_date = scenario.start + timedelta(days=day - 1)
         clock["date"] = current_date
+        kinds = {event["type"] for event in scenario.events_by_day.get(day, [])}
+        bank_down = "bank_outage" in kinds
 
         bank.set_date(current_date)
-        try:
-            sync = await sync_transactions(session, db, account_id, current_date - timedelta(days=1))
-        except Exception as exc:
-            sync = {'imported': 0, 'skipped_duplicates': 0, 'errors': [type(exc).__name__]}
+        if bank_down:
+            # The bank cannot be reached all day: no daily sync, data stays at the previous day.
+            sync = {'imported': 0, 'skipped_duplicates': 0, 'errors': ['bank_unavailable']}
+        else:
+            try:
+                sync = await sync_transactions(session, db, account_id, current_date - timedelta(days=1))
+            except Exception as exc:
+                sync = {'imported': 0, 'skipped_duplicates': 0, 'errors': [type(exc).__name__]}
 
         results.append({
             "day": day,
@@ -164,7 +233,7 @@ async def _run_days(scenario, service, db, bank, session,
         for event in scenario.events_by_day.get(day, []):
             result = await _handle_event(
                 event, day, current_date, service, db,
-                bank, session, account_id, output, agent, checkin
+                bank, session, account_id, output, agent, checkin, bank_down
             )
 
             results.append(result)
@@ -180,7 +249,8 @@ async def _run_days(scenario, service, db, bank, session,
 
         manual = [event.get("candidate") for event in scenario.events_by_day.get(day, [])
                   if event["type"] == "checkin_candidate" and isinstance(event.get("candidate"), dict)]
-        engine = CentralProactive(db, account_id, output.path / "state.db", decider)
+        engine = CentralProactive(db, account_id, output.path / "state.db",
+                                  UnavailableDecision() if "model_outage" in kinds else decider)
         state = engine.store.state()
         for scheduled_time in wake_times(state["wakes_per_day"]):
             now = datetime.combine(current_date, scheduled_time, ZoneInfo("Europe/Rome"))
@@ -190,7 +260,8 @@ async def _run_days(scenario, service, db, bank, session,
                 sent.append(message)
             delivery = await engine.deliver(now, simulated_send)
             results.append({"day": day, "date": current_date.isoformat(), "time": now.isoformat(),
-                            "type": "proactive_wake", "response": wake, "delivery": delivery, "messages": sent})
+                            "type": "proactive_wake", "decider": type(engine.decider).__name__,
+                            "response": wake, "delivery": delivery, "messages": sent})
 
 def _execute_run(config, scenario, output, service_factory, agent_factory, decider_factory):
     output.prepare(config)
@@ -261,10 +332,17 @@ def document_service(db, account_id):
     return PennyService(db, account_id, DocumentPipeline(db, profile_id))
 
 
-def run(config_path, service_factory=document_service, agent_factory=lambda config, tools: Conversation(build_graph(config, tools)), decider_factory=ProactiveDecision):
+def model_agent(config, tools):
+    return Conversation(build_graph(config, tools))
+
+
+def run(config_path, service_factory=document_service, agent_factory=model_agent, decider_factory=ProactiveDecision,
+        last_day=None):
     config = load_config(config_path)
     if config["mode"] != "simulation":
         raise ValueError("Simulation requires mode: simulation")
+    if last_day is not None:
+        config["simulation"]["last_day"] = last_day
 
     scenario = load_scenario(config["simulation"])
     output = RunOutput(resolve(config["paths"]["output"]))
@@ -277,8 +355,17 @@ def run(config_path, service_factory=document_service, agent_factory=lambda conf
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Run one simulation scenario (no Telegram).")
     parser.add_argument("--config", default="config/simulation.yml")
+    parser.add_argument("--agent", choices=("model", "none"), default="model",
+                        help="none: messages are not sent to the LLM; scenario reminders and preferences "
+                             "are applied as simulated tool calls")
+    parser.add_argument("--decisions", choices=("model", "scripted"), default="model",
+                        help="scripted: proactive wakes select every candidate without the LLM (repeatable)")
+    parser.add_argument("--last-day", type=int, help="stop after this simulated day (short runs)")
     args = parser.parse_args()
 
-    run(args.config)
+    run(args.config,
+        agent_factory=model_agent if args.agent == "model" else (lambda config, tools: None),
+        decider_factory=ProactiveDecision if args.decisions == "model" else (lambda config: ScriptedDecision()),
+        last_day=args.last_day)

@@ -1,0 +1,54 @@
+[
+  {
+    "transaction_id": "B_CASH_0003",
+    "account_id": "B",
+    "posted_at": "2027-01-08",
+    "amount_cents": -3000,
+    "currency": "EUR",
+    "description": "Cash groceries",
+    "merchant": "Local market",
+    "category": "groceries",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "B_CASH_0003"
+  },
+  {
+    "transaction_id": "B_CASH_0004",
+    "account_id": "B",
+    "posted_at": "2027-01-08",
+    "amount_cents": -2000,
+    "currency": "EUR",
+    "description": "Card game night",
+    "merchant": null,
+    "category": "gambling",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "B_CASH_0004"
+  },
+  {
+    "transaction_id": "B_CASH_0005",
+    "account_id": "B",
+    "posted_at": "2027-01-09",
+    "amount_cents": 0,
+    "currency": "EUR",
+    "description": "Empty receipt",
+    "merchant": null,
+    "category": "other",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "B_CASH_0005"
+  },
+  {
+    "transaction_id": "B_CASH_0006",
+    "account_id": "B",
+    "posted_at": "2027-01-09",
+    "amount_cents": -1500,
+    "currency": "EUR",
+    "description": "Street food",
+    "merchant": null,
+    "category": "leisure",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "B_CASH_0006"
+  }
+]

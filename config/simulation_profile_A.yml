@@ -9,7 +9,7 @@ simulation:
   profile: A
   scenario: simulation/scenarios/profile_A.yml
   start_date: '2026-12-01'
-  duration_days: 14
+  duration_days: 90
   history_months: 12
 paths:
   output: output

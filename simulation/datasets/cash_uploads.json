@@ -1,0 +1,62 @@
+[
+  {
+    "profile_id": "A",
+    "day": 16,
+    "date": "2026-12-16",
+    "file": "simulation/datasets/cash/cash_A_01.csv"
+  },
+  {
+    "profile_id": "A",
+    "day": 33,
+    "date": "2027-01-02",
+    "file": "simulation/datasets/cash/cash_A_02.json"
+  },
+  {
+    "profile_id": "A",
+    "day": 34,
+    "date": "2027-01-03",
+    "file": "simulation/datasets/cash/cash_A_02.json"
+  },
+  {
+    "profile_id": "A",
+    "day": 58,
+    "date": "2027-01-27",
+    "file": "simulation/datasets/cash/cash_A_03.csv"
+  },
+  {
+    "profile_id": "A",
+    "day": 83,
+    "date": "2027-02-21",
+    "file": "simulation/datasets/cash/cash_A_04.json"
+  },
+  {
+    "profile_id": "B",
+    "day": 10,
+    "date": "2026-12-10",
+    "file": "simulation/datasets/cash/cash_B_01.csv"
+  },
+  {
+    "profile_id": "B",
+    "day": 11,
+    "date": "2026-12-11",
+    "file": "simulation/datasets/cash/cash_B_01.csv"
+  },
+  {
+    "profile_id": "B",
+    "day": 40,
+    "date": "2027-01-09",
+    "file": "simulation/datasets/cash/cash_B_02.json"
+  },
+  {
+    "profile_id": "B",
+    "day": 47,
+    "date": "2027-01-16",
+    "file": "simulation/datasets/cash/cash_B_03.csv"
+  },
+  {
+    "profile_id": "B",
+    "day": 70,
+    "date": "2027-02-08",
+    "file": "simulation/datasets/cash/cash_B_04.csv"
+  }
+]

@@ -1,89 +1,94 @@
 # Simulation
 
-Luca owns the scenarios, datasets and evaluation. Lorenzo and Luca can both use the documents and labels under `simulation/documents/` (ignored by Git and shared separately). The folder holds synthetic test data; the document-processing code belongs in `penny/documents/`.
+Luca owns the scenarios, datasets and evaluation. The folder holds synthetic test data and the tools that run and check it; the document-processing code belongs in `penny/documents/` (Lorenzo) and the shared proactive engine in `penny/core/` (Giuseppe).
 
-The code is split by responsibility: `scenario.py` loads and checks the scenario, `runner.py` runs its events, and `output.py` handles run folders and logs. Database reads and writes go through the shared `PennyDB` service in `penny/core/db.py`.
+The code is split by responsibility: `scenario.py` loads and checks a scenario, `runner.py` runs its events day by day, `output.py` handles run folders and logs, `check_run.py` compares a finished run with the ground truth and `evaluate_questions.py` scores the model's answers. Database reads and writes go through the shared `PennyDB` service in `penny/core/db.py`.
 
-## Profiles A/B: data, ground truth and scenarios
+## Two 90-day scenarios
 
-**Quick way:** with Ollama running, `python -m simulation.run_all` generates the documents, runs A and B, scores the questions and prints a short summary (also saved as `output/summary.md`). `python -m simulation.run_all --runs output/<run_A> output/<run_B>` only summarises existing runs.
+Each profile is simulated for **90 days, from 2026-12-01 (day 1) to 2027-02-28 (day 90)**, after its 12-month bank history is loaded into the Revoloot mock bank. The two scenarios differ in income, spending, budget pressure, cash habits, bills and user requests (see `datasets/README.md`). Each scenario contains:
 
-Regenerate everything from the project root, in this order:
+- every bank transaction of the 90 days, added to the mock bank on its own day and synchronized by Penny the next day; three cash withdrawals in total for B and two for A;
+- cash-expense files (CSV and JSON) uploaded by the user, including a repeated upload, an ID conflict, invalid rows and a file rejected because it contains income;
+- bill PDFs uploaded through the review pipeline, half with a text layer and half scanned (OCR), one with a missing due date and one corrupt file;
+- the standard questions and 20 timeline questions on their own days, including reminder requests, preferences, an ambiguous request, a follow-up, off-topic and prompt-injection messages, with many quiet days;
+- `/proactive` commands (five wakes a day for A, a pause and resume for B), one bank outage day each, one model outage day for A, and a repeated manual candidate each.
+
+The script of the scenarios is `scenario_plan.json` (hand-written). `build_scenarios.py` combines it with the generated data into `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml`; do not edit those two by hand.
+
+## Commands
+
+From the project root, with the `penny-agent` conda environment **activated** (`conda activate penny-agent`; the scanned bills need the environment's Tesseract on `PATH` and `python -m penny.documents.setup_ocr` run once).
+
+Regenerate everything, in this order (the files are committed; regenerate only after changing a generator):
 
 ```powershell
 python -m simulation.generate_profiles
-python -m simulation.reference_outputs
 python -m simulation.generate_documents
+python -m simulation.reference_outputs
 python -m simulation.build_scenarios
+```
+
+`generate_documents` must run on every new machine, because the PDFs are not in Git.
+
+**Deterministic run** (no LLM: proactive wakes select every candidate, scenario reminders and preferences are applied as simulated tool calls). About one minute per profile:
+
+```powershell
+python -m simulation.runner --config config/simulation_profile_A.yml --agent none --decisions scripted
+python -m simulation.runner --config config/simulation_profile_B.yml --agent none --decisions scripted
+python -m simulation.check_run output/<run_A> output/<run_B> --json output/run_checks.json
+```
+
+**Run with the real local model** (Ollama with the configured model, `qwen3.5:2b`). On 7 December a full 90-day run took about 5 minutes per profile on a laptop GPU; `--last-day` stops early for a short check. Before reporting results read `findings.md`: F14 and F15 currently make reminders and most proactive decisions fail.
+
+```powershell
+python -m simulation.runner --config config/simulation_profile_A.yml --last-day 10
 python -m simulation.runner --config config/simulation_profile_A.yml
-python -m simulation.runner --config config/simulation_profile_B.yml
+python -m simulation.check_run output/<run_A> output/<run_B>
 python -m simulation.evaluate_questions output/<run_A> output/<run_B> --json output/question_eval.json
 ```
 
-The runs need Ollama with the configured model (`qwen3.5:2b`); without it the balance checks still run, but every standard question fails.
+`python -m simulation.run_all` regenerates the documents, runs A and B with the model, scores the questions and writes `output/summary.md`.
+
+## Files
 
 | File | Role |
 |---|---|
-| `generate_profiles.py` | Reproducible 12-month A/B dataset and demo events (see `datasets/README.md`) |
-| `reference_outputs.py` | Expected results computed only from the exported files, without the generator or the LLM |
-| `generate_documents.py` | 7 synthetic documents from the ledger (bills, a receipt, an invoice, a scanned image) and their labels in `documents/`; the committed list is `datasets/documents_manifest.json`. The image needs PyMuPDF |
-| `build_scenarios.py` | Writes `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml` with balances, documents and real provider collection |
+| `generate_profiles.py` | 12-month history, 90-day timeline and cash files for A and B (see `datasets/README.md`) |
+| `generate_documents.py` | Bill PDFs (text and scanned) with independent labels, and `datasets/documents_manifest.json` |
+| `reference_outputs.py` | Ground truth computed only from the exported files, without the generator, Penny or the LLM |
+| `scenario_plan.json` | Hand-written script: commands, outages, balance checks and repeated candidates per profile |
+| `build_scenarios.py` | Writes the two scenarios and their configs |
+| `decisions.py` | `ScriptedDecision` (deterministic proactive decisions) and `UnavailableDecision` (model outage) |
+| `check_run.py` | Checks a run against the ground truth: balances, cash imports, monthly totals, documents, wakes, stale data, thresholds, duplicates, reminders, deliveries, failed proactive decisions, unexpected errors |
+| `llm_questions.json` | 41 questions with day, intent, expected tools and fact paths (and a simulated tool call where a reminder or preference is expected) |
+| `evaluate_questions.py` | Scores the model's answers: expected tool called, ground-truth facts in the answer, guardrail decision |
 | `edge_cases.json` | Hand-worked edge cases (empty period, refunds, range limits, double import and exact thresholds) |
-| `llm_questions.json` | 23 standard questions with intent, expected tools and fact paths (including document questions, refusals and false-block checks) |
-| `test_plan.md` | Test matrix, LLM evaluation criteria and experiment protocol |
-| `findings.md` | Bugs and limits found in the simulations, with reproduction steps and responsible module |
-| `evaluate_questions.py` | Scores the standard questions of finished runs: expected tool called and ground-truth facts found in the answer (an automatic first pass: read the answers before reporting) |
+| `test_plan.md` | Test matrix and experiment protocol |
+| `findings.md` | Problems found in the simulations, with reproduction steps and owner |
 
-Each profile scenario loads the full history and proactive preferences on 2026-12-01, checks `/balance`, sends the standard questions, uploads and reviews the profile's documents on day 3 and asks document questions on day 4. It injects demo transactions with expected balances; financial and document providers collect candidates independently each day. The documents must be generated before a run. Tests: `tests/test_profiles_dataset.py`, `tests/test_reference_outputs.py` and `tests/test_evaluate_questions.py`.
+Tests: `tests/test_profiles_dataset.py` (data, documents, scenarios and two full deterministic runs with OCR replaced by the known bill text), `tests/test_reference_outputs.py`, `tests/test_evaluate_questions.py`, `tests/test_simulation.py`.
 
-## Run
+## Scenario format
 
-```powershell
-python -m penny --config config/simulation.yml
-```
+The config selects the profile, scenario, start date, duration and history length. Day 1 is the configured start date. A YAML scenario contains `profile`, `profile_file`, `history_file` and `events`. Paths are relative to the project root (or absolute). Events are sorted by day; events on the same day run in the order written. Every day starts with the bank synchronization through the previous day; the proactive wakes run after the day's events, including on days with no events. Day numbers outside the configured duration are rejected.
 
-The config selects the profile, scenario, start date, duration and history length. Day 1 is the configured start date. A separate YAML scenario contains `profile`, `profile_file`, `history_file` and `events`. Paths are relative to the project root (or absolute). Events are sorted by day; events on the same day run in the order written. The daily scheduler hook runs before that day's events, including on days with no events.
+| Event | Fields | What happens |
+|---|---|---|
+| `message` | `text`, optional `simulated_tool` | Slash commands and `/proactive` follow-ups go to the service; other text goes to the agent. Without an agent (`--agent none`), `simulated_tool` is applied instead and recorded as `simulated_tool` |
+| `bank_transaction` | `transaction` | Added to the mock bank on that day; Penny sees it after the next day's synchronization |
+| `file` | `file`, optional `expected_import` | A cash-expense CSV/JSON upload; the import result is compared with `expected_import` |
+| `upload_document` | `file`, `expected`, `review`, optional `expected_route`, `expect_error` | A bill through the review pipeline; labels go only to the evaluator; the extraction route (`text`, `ocr`, `invalid`) is recorded |
+| `checkin_candidate` | `candidate` with `event_id` and `facts` | A manual candidate for that day's wakes |
+| `bank_outage` | | No synchronization all day: the data stays at the previous day and is marked stale |
+| `model_outage` | | The proactive decisions of that day fail, to test the reminder fallback |
 
-```yaml
-profile: A
-profile_file: simulation/datasets/profile_A_config.json
-history_file: simulation/datasets/profile_A.json
-events:
-  - day: 7
-    type: upload_document
-    file: simulation/documents/gas_bill.pdf
-    expected: simulation/documents/gas_bill.labels.json
-    review: true
-  - day: 15
-    type: message
-    text: How much was my last gas bill?
-```
-
-The paths above illustrate the format; the real document events are generated from `datasets/documents_manifest.json` (see "Profiles A/B" above). The `expected` file is a JSON object of canonical fields and known values, for example `{"amount_cents": 9600, "vendor": "Gas Demo"}`. It is read by the evaluator and **never passed to extraction or the agent as OCR output**. `review: true` means the simulated user checks the result and confirms or corrects it; omit it or set it to `false` for no user review. A review is sent through the shared confirmation service. The initial extraction is always scored before corrections, so a silent error still fails extraction even if the user later fixes it.
-
-Supported events: `message` (`text`), `file` (`file` or `path`, for CSV/JSON), `upload_document` (`file`, `expected`, optional `review`), `bank_transaction` (`transaction`, using the shared contract), and `checkin_candidate` (`candidate` with `event_id` and `facts`). An event can set `expected_balance_cents`. Older JSON scenarios with `date` are accepted as YAML. Day numbers outside the configured duration are rejected. The default scenario uses Luca’s profile A and its 12-month history.
+Any event can set `expected_balance_cents`, checked after it. The `expected` labels file is a JSON object of fields and known values; it is **never passed to extraction or the agent**. `review: true` means the simulated user confirms the proposal, correcting the fields that differ from the labels; the initial extraction is scored before the review, so a silent error still fails extraction.
 
 ## Proactive cycle
 
-Profiles configure shared `autonomy` settings (`enabled`, `wakes_per_day`, `report_days` and `response_preference`). The simulator uses the same proactive engine as Telegram, with a simulated Rome clock. Budget thresholds and approved category amounts are preloaded separately. `/checkin` is an unknown command and shows the menu.
+Profiles configure the shared `autonomy` settings (`enabled`, `wakes_per_day`, `report_days`, `response_preference`) and budget thresholds. The simulator uses the same proactive engine as Telegram with a simulated Rome clock: at each wake it collects report, budget, document and reminder candidates, asks the decider and records the decision, the outgoing message and its simulated delivery in `events.json` (`proactive_wake`). It does not send Telegram messages, so a simulated delivery is not evidence that the bot works.
 
-A scenario may inject manual candidates alongside automatic candidates:
+## Output
 
-```yaml
-events:
-  - day: 2
-    type: checkin_candidate
-    candidate:
-      source: finance
-      feature: budget
-      event_id: synthetic-check-1
-      facts: {description: 'A synthetic test event'}
-```
-
-The simulator passes candidates to the same central decision engine used by the Telegram scheduler. The model may select several candidates for one message or stay silent. `events.json` records each wake, its candidates, decision and simulated delivery; it does not send Telegram messages. Event identities are deduplicated across wakes.
-
-Each run creates a new output folder; simulations cannot be resumed. Each run gets an output folder with `bank.db` for the mock bank and `state.db` for Penny. Both start with the selected history; Penny then synchronizes daily through MCP stdio. A bank transaction event is added to the bank first and becomes available to Penny through synchronization up to the previous day. The bank clock prevents future transactions from appearing early.
-
-The folder is named with Rome local date and time and a unique ID. It contains `metadata.json` with Rome and UTC start times, the config, copies and hashes of inputs, structured `events.json`, and `run.log`. Bank synchronization, service clock ticks and user events are recorded. Natural-language messages use LangGraph and record tool calls and results. Document results include the proposal, field mismatches, review response and final document when available. Event and daily synchronization errors are recorded; a failed sync marks the financial data as stale. `run.log` duplicates Python stdout and stderr to the log and terminal during the run, including caught errors and tracebacks. It does not capture output that bypasses Python streams, such as a subprocess writing directly to the terminal. Errors before the output folder is created appear only in the terminal.
-
-The document pipeline is connected; see `penny/documents/README.md` for the integration interface. Telegram is not called by a simulation; test the real bot separately with synthetic data.
+Each run creates a new folder in `output/` named with Rome local date and time and a unique ID; simulations cannot be resumed. It contains `bank.db` (mock bank) and `state.db` (Penny), both started from the selected history; `metadata.json` with Rome and UTC start times; `config.yml`; copies and hashes of every input (`inputs/`, `inputs.json`); the structured `events.json`; and `run.log`, which duplicates Python stdout and stderr. Natural-language messages record tool calls, results and guardrail decisions. Document results include the route, the proposal, field mismatches, the review and the final document. Errors are recorded in the event; a failed sync marks the financial data as stale.

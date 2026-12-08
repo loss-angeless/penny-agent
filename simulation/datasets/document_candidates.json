@@ -208,6 +208,58 @@
     "category": "utilities"
   },
   {
+    "service_type": "water",
+    "document_type": "bill",
+    "issue_date": "2026-11-27",
+    "billing_period_start": "2026-09-01",
+    "billing_period_end": "2026-12-01",
+    "transaction_id": "A_TX_9015",
+    "profile_id": "A",
+    "amount_cents": 4710,
+    "due_date": "2026-12-17",
+    "vendor": "Water Demo",
+    "category": "utilities"
+  },
+  {
+    "service_type": "gas",
+    "document_type": "bill",
+    "issue_date": "2026-11-29",
+    "billing_period_start": "2026-10-01",
+    "billing_period_end": "2026-12-01",
+    "transaction_id": "A_TX_9016",
+    "profile_id": "A",
+    "amount_cents": 14775,
+    "due_date": "2026-12-19",
+    "vendor": "Gas Demo",
+    "category": "utilities"
+  },
+  {
+    "service_type": "electricity",
+    "document_type": "bill",
+    "issue_date": "2026-12-29",
+    "billing_period_start": "2026-11-01",
+    "billing_period_end": "2027-01-01",
+    "transaction_id": "A_TX_9044",
+    "profile_id": "A",
+    "amount_cents": 6970,
+    "due_date": "2027-01-18",
+    "vendor": "Power Demo",
+    "category": "utilities"
+  },
+  {
+    "service_type": "gas",
+    "document_type": "bill",
+    "issue_date": "2027-01-28",
+    "billing_period_start": "2026-12-01",
+    "billing_period_end": "2027-02-01",
+    "transaction_id": "A_TX_9065",
+    "profile_id": "A",
+    "amount_cents": 16497,
+    "due_date": "2027-02-17",
+    "vendor": "Gas Demo",
+    "category": "utilities"
+  },
+  {
     "service_type": "gas",
     "document_type": "bill",
     "issue_date": "2025-12-01",
@@ -361,6 +413,45 @@
     "amount_cents": 6806,
     "due_date": "2026-11-17",
     "vendor": "Power Demo",
+    "category": "utilities"
+  },
+  {
+    "service_type": "gas",
+    "document_type": "bill",
+    "issue_date": "2026-12-02",
+    "billing_period_start": "2026-10-01",
+    "billing_period_end": "2026-12-01",
+    "transaction_id": "B_TX_9020",
+    "profile_id": "B",
+    "amount_cents": 9521,
+    "due_date": "2026-12-22",
+    "vendor": "Gas Demo",
+    "category": "utilities"
+  },
+  {
+    "service_type": "electricity",
+    "document_type": "bill",
+    "issue_date": "2026-12-28",
+    "billing_period_start": "2026-11-01",
+    "billing_period_end": "2027-01-01",
+    "transaction_id": "B_TX_9039",
+    "profile_id": "B",
+    "amount_cents": 6247,
+    "due_date": "2027-01-17",
+    "vendor": "Power Demo",
+    "category": "utilities"
+  },
+  {
+    "service_type": "gas",
+    "document_type": "bill",
+    "issue_date": "2027-02-02",
+    "billing_period_start": "2026-12-01",
+    "billing_period_end": "2027-02-01",
+    "transaction_id": "B_TX_9064",
+    "profile_id": "B",
+    "amount_cents": 11479,
+    "due_date": "2027-02-22",
+    "vendor": "Gas Demo",
     "category": "utilities"
   }
 ]

@@ -1,0 +1,26 @@
+% Penny report: at most three pages, no repetition of the assignment.
+% Red [TO MEASURE] / [TO CONFIRM] / FIGURE TO MAKE marks are filled after the
+% frozen-version runs (December 11). Build: latexmk -pdf main.tex
+\documentclass[10pt]{article}
+\input{preamble}
+
+\begin{document}
+
+\begin{center}
+  {\color{PennyNavy}\LARGE\bfseries Penny: a local personal finance agent on Telegram\par}
+  \vspace{2mm}
+  {\large Loss AngeLess\par}
+  \vspace{1mm}
+  Giuseppe Rudi \quad Lorenzo Bernardini \quad Luca Scanga \quad Eugenio Ielpa\par
+  \vspace{1mm}
+  {\small \toconfirm{course name} -- 2026--2027 \quad\textbar\quad
+   \href{\projectrepourl}{\texttt{\projectrepo}}\par}
+\end{center}
+
+\input{sections/01_architecture}
+\input{sections/02_decisions}
+\input{sections/03_method}
+\input{sections/04_results}
+\input{sections/05_limits}
+
+\end{document}

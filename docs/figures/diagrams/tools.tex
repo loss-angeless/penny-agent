@@ -1,0 +1,22 @@
+% The 12 read-only tools the agent may call. Source of truth: default_tools in penny/agent/graph.py.
+\begin{tikzpicture}[
+    tool/.style={flow box, minimum height=6mm, font=\scriptsize\ttfamily, text width=46mm, inner ysep=2pt},
+    head/.style={font=\small\bfseries, text=PennyNavy, align=center, text width=48mm}]
+  \node[head] (hb) {Bank (MCP)};
+  \node[data box, tool, below=2mm of hb] (b1) {get\_account\_info};
+  \node[data box, tool, below=1.5mm of b1] (b2) {get\_balance};
+  \node[data box, tool, below=1.5mm of b2] (b3) {get\_transactions};
+
+  \node[head, right=6mm of hb] (hf) {Finance};
+  \node[code box, tool, below=2mm of hf] (f1) {get\_expense\_report};
+  \node[code box, tool, below=1.5mm of f1] (f2) {get\_budget\_status};
+  \node[code box, tool, below=1.5mm of f2] (f3) {get\_savings\_progress};
+  \node[code box, tool, below=1.5mm of f3] (f4) {get\_financial\_summary};
+  \node[code box, tool, below=1.5mm of f4] (f5) {get\_budget\_proposal};
+  \node[code box, tool, below=1.5mm of f5] (f6) {get\_period\_comparison};
+  \node[code box, tool, below=1.5mm of f6] (f7) {get\_monthly\_income};
+
+  \node[head, right=6mm of hf] (hd) {Documents};
+  \node[ui box, tool, below=2mm of hd] (d1) {get\_document\_info};
+  \node[ui box, tool, below=1.5mm of d1] (d2) {get\_upcoming\_document\_deadlines};
+\end{tikzpicture}

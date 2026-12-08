@@ -1,0 +1,37 @@
+% Penny architecture. Source of truth: penny/core/services.py, penny/agent/graph.py,
+% penny/agent/*_tools.py, revoloot/server.py, penny/documents/pipeline.py, penny/core/proactive.py.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  % entry points and service
+  \node[ui box, text width=22mm] (tg) at (0,0) {Telegram bot\\\scriptsize wizard, uploads};
+  \node[ui box, text width=22mm] (sim) at (0,-20) {Simulator\\\scriptsize scenarios A/B};
+  \node[code box, text width=21mm] (svc) at (33,0) {PennyService\\\scriptsize one per profile};
+
+  % agent
+  \node[guard box, text width=16mm] (gin) at (63,0) {Input\\guardrail};
+  \node[llm box, text width=20mm] (llm) at (89,0) {Local LLM\\\scriptsize Ollama, $\le$10B};
+  \node[guard box, text width=16mm] (gout) at (115,0) {Output\\guardrail};
+  \node[code box, text width=20mm] (tools) at (89,-20) {12 read-only\\tools};
+  \node[group, fit=(gin)(llm)(gout)(tools), label={[group label]above:LangGraph agent}] (agent) {};
+
+  % data
+  \node[data box, text width=24mm] (bank) at (75,-44) {Revoloot\\\scriptsize MCP server, mock bank};
+  \node[data box, text width=24mm] (db) at (113,-44) {Penny SQLite\\\scriptsize ledger, documents,\\preferences, outbox};
+
+  % side paths
+  \node[code box, text width=22mm] (docs) at (33,-44) {Document pipeline\\\scriptsize text/OCR $\to$ fields\\$\to$ user review};
+  \node[code box, text width=20mm] (pro) at (146,0) {Proactive\\scheduler\\\scriptsize daily, 3 categories};
+
+  \draw[flow arrow] (tg) -- (svc);
+  \draw[flow arrow] (sim.east) -- (svc.south west);
+  \draw[flow arrow] (svc) -- (gin);
+  \draw[flow arrow] (gin) -- (llm);
+  \draw[flow arrow] (llm) -- (gout);
+  \draw[both arrow] (llm) -- (tools);
+  \draw[flow arrow] (tools) -- node[edge note, left] {MCP} (bank);
+  \draw[flow arrow] (tools) -- (db);
+  \draw[flow arrow] (bank) -- node[edge note, above] {sync} (db);
+  \draw[flow arrow] (svc) -- node[edge note, right] {PDF, photo} (docs);
+  \draw[flow arrow] (docs.south) -- ++(0,-5) -| (db.south);
+  \draw[flow arrow] (db.east) -| (pro.south);
+  \draw[flow arrow] (pro.north) -- ++(0,6) -| node[edge note, pos=0.25, above] {proactive message} (tg.north);
+\end{tikzpicture}

@@ -1,0 +1,25 @@
+% LangGraph conversation graph. Source of truth: penny/agent/graph.py, penny/agent/guardrails.py.
+\begin{tikzpicture}[node distance=6mm and 8mm]
+  \node[ui box, text width=18mm] (msg) {User\\message};
+  \node[guard box, text width=24mm, right=of msg] (rule) {Rule check\\\scriptsize regex: injection,\\greeting};
+  \node[guard box, text width=24mm, right=of rule] (cls) {LLM classifier\\\scriptsize JSON decision};
+  \node[llm box, text width=20mm, right=12mm of cls] (model) {LLM\\\scriptsize + tool calls};
+  \node[code box, text width=20mm, below=8mm of model] (tools) {Tools\\\scriptsize deterministic\\Python};
+  \node[guard box, text width=20mm, right=of model] (out) {Output\\guardrail};
+  \node[ui box, text width=16mm, right=of out] (ans) {Answer};
+
+  \node[flow box, text width=20mm, below=8mm of cls] (refuse) {Refuse or\\ask to clarify};
+  \node[flow box, text width=20mm, above=8mm of cls] (small) {Small talk,\\back to finance};
+
+  \draw[flow arrow] (msg) -- (rule);
+  \draw[flow arrow] (rule) -- (cls);
+  \draw[flow arrow] (cls) -- node[edge note, above] {allow} (model);
+  \draw[flow arrow] (cls) -- node[edge note, right] {block / clarify} (refuse);
+  \draw[flow arrow] (cls) -- node[edge note, right] {off topic} (small);
+  \draw[flow arrow] (rule.south) |- node[edge note, pos=0.3, left] {injection} (refuse.west);
+  \draw[flow arrow] (model.south west) ++(3mm,0) -- ++(0,-8mm) node[edge note, midway, left] {call};
+  \draw[flow arrow] (tools.north east) ++(-3mm,0) -- ++(0,8mm) node[edge note, midway, right] {JSON};
+  \draw[flow arrow] (model) -- (out);
+  \draw[flow arrow] (small) -| (out);
+  \draw[flow arrow] (out) -- (ans);
+\end{tikzpicture}

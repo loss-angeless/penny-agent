@@ -1,0 +1,29 @@
+\section{Data and evaluation method}
+
+\begin{figure}[!htb]
+  \centering
+  \resizebox{0.92\textwidth}{!}{\input{\figdir/generated/profiles_monthly}}
+  \caption{The two synthetic profiles (12 months, fixed seed). A has a stable
+  salary; B has irregular income and months where spending exceeds income.}
+  \label{fig:profiles}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Data.} Two fictional profiles, December 2025 -- November 2026, generated
+  with a fixed seed and exported once to the mock bank, CSV and JSON with the same IDs
+  (Fig.~\ref{fig:profiles}). Separate demo transactions push one budget from ok to
+  warning (80\%) to critical (100\%).
+  \item \textbf{Documents.} Synthetic utility bills (PDF and one scanned image) derived
+  from the ledger, with labels that never come from OCR \toconfirm{number of bills in the extended runs}.
+  \item \textbf{Ground truth.} Balances, period and category totals, budget levels, savings
+  progress and the latest bill per service, computed by a separate script;
+  16 hand-checked edge cases (refunds, interval limits, double import,
+  exact thresholds).
+  \item \textbf{Simulation.} Each profile runs alone in a fresh database for
+  \toconfirm{14} simulated days: history, questions, bill uploads with review, demo
+  transactions, proactive checks.
+  \item \textbf{Scoring.} 23 standard questions with intent, expected tool and expected
+  facts (abstentions, refusals and harmless questions that must not be blocked included).
+  A question passes if an expected tool is called, every expected fact appears and no
+  number is invented. Repetitions: \toconfirm{how many per question}.
+\end{itemize}

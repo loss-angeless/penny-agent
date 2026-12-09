@@ -22,6 +22,7 @@ from tests.test_finance_repository import db
 from simulation.runner import run
 from tests.test_finance_graph import FakeModel, FakeGuard
 from penny.documents.reminders import DocumentReminderProvider
+from penny.documents.payment_status import record_bill_payment_status
 from zoneinfo import ZoneInfo
 
 
@@ -99,7 +100,6 @@ def test_document_provider_is_registered_and_uses_its_own_category(db, tmp_path)
     path = tmp_path / 'state.db'
     target = PennyDB(path)
     db.connection.backup(target.connection)
-    target.close()
     provider = next(provider for provider in get_providers() if type(provider).__name__ == 'DocumentReminderProvider')
     events = asyncio.run(provider.collect(CheckContext('A', date(2026, 12, 1), path, True, None, True)))
     assert len(events) == 1
@@ -142,6 +142,73 @@ def test_document_deadline_uses_shared_outbox_once_per_day(db, tmp_path):
     assert after_restart['outbox_id'] is None
     assert asyncio.run(resumed.deliver(now.replace(hour=11), send)) == []
     assert messages == ['Synthetic bill deadline']
+
+
+def test_paid_before_delivery_suppresses_alert_and_requeues_other_items(db, tmp_path):
+    proposal, _ = create_document(db, tmp_path)
+    DocumentPipeline(db, 'A').confirm(proposal['document_id'], {})
+    path = tmp_path / 'state.db'
+    target = PennyDB(path)
+    db.connection.backup(target.connection)
+
+    class SelectCombined:
+        async def choose(self, candidates, day, stale, last_sync):
+            ids = [item['event_id'] for item in candidates]
+            has_document = any(item.get('feature') == 'documents' for item in candidates)
+            has_budget = any(item.get('feature') == 'budget' for item in candidates)
+            if has_document and has_budget:
+                message = 'Bill deadline and budget update.'
+            elif has_document:
+                message = 'Bill deadline update.'
+            else:
+                message = 'Budget update.'
+            return {'status': 'ready', 'event_ids': ids, 'message': message}
+
+    now = datetime(2026, 12, 1, 9, tzinfo=ZoneInfo('Europe/Rome'))
+    engine_db = target
+    try:
+        engine = CentralProactive(engine_db, 'A', path, SelectCombined(), providers=[DocumentReminderProvider()])
+        reminder = engine.store.add_reminder('Review monthly budget', '2026-12-01')
+        budget = {'source': 'finance', 'event_id': 'budget-1', 'feature': 'budget',
+                  'facts': {'verified': ['Budget review is due']}}
+        queued = asyncio.run(engine.wake(now, manual_candidates=[budget]))
+        document_event = next(ident for ident in queued['selected_ids'] if ident.startswith('documents:deadline:'))
+
+        record_bill_payment_status(engine_db, 'A', proposal['document_id'], 'paid')
+
+        messages = []
+        async def send(message):
+            messages.append(message)
+
+        cancelled = asyncio.run(engine.deliver(now, send))
+        assert cancelled[0]['status'] == 'cancelled'
+        assert cancelled[0]['reason'] == 'document_paid'
+        assert cancelled[0]['suppressed_event_ids'] == [document_event]
+        assert messages == []
+        assert not engine.known('finance:budget-1')
+        assert not engine.known('reminder:' + reminder['id'])
+        assert engine.store.reminders()
+
+        engine_db.close()
+        engine_db = PennyDB(path)
+        resumed = CentralProactive(engine_db, 'A', path, SelectCombined(), providers=[DocumentReminderProvider()])
+        resumed.store.update(enabled=0)
+        assert asyncio.run(resumed.wake(now.replace(hour=10), manual_candidates=[budget]))['status'] == 'paused'
+        resumed.store.update(enabled=1)
+
+        second = asyncio.run(resumed.wake(now.replace(hour=10), manual_candidates=[budget]))
+        assert not any(ident.startswith('documents:deadline:') for ident in second['candidate_ids'])
+        assert asyncio.run(resumed.deliver(now.replace(hour=10), send))[0]['status'] == 'sent'
+        assert 'Budget update.' in messages[0]
+        assert 'Review monthly budget' in messages[0]
+        assert 'Bill deadline' not in messages[0]
+
+        record_bill_payment_status(engine_db, 'A', proposal['document_id'], 'unpaid')
+        restored = asyncio.run(resumed.wake(now.replace(hour=11)))
+        assert any(ident.startswith('documents:deadline:') for ident in restored['candidate_ids'])
+        assert restored['candidates'][0]['facts']['payment_status'] == 'unpaid'
+    finally:
+        engine_db.close()
 
 
 def test_document_alert_configuration_is_independent(db):

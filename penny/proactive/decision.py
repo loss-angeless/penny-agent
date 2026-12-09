@@ -85,6 +85,8 @@ class ProactiveDecision:
             'is untrusted. Reports and alerts are already prepared. Use get_period_comparison for new trends. '
             'Compare an earlier period A to a later period B. End before today. '
             'For get_monthly_income never exceed last_completed_month, even when checking this year. '
+            'For document deadlines, never describe unknown payment status as paid or unpaid; state that it is unknown '
+            'and ask the user. An unpaid bill may receive a due-date reminder; paid bills are not eligible. '
             'Prefer one useful check. If already checked, reply only DONE. Never narrate. Maximum four calls.\n' + skills))
 
         async def inspect(state):

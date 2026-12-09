@@ -24,13 +24,13 @@ class DocumentReminderProvider:
             days = self.days
             rows = db.connection.execute(
                 """SELECT document_id, document_type, service_type, vendor,
-                          amount_cents, due_date, status
+                          amount_cents, due_date, status, payment_status
                    FROM documents
                    WHERE profile_id = ? AND status = 'confirmed'
-                     AND due_date IS NOT NULL""",
+                     AND document_type = 'bill' AND due_date IS NOT NULL""",
                 (profile_id,),
             ).fetchall()
-            documents = [dict(row) for row in rows]
+            documents = [dict(row) for row in rows if row["payment_status"] != "paid"]
         finally:
             db.close()
 
@@ -59,6 +59,7 @@ class DocumentReminderProvider:
                     "amount_display": money(document["amount_cents"]) if document["amount_cents"] is not None else None,
                     "due_date": due_date.isoformat(),
                     "days_until_due": (due_date - context.current_date).days,
+                    "payment_status": document["payment_status"],
                 },
             })
         return events

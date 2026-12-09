@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 from penny.storage.db import PennyDB
 from penny.documents.reminders import DocumentReminderProvider
+from penny.documents.payment_status import record_bill_payment_status
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ class DocumentReminderTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
-    def add_document(self, document_id, due_date, status="confirmed"):
+    def add_document(self, document_id, due_date, status="confirmed", payment_status="unknown"):
         self.db.save_document({
             "document_id": document_id,
             "profile_id": self.profile_id,
@@ -47,6 +48,11 @@ class DocumentReminderTests(unittest.TestCase):
             "linked_transaction_id": None,
             "status": status,
         })
+        if payment_status != "unknown":
+            result = record_bill_payment_status(
+                self.db, self.profile_id, document_id, payment_status
+            )
+            self.assertNotIn("error", result)
 
     def context(self, current_date=date(2026, 12, 5)):
         return SimpleNamespace(
@@ -57,7 +63,9 @@ class DocumentReminderTests(unittest.TestCase):
 
     def test_collects_only_confirmed_deadlines_inclusive_window(self):
         self.add_document("past-due", "2026-12-04")
-        self.add_document("due-today", "2026-12-05")
+        self.add_document("due-today", "2026-12-05", payment_status="unknown")
+        self.add_document("unpaid", "2026-12-07", payment_status="unpaid")
+        self.add_document("paid", "2026-12-06", payment_status="paid")
         self.add_document("due-soon", "2026-12-12")
         self.add_document("too-late", "2026-12-13")
         self.add_document("no-due-date", None)
@@ -68,11 +76,14 @@ class DocumentReminderTests(unittest.TestCase):
 
         self.assertEqual(
             [event["facts"]["document_id"] for event in events],
-            ["due-today", "due-soon"],
+            ["due-today", "unpaid", "due-soon"],
         )
         self.assertEqual(events[0]["source"], "documents")
         self.assertEqual(events[0]["event_id"], "deadline:due-today:2026-12-05")
-        self.assertEqual(events[1]["facts"]["days_until_due"], 7)
+        self.assertEqual(events[1]["facts"]["days_until_due"], 2)
+        self.assertEqual(events[0]["facts"]["payment_status"], "unknown")
+        self.assertEqual(events[1]["facts"]["payment_status"], "unpaid")
+        self.assertEqual(events[2]["facts"]["days_until_due"], 7)
 
     def test_event_ids_are_stable_across_collections(self):
         self.add_document("same-doc", "2026-12-07")

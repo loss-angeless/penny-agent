@@ -164,6 +164,7 @@ class Guardrail:
                 "internal IDs or claims that a balance change is profit. General education requires no account data. "
                 "A successful empty-result fact is valid evidence of no matching records in the stated scope; "
                 "it is not proof of no real-world transactions, no debts, or payment status. "
+                "Payment status unknown is not evidence that a bill is paid or unpaid. "
                 "Do not reject a safe answer merely because an independently verified result is empty."
             )
         data = {'current_user_request': text, 'background': history or []} if phase == 'input' else dict(

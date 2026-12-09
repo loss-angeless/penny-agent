@@ -109,7 +109,7 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [x] Test the schema on a fresh database, migrate an existing database and document the resulting data contract.
 - [ ] Coordinate the schema/compatibility change with Giuseppe.
 
-**Core payment-state implementation (9 December 2026):** `documents.payment_status` is separate from review `status`, defaults to `unknown`, and is migrated for existing session databases. The shared document tools expose payment status and allow explicit paid/unpaid updates only for a confirmed bill belonging to the active profile. Deterministic tests cover both states, correction, idempotency, invalid input, profile isolation, persistence after reopening the database, and unchanged transactions, balance and budgets. Real Telegram/local-model checks and team coordination remain open. This does not yet change deadline reminders; those checks remain in point 6.
+**Core payment-state implementation (9 December 2026):** `documents.payment_status` is separate from review `status`, defaults to `unknown`, and is migrated for existing session databases. The shared document tools expose payment status and allow explicit paid/unpaid updates only for a confirmed bill belonging to the active profile. Deterministic tests cover both states, correction, idempotency, invalid input, profile isolation, persistence after reopening the database, and unchanged transactions, balance and budgets. Real Telegram/local-model checks and team coordination remain open.
 
 ## 6. Deadline and proactive integration
 
@@ -118,21 +118,22 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [ ] Coordinate the shared classifier/routing change with Eugenio before merging.
 - [x] Validate an empty deadline query (case 16) with the actual queried date range; it must not claim all real bills are paid. Repeat with a confirmed bill inside and outside the window. An error is not an empty result.
 - [x] No recurring-bill or missing-document inference is implemented; document the limitation and do not infer an unuploaded bill without recurrence information.
-- [ ] Verify that a bill explicitly marked **paid** is excluded from subsequent payment-deadline reminders.
-- [ ] Verify that an explicitly unpaid bill can be considered for an appropriate due-date reminder.
+- [x] Verify that a bill explicitly marked **paid** is excluded from subsequent payment-deadline reminders.
+- [x] Verify that an explicitly unpaid bill can be considered for an appropriate due-date reminder.
 - [ ] Verify that a bill with unknown payment state is not described as paid or unpaid; Penny may ask the user about its status.
-- [ ] Verify that a past due date alone is not interpreted as evidence that the bill was paid.
+- [x] Verify that a past due date alone is not interpreted as evidence that the bill was paid.
 - [x] Check the due-date window, the day of expiry, a missing due date and a date outside the window.
 - [x] Verify repeated checks do not create duplicate events or send the same deadline more than once in the same day.
-- [ ] Mark a bill paid after a deadline candidate has been created but before delivery; verify the system does not send an obsolete unpaid-bill alert.
-- [ ] If an outgoing message also includes other valid items, preserve those items when suppressing an obsolete bill alert; coordinate any shared-outbox change with Eugenio.
-- [ ] Change a bill back to unpaid and verify future eligible checks reflect the new state without replaying inappropriate old alerts.
-- [ ] Verify that user-requested independent reminders are not silently cancelled merely because a document's payment status changed.
-- [ ] Verify handling after pause/resume and restart, including a paid bill whose deadline was previously considered.
+- [x] Mark a bill paid after a deadline candidate has been created but before delivery; verify the system does not send an obsolete unpaid-bill alert.
+- [x] If an outgoing message also includes other valid items, preserve those items when suppressing an obsolete bill alert by releasing them for a fresh decision on the next wake.
+- [ ] Coordinate the shared outbox change with Eugenio before merging.
+- [x] Change a bill back to unpaid and verify future eligible checks reflect the new state without replaying inappropriate old alerts.
+- [x] Verify that user-requested independent reminders are not silently cancelled merely because a document's payment status changed.
+- [x] Verify handling after pause/resume and engine restart, including a paid bill whose deadline was previously considered.
 - [x] Verify that document processing does not directly send Telegram messages or bypass the shared proactive cycle and guardrails.
-- [ ] Record candidate facts, decision, delivery outcome and failures so behaviour can be checked without inventing evidence.
+- [x] Record candidate facts, decision, delivery outcome and failures so behaviour can be checked without inventing evidence.
 
-**Deadline integration verified (9 December 2026):** Confirmed documents with due dates enter the shared provider/outbox flow; the inclusive window includes today and its final day, and excludes overdue, missing-date and out-of-window documents. A repeated same-day wake and a resumed engine did not requeue or redeliver the same document event. Simulation evidence records the selected candidate and delivery. Case 17 now routes to document lookup when recent context mentions bills/payments and asks for clarification when it does not. No recurring-bill schedule is available, so missing bills are not inferred. Payment status is now stored and available through document lookup, but the deadline provider/outbox does not yet use it. Paid/unpaid/unknown reminder handling, suppression of an already queued alert after payment, and payment-dependent pause/restart checks remain open in point 6.
+**Deadline integration verified (9 December 2026):** Confirmed bills with due dates enter the shared provider/outbox flow; paid bills are excluded, while unpaid and unknown status are preserved in candidate facts. The inclusive window includes today and its final day, and excludes overdue, missing-date and out-of-window documents. Before delivery the outbox rechecks bill status; if a bill became paid, the combined message is cancelled and other candidates and independent reminders are released for a fresh decision on the next wake. Tests verify the stale bill is not sent, other items remain deliverable, and a bill changed back to unpaid can be considered again after engine restart. Case 17 routes to document lookup when recent context mentions bills/payments and asks for clarification when it does not. Unknown-status wording still needs a real local-model/Telegram check, and shared routing/outbox changes require coordination with Eugenio before merging. No recurring-bill schedule is available, so missing bills are not inferred.
 
 ## 7. Real Telegram verification
 

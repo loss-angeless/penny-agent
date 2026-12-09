@@ -176,6 +176,8 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [ ] Run deterministic tests for reproducible outcomes and a separate check with the real local model where tool choice or wording matters.
 - [ ] Run real OCR separately from mocked extraction checks and report dependency-related limitations honestly.
 - [ ] Report simulation-data or framework defects to Luca with a minimal reproducible example.
+- [x] Exercise the existing simulation runner with profile A, a synthetic bill upload, review/confirmation, an unknown-state lookup, an explicit paid statement and a follow-up lookup; verify the persisted state. This is a deterministic integration test with mocked text extraction and scripted model/guardrail doubles, not an OCR or live-model result.
+- [x] Run focused document/payment/reminder/proactive tests: 44 passed with `$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'; python -m pytest tests\test_document_integration.py tests\test_document_payment_status.py tests\test_document_reminders.py tests\test_document_queries.py tests\test_central_proactive.py -q`. Plugin autoload had to be disabled because the environment's `platformdirs.pytest_plugin` is unavailable.
 
 ## 9. Handoff
 
@@ -185,3 +187,4 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [ ] Rerun affected checks after each fix, including deadline behaviour after payment changes. Give Luca the session folder, confirmed document state, selected event IDs, guardrail checks, outbox state and actual delivery evidence; distinguish a simulated delivery from Telegram.
 - [ ] Coordinate shared agent/scheduler changes and any scenario changes before merging.
 - [ ] Push your branch and open a pull request by Thursday evening.
+- [x] Record the current deterministic simulation-test result and its limitations above; Telegram results remain user-reported and are not backed by a saved event-log path in this handoff.

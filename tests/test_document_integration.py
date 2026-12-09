@@ -308,3 +308,84 @@ def test_simulation_uses_real_document_pipeline_and_deadline_provider(tmp_path):
     assert reminder['response']['selected_ids']
     assert reminder['delivery'][0]['status'] == 'sent'
     assert reminder['messages'] == ['Synthetic reminder']
+
+
+def test_simulation_records_bill_payment_updates_with_shared_agent(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    doc = tmp_path / 'bill.pdf'
+    doc.write_bytes(b'%PDF synthetic payment status')
+    labels = tmp_path / 'labels.json'
+    labels.write_text(json.dumps({
+        'document_type': 'bill',
+        'vendor': 'Gas Demo',
+        'amount_cents': 9600,
+        'issue_date': '2026-12-01',
+        'due_date': '2026-12-05',
+        'service_type': 'gas',
+        'category': 'utilities',
+    }), encoding='utf-8')
+    scenario = {
+        'profile': 'A',
+        'profile_file': str(root / 'simulation/datasets/profile_A_config.json'),
+        'history_file': str(root / 'simulation/datasets/profile_A.json'),
+        'events': [
+            {'day': 1, 'type': 'upload_document', 'file': str(doc),
+             'expected': str(labels), 'review': True},
+            {'day': 1, 'type': 'message',
+             'text': 'What is the payment status of my latest gas bill?'},
+            {'day': 1, 'type': 'message', 'text': 'I paid the gas bill.'},
+            {'day': 1, 'type': 'message',
+             'text': 'What is the payment status of my latest gas bill?'},
+        ],
+    }
+    scenario_path = tmp_path / 'scenario.yml'
+    scenario_path.write_text(yaml.safe_dump(scenario), encoding='utf-8')
+    config = yaml.safe_load(
+        (root / 'config/simulation_finance_A.yml').read_text(encoding='utf-8')
+    )
+    config['simulation']['scenario'] = str(scenario_path)
+    config['simulation']['duration_days'] = 1
+    config['paths']['output'] = str(tmp_path / 'runs')
+    config_path = tmp_path / 'config.yml'
+    config_path.write_text(yaml.safe_dump(config), encoding='utf-8')
+
+    class QuietDecider:
+        async def choose(self, candidates, day, stale, last_sync):
+            return {'status': 'skipped', 'reason': 'test'}
+
+    with patch('penny.documents.ingestion.pipeline.extract_text', return_value=TEXT):
+        output = run(
+            config_path,
+            agent_factory=lambda model_config, tools: Conversation(build_graph(
+                model_config,
+                tools,
+                model=FakeModel('get_document_info', {
+                    'service_type': 'gas',
+                    'latest_only': True,
+                }),
+                guard_model=FakeGuard(),
+            )),
+            decider_factory=lambda *_: QuietDecider(),
+        )
+
+    events = json.loads((output / 'events.json').read_text(encoding='utf-8'))
+    messages = [event for event in events if event['type'] == 'message']
+    first_read = next(item for item in messages[0]['response']['tool_trace']
+                      if item['type'] == 'tool_result')
+    write_call = next(item for item in messages[1]['response']['tool_trace']
+                      if item['type'] == 'tool_call')
+    final_read = next(item for item in messages[2]['response']['tool_trace']
+                      if item['type'] == 'tool_result')
+    assert json.loads(first_read['content'])['documents'][0]['payment_status'] == 'unknown'
+    assert write_call['name'] == 'set_bill_payment_status'
+    assert write_call['arguments']['payment_status'] == 'paid'
+    assert json.loads(final_read['content'])['documents'][0]['payment_status'] == 'paid'
+
+    persisted = PennyDB(output / 'state.db')
+    try:
+        row = persisted.connection.execute(
+            "SELECT payment_status FROM documents WHERE status='confirmed'"
+        ).fetchone()
+        assert row['payment_status'] == 'paid'
+    finally:
+        persisted.close()

@@ -7,7 +7,10 @@ import re
 from uuid import uuid4
 from langchain_ollama import ChatOllama
 from penny.agent import evidence
-from penny.agent.guardrails import WRITES, STYLE, LANGUAGE, local_model, error_code, structured, simple_math, italian
+from penny.agent.guardrails import (
+    WRITES, STYLE, LANGUAGE, local_model, error_code, structured, simple_math, italian,
+    explicit_bill_payment_status,
+)
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -84,6 +87,15 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
         if error == 'bill_not_found':
             return localized(state, 'Non ho trovato una bolletta confermata nel tuo profilo.',
                              'I could not find a confirmed bill in your profile.')
+        if error == 'bill_reference_required':
+            return localized(state, 'Indica il servizio o il fornitore della bolletta.',
+                             'Specify the bill service or vendor.')
+        if error == 'ambiguous_bill':
+            return localized(state, 'Ho trovato più bollette compatibili. Specifica il fornitore o la scadenza.',
+                             'I found multiple matching bills. Specify the vendor or due date.')
+        if error == 'invalid_document_type':
+            return localized(state, 'Tipo documento non valido. Usa bill, receipt, invoice, contract o unknown.',
+                             'Invalid document type. Use bill, receipt, invoice, contract, or unknown.')
         if error == 'invalid_payment_status':
             return localized(state, 'Lo stato deve essere paid oppure unpaid.',
                              'Payment status must be paid or unpaid.')
@@ -169,6 +181,10 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             if preference_request(question) and 'set_response_preference' in names:
                 action = 'set_response_preference'
                 args = {'preference': question}
+            elif ((payment_status := explicit_bill_payment_status(question)) is not None
+                  and 'set_bill_payment_status' in names):
+                action = 'set_bill_payment_status'
+                args = {'payment_status': payment_status, 'reference': question}
             elif (isinstance(model, ChatOllama) and 'create_financial_reminder' in names
                   and re.match(r'(?i)^(?:please )?(?:remind me|ricordami)\b', question)):
                 parser = structured(model, {'description': {'type': 'string'}, 'due_at': {'type': 'string'}})
@@ -227,9 +243,10 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             "Use get_document_info to answer questions about confirmed documents and utility bills; "
             "for the latest gas bill use service_type gas and latest_only true. "
             "Bill results include payment_status. Only after the user clearly states that a specific bill was paid or unpaid, "
-            "first resolve it with get_document_info and then call set_bill_payment_status using its document_id. "
+            "call set_bill_payment_status with the original statement as reference; it resolves only a unique confirmed bill. "
             "Ask which bill they mean if the reference matches multiple bills. A question asking whether a bill was paid "
             "is read-only; never change status based on a due date, bank transaction, or inference. "
+            "For document_type filters use only bill, receipt, invoice, contract, or unknown. Utilities is a category, not a document_type. "
             "use get_upcoming_document_deadlines for upcoming document due dates. "
             "An absent document or date is unknown, not evidence that a bill was paid. "
             "An overdue due date alone does not establish that a bill was paid. "

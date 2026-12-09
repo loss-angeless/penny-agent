@@ -95,9 +95,9 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [x] Register the tools in the shared document-tool factory used by Telegram and simulation.
 - [ ] Coordinate the shared agent/tool integration with Giuseppe and Eugenio before merging.
 - [x] Ensure writes only affect the active user's confirmed bill and require an explicit user statement; do not infer payment merely from an extracted date or an unrelated bank transaction.
-- [ ] Ask for clarification when the user refers ambiguously to several bills, omits the bill identity or gives an unclear payment statement; do not update a guessed record.
+- [x] Ask for clarification when the user refers ambiguously to several bills or omits a usable service/vendor reference; do not update a guessed record.
 - [x] Test explicit paid and unpaid statements with deterministic graph/tool tests.
-- [ ] Test an answer to Penny's question about a specific bill and verify ambiguous references trigger clarification.
+- [x] Test an answer to Penny's question about a specific bill; ambiguous-reference clarification is covered by deterministic tests and remains to be verified in Telegram.
 - [x] Confirm the recorded change to the user and make the current state available through document lookup.
 - [x] Verify the user can correct a mistaken state, including changing paid to unpaid and unpaid to paid.
 - [x] Verify repeated identical updates are idempotent and do not create duplicate documents or notifications.
@@ -109,7 +109,7 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [x] Test the schema on a fresh database, migrate an existing database and document the resulting data contract.
 - [ ] Coordinate the schema/compatibility change with Giuseppe.
 
-**Core payment-state implementation (9 December 2026):** `documents.payment_status` is separate from review `status`, defaults to `unknown`, and is migrated for existing session databases. The shared document tools expose payment status and allow explicit paid/unpaid updates only for a confirmed bill belonging to the active profile. Deterministic tests cover both states, correction, idempotency, invalid input, profile isolation, persistence after reopening the database, and unchanged transactions, balance and budgets. Real Telegram/local-model checks and team coordination remain open.
+**Core payment-state implementation (9 December 2026):** `documents.payment_status` is separate from review `status`, defaults to `unknown`, and is migrated for existing session databases. The shared document tools expose payment status and allow explicit paid/unpaid updates only for a confirmed bill belonging to the active profile. A clear non-question paid/unpaid statement deterministically invokes the write tool; it resolves only a unique confirmed bill from the statement's vendor/service reference, otherwise asking for clarification. Document-type filters reject unsupported values rather than returning misleading empty results. Deterministic tests cover both states, correction, idempotency, ambiguity, invalid input, profile isolation, persistence after reopening the database, and unchanged transactions, balance and budgets. Telegram confirmed the unknown state can be retrieved, and the paid update and subsequent status lookup both succeeded for a uniquely identified synthetic bill. Telegram verification of unpaid correction, ambiguous references, and payment-state persistence after bot restart remains open; team coordination remains open.
 
 ## 6. Deadline and proactive integration
 
@@ -120,7 +120,7 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [x] No recurring-bill or missing-document inference is implemented; document the limitation and do not infer an unuploaded bill without recurrence information.
 - [x] Verify that a bill explicitly marked **paid** is excluded from subsequent payment-deadline reminders.
 - [x] Verify that an explicitly unpaid bill can be considered for an appropriate due-date reminder.
-- [ ] Verify that a bill with unknown payment state is not described as paid or unpaid; Penny may ask the user about its status.
+- [ ] Verify that a proactive reminder for a bill with unknown payment state does not describe it as paid or unpaid; Penny may ask the user about its status.
 - [x] Verify that a past due date alone is not interpreted as evidence that the bill was paid.
 - [x] Check the due-date window, the day of expiry, a missing due date and a date outside the window.
 - [x] Verify repeated checks do not create duplicate events or send the same deadline more than once in the same day.
@@ -133,7 +133,7 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [x] Verify that document processing does not directly send Telegram messages or bypass the shared proactive cycle and guardrails.
 - [x] Record candidate facts, decision, delivery outcome and failures so behaviour can be checked without inventing evidence.
 
-**Deadline integration verified (9 December 2026):** Confirmed bills with due dates enter the shared provider/outbox flow; paid bills are excluded, while unpaid and unknown status are preserved in candidate facts. The inclusive window includes today and its final day, and excludes overdue, missing-date and out-of-window documents. Before delivery the outbox rechecks bill status; if a bill became paid, the combined message is cancelled and other candidates and independent reminders are released for a fresh decision on the next wake. Tests verify the stale bill is not sent, other items remain deliverable, and a bill changed back to unpaid can be considered again after engine restart. Case 17 routes to document lookup when recent context mentions bills/payments and asks for clarification when it does not. Unknown-status wording still needs a real local-model/Telegram check, and shared routing/outbox changes require coordination with Eugenio before merging. No recurring-bill schedule is available, so missing bills are not inferred.
+**Deadline integration verified (9 December 2026):** Confirmed bills with due dates enter the shared provider/outbox flow; paid bills are excluded, while unpaid and unknown status are preserved in candidate facts. The inclusive window includes today and its final day, and excludes overdue, missing-date and out-of-window documents. Before delivery the outbox rechecks bill status; if a bill became paid, the combined message is cancelled and other candidates and independent reminders are released for a fresh decision on the next wake. Tests verify the stale bill is not sent, other items remain deliverable, and a bill changed back to unpaid can be considered again after engine restart. Case 17 routes to document lookup when recent context mentions bills/payments and asks for clarification when it does not. The user manually confirmed that an unknown status is reported as unknown in an account query; proactive reminder wording for unknown status still needs a real local-model/Telegram check. Shared routing/outbox changes require coordination with Eugenio before merging. No recurring-bill schedule is available, so missing bills are not inferred.
 
 ## 7. Real Telegram verification
 
@@ -144,8 +144,9 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [x] Upload an image-only scanned bill PDF and verify the real OCR path and proposed fields.
 - [x] Test rejection or cancellation and verify the document is not treated as confirmed.
 - [x] Re-upload a rejected file and verify it returns to review without creating a second document; upload a confirmed file again and verify duplicate handling.
-- [ ] Ask Penny for the bill's due date, amount, vendor and payment state; compare each answer with the stored record.
-- [ ] Tell Penny the bill has been paid and verify confirmation and persisted state.
+- [ ] Ask Penny for the bill's due date, amount and vendor; compare each answer with the stored record.
+- [x] Ask Penny for the payment state of a specific confirmed bill and verify the result matches the stored state.
+- [x] Tell Penny the bill has been paid and verify confirmation and the subsequent status lookup.
 - [ ] Tell Penny a different bill is unpaid and verify the correct record changes.
 - [ ] Use an ambiguous reference to multiple bills and verify Penny asks which one is intended.
 - [ ] Trigger an eligible deadline check for paid, unpaid and unknown bills and inspect the actual messages and logs. Demonstrate an appropriate selected candidate and a delivery for an eligible bill; also test a paid bill that must not trigger a payment reminder and a repeat check that must not resend the same event.
@@ -156,6 +157,8 @@ Luca prepares synthetic bill PDFs and scenarios; coordinate test inputs and repo
 - [ ] Record the inputs, expected result, actual result, tool calls, errors and output folder for every test.
 
 **User-reported Telegram review checks (9 December 2026):** The user reports all six guided checks passed. `A_electricity_bill_latest.pdf` showed Power Demo, electricity, `91.59 EUR`, issue date `2026-11-02`, due date `2026-11-22` and utilities. Corrections to `vendor`, `document_type`, `service_type`, `amount_cents`, `issue_date`, `due_date` and `category` were accepted, confirmed and retrievable; the invalid date `2026-02-30` was rejected while the proposal remained intact. Cancelling and re-uploading the same file returned it to review without a second document; uploading an already-confirmed scanned A bill reported its duplicate/current status. The user also reports verifying that the balance was unchanged after correction, upload and confirmation; the confirmed document remained retrievable after restart with the same session. These are user-reported manual results; payment-state and reminder persistence were not part of these checks.
+
+**User-reported payment-state Telegram check (9 December 2026, 20:16–20:22):** Uploaded and confirmed `Penny_test_electricity_A.pdf`; Penny first reported its state as unknown. After `Ho pagato la bolletta elettrica Power Demo Test A.`, Penny confirmed `Ho registrato la bolletta come pagata.` A subsequent question returned `La bolletta è stata pagata` and the structured fact `payment status: paid`. The unpaid correction, ambiguous-reference prompt, persistence after restart, and deadline reminders have not yet been manually verified.
 
 ## 8. Simulation verification
 

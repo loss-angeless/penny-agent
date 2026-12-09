@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage
 
 from penny.agent import evidence
 from penny.agent.graph import Conversation, build_graph
-from penny.agent.guardrails import Guardrail
+from penny.agent.guardrails import Guardrail, explicit_bill_payment_status
 from penny.agent.tools.document_tools import document_tools
 from penny.documents.payment_status import record_bill_payment_status
 from penny.storage.db import PennyDB
@@ -135,6 +135,8 @@ def test_new_documents_cannot_claim_a_payment_status(db, tmp_path):
 @pytest.mark.parametrize(("statement", "payment_status", "expected"), [
     ('I paid the electricity bill.', 'paid', 'I recorded the bill as paid.'),
     ('The electricity bill is still unpaid.', 'unpaid', 'I recorded the bill as unpaid.'),
+    ('Ho pagato la bolletta elettrica Power Demo.', 'paid', 'Ho registrato la bolletta come pagata.'),
+    ('Non ho pagato la bolletta elettrica Power Demo.', 'unpaid', 'Ho registrato la bolletta come non pagata.'),
 ])
 def test_document_tools_read_and_record_payment_status(db, tmp_path, statement, payment_status, expected):
     save_bill(db, tmp_path, 'A', 'bill-a')
@@ -146,10 +148,7 @@ def test_document_tools_read_and_record_payment_status(db, tmp_path, statement, 
 
     tools = {item.name: item for item in document_tools(
         db, 'A', {'date': date(2026, 12, 1)}, allow_payment_updates=True)}
-    model = FakeModel('set_bill_payment_status', {
-        'document_id': 'bill-a',
-        'payment_status': payment_status,
-    })
+    model = FakeModel('get_document_info', {})
     graph = build_graph({}, list(tools.values()), model=model, guard_model=FakeGuard())
 
     result = asyncio.run(
@@ -157,6 +156,7 @@ def test_document_tools_read_and_record_payment_status(db, tmp_path, statement, 
     )
 
     assert result['text'] == expected
+    assert result['tool_trace'][0]['name'] == 'set_bill_payment_status'
     saved = asyncio.run(tools['get_document_info'].ainvoke({'document_id': 'bill-a'}))
     assert saved['documents'][0]['payment_status'] == payment_status
     assert any('payment status: ' + payment_status in line for line in evidence.lines(saved))
@@ -165,18 +165,47 @@ def test_document_tools_read_and_record_payment_status(db, tmp_path, statement, 
 def test_invalid_payment_status_is_reported_without_changing_the_bill(db, tmp_path):
     save_bill(db, tmp_path, 'A', 'bill-a')
     tools = document_tools(db, 'A', {'date': date(2026, 12, 1)}, allow_payment_updates=True)
-    model = FakeModel('set_bill_payment_status', {
+    result = asyncio.run(tools[1].ainvoke({
         'document_id': 'bill-a',
         'payment_status': 'unknown',
-    })
-    graph = build_graph({}, tools, model=model, guard_model=FakeGuard())
+    }))
 
-    result = asyncio.run(
-        Conversation(graph).ask('I paid the electricity bill.', date(2026, 12, 1))
+    assert result == {'error': 'invalid_payment_status'}
+    assert db.get_document('bill-a')['payment_status'] == 'unknown'
+
+
+def test_ambiguous_explicit_payment_statement_asks_for_a_specific_bill(db, tmp_path):
+    save_bill(db, tmp_path, 'A', 'bill-a')
+    save_bill(db, tmp_path, 'A', 'bill-b')
+    tools = document_tools(db, 'A', {'date': date(2026, 12, 1)}, allow_payment_updates=True)
+    graph = build_graph(
+        {}, tools, model=FakeModel('get_document_info', {}), guard_model=FakeGuard()
     )
 
-    assert result['text'] == 'Payment status must be paid or unpaid.'
+    result = asyncio.run(
+        Conversation(graph).ask('Ho pagato la bolletta elettrica.', date(2026, 12, 1))
+    )
+
+    assert result['text'] == 'Ho trovato più bollette compatibili. Specifica il fornitore o la scadenza.'
+    assert result['tool_trace'][0]['name'] == 'set_bill_payment_status'
     assert db.get_document('bill-a')['payment_status'] == 'unknown'
+    assert db.get_document('bill-b')['payment_status'] == 'unknown'
+
+
+def test_utility_document_type_alias_finds_bills_and_invalid_type_is_explicit(db, tmp_path):
+    save_bill(db, tmp_path, 'A', 'bill-a')
+    tools = {item.name: item for item in document_tools(
+        db, 'A', {'date': date(2026, 12, 1)})}
+
+    utility = asyncio.run(
+        tools['get_document_info'].ainvoke({'document_type': 'utility'})
+    )
+    invalid = asyncio.run(
+        tools['get_document_info'].ainvoke({'document_type': 'something-else'})
+    )
+
+    assert utility['documents'][0]['document_id'] == 'bill-a'
+    assert invalid == {'error': 'invalid_document_type'}
 
 
 def test_payment_write_guard_requires_an_explicit_statement():
@@ -186,10 +215,20 @@ def test_payment_write_guard_requires_an_explicit_statement():
 
     guard = Guardrail(AllowModel())
     call = {'name': 'set_bill_payment_status',
-            'args': {'document_id': 'bill-a', 'payment_status': 'paid'}}
+            'args': {'reference': 'I paid the electricity bill.',
+                     'payment_status': 'paid'}}
 
     question = asyncio.run(guard.authorize('Is my electricity bill paid?', call, '2026-12-01'))
     statement = asyncio.run(guard.authorize('I paid the electricity bill.', call, '2026-12-01'))
+    mismatch = asyncio.run(guard.authorize(
+        'I paid the electricity bill.',
+        {'name': 'set_bill_payment_status',
+         'args': {'reference': 'I paid the electricity bill.', 'payment_status': 'unpaid'}},
+        '2026-12-01'))
 
     assert question == {'decision': 'block', 'reason': 'unauthorized_write'}
     assert statement['decision'] == 'allow'
+    assert mismatch == {'decision': 'block', 'reason': 'unauthorized_write'}
+    assert explicit_bill_payment_status('Vorrei sapere se ho pagato la bolletta elettrica.') is None
+    assert explicit_bill_payment_status('Do you know if I paid the electricity bill?') is None
+    assert explicit_bill_payment_status('The electricity bill is still unpaid.') == 'unpaid'

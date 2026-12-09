@@ -60,6 +60,29 @@ WRITES = {
     'update_financial_reminder': r'\b(?:change|update|reschedule|move|modifica|sposta|aggiorna)\b',
     'cancel_financial_reminder': r'\b(?:cancel|delete|remove|annulla|cancella|elimina)\b',
 }
+PAYMENT_STATUS_UNPAID = re.compile(
+    r"(?i)^\s*(?:(?:mi sono sbagliat[oa]|no)\s*[,;:]?\s*)?"
+    r"(?:non\s+ho|non\s+abbiamo)\s+pagat[oaie]\b|"
+    r"^\s*(?:i|we)\s+(?:(?:have|did)\s+not\s+pay|(?:have\s+)?not\s+paid|"
+    r"haven't\s+paid|haven’t\s+paid|didn't\s+pay|didn’t\s+pay)\b|"
+    r"^\s*(?:my|the)\s+(?:\w+\s+){0,3}bill\s+(?:is|was|has been)\s+(?:still\s+)?unpaid\b"
+)
+PAYMENT_STATUS_PAID = re.compile(
+    r"(?i)^\s*(?:(?:s[iì]|yes)\s*[,;:]?\s*)?(?:ho|abbiamo)\s+pagat[oaie]\b|"
+    r"^\s*(?:i|we)\s+(?:have\s+)?paid\b|"
+    r"^\s*(?:my|the)\s+(?:\w+\s+){0,3}bill\s+(?:is|was|has been)\s+paid\b"
+)
+
+
+def explicit_bill_payment_status(text):
+    """Return a payment state only for a clear, non-question user statement."""
+    if not isinstance(text, str) or '?' in text or '？' in text:
+        return None
+    if PAYMENT_STATUS_UNPAID.search(text):
+        return 'unpaid'
+    if PAYMENT_STATUS_PAID.search(text):
+        return 'paid'
+    return None
 
 
 def local_model(config):
@@ -202,6 +225,12 @@ class Guardrail:
     async def authorize(self, request, call, today):
         name = call['name']
         args = json.dumps(call['args'], ensure_ascii=False)
+        if name == 'set_bill_payment_status':
+            status = explicit_bill_payment_status(request)
+            if (status is None or call['args'].get('payment_status') != status
+                    or call['args'].get('reference') != request or rule_check(args)):
+                return {'decision': 'block', 'reason': 'unauthorized_write'}
+            return {'decision': 'allow', 'reason': 'explicit_payment_statement'}
         if not re.search(WRITES[name], request, re.I) or rule_check(args):
             return {'decision': 'block', 'reason': 'unauthorized_write'}
         return await self.classify('write', args, request=request,

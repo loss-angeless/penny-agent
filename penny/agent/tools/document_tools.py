@@ -4,7 +4,10 @@ from datetime import timedelta
 from langchain_core.tools import tool
 
 from penny.agent.tools.bank_tools import money
-from penny.documents.payment_status import record_bill_payment_status
+from penny.documents.payment_status import (
+    record_bill_payment_status,
+    record_bill_payment_status_by_reference,
+)
 from penny.documents.queries import get_latest_bill, get_upcoming_document_deadlines as find_deadlines
 
 
@@ -30,12 +33,17 @@ def document_tools(db, account_id, clock, *, allow_payment_updates=False):
     @tool
     async def get_document_info(document_id: str | None = None, document_type: str | None = None,
                                 service_type: str | None = None, latest_only: bool = False) -> dict:
-        """Find confirmed documents. Bill results include payment_status; for the latest utility bill use service_type and latest_only=true."""
+        """Find confirmed documents. document_type must be bill, receipt, invoice, contract, or unknown. Bill results include payment_status."""
         rows = documents()
         if document_id:
             rows = [row for row in rows if row['document_id'] == document_id]
         if document_type:
-            rows = [row for row in rows if row['document_type'] == document_type.strip().lower()]
+            document_type = document_type.strip().lower()
+            if document_type in {'utility', 'utilities'}:
+                document_type = 'bill'
+            if document_type not in {'bill', 'receipt', 'invoice', 'contract', 'unknown'}:
+                return {'error': 'invalid_document_type'}
+            rows = [row for row in rows if row['document_type'] == document_type]
         if service_type:
             service = service_type.strip().lower()
             if latest_only and not document_id and (not document_type or document_type.strip().lower() == 'bill'):
@@ -47,9 +55,16 @@ def document_tools(db, account_id, clock, *, allow_payment_updates=False):
         return {'documents': [display(row) for row in rows]}
 
     @tool
-    async def set_bill_payment_status(document_id: str, payment_status: str) -> dict:
-        """Record an explicit user statement that one of their confirmed bills is paid or unpaid."""
-        return record_bill_payment_status(db, profile_id, document_id, payment_status)
+    async def set_bill_payment_status(payment_status: str, reference: str | None = None,
+                                      document_id: str | None = None) -> dict:
+        """Record an explicit paid/unpaid statement for a uniquely identified confirmed bill."""
+        if reference is not None:
+            return record_bill_payment_status_by_reference(
+                db, profile_id, reference, payment_status
+            )
+        if document_id is not None:
+            return record_bill_payment_status(db, profile_id, document_id, payment_status)
+        return {'error': 'bill_reference_required'}
 
     @tool
     async def get_upcoming_document_deadlines(days: int = 7) -> dict:

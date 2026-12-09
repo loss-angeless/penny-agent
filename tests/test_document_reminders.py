@@ -56,9 +56,11 @@ class DocumentReminderTests(unittest.TestCase):
         )
 
     def test_collects_only_confirmed_deadlines_inclusive_window(self):
+        self.add_document("past-due", "2026-12-04")
         self.add_document("due-today", "2026-12-05")
         self.add_document("due-soon", "2026-12-12")
         self.add_document("too-late", "2026-12-13")
+        self.add_document("no-due-date", None)
         self.add_document("pending", "2026-12-06", status="pending_review")
         self.add_document("rejected", "2026-12-07", status="rejected")
 

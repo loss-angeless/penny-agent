@@ -40,7 +40,8 @@ def lines(data, prefix=''):
         label = key.removesuffix('_display').replace('_', ' ')
         if key.endswith('_display') and isinstance(value, dict):
             result.extend(f'{context} {label} {k}: {v}'.strip() for k, v in value.items())
-        elif key.endswith('_display') or key in ('due_date', 'issue_date', 'used_pct', 'transaction_count', 'due_at'):
+        elif key.endswith('_display') or key in (
+                'due_date', 'issue_date', 'payment_status', 'used_pct', 'transaction_count', 'due_at'):
             if value is not None:
                 result.append(f"{context} {label}: {value}{'%' if key == 'used_pct' else ''}".strip())
         elif key == 'report' and 'period_end_inclusive' in data:
@@ -141,6 +142,8 @@ def write_receipt(msg):
         return None
     if msg.name == 'set_response_preference' and data.get('preference'):
         return 'Your response style has been saved.'
+    if msg.name == 'set_bill_payment_status' and data.get('payment_status') in ('paid', 'unpaid'):
+        return 'Bill payment status recorded.'
     if msg.name == 'create_financial_reminder' and data.get('status') == 'pending':
         return f"Reminder saved for {data['due_at'].replace('T', ' ')}: {data['description'].rstrip('.')}. I’ll remind you at the next scheduled wake on or after that time."
     if msg.name == 'cancel_financial_reminder' and data.get('cancelled'):

@@ -12,6 +12,7 @@ import sqlite3
 from uuid import uuid4
 
 from penny.storage.contracts import load_categories, validate_document, validate_transaction
+from penny.storage.migrations import migrate_document_payment_status
 
 
 class PennyDB:
@@ -19,6 +20,7 @@ class PennyDB:
         self.connection = sqlite3.connect(path)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys = ON")
+        migrate_document_payment_status(self.connection)
 
     def close(self) -> None:
         self.connection.close()
@@ -26,6 +28,7 @@ class PennyDB:
     def initialize(self) -> None:
         schema = files("penny.resources").joinpath("schema.sql").read_text(encoding="utf-8")
         self.connection.executescript(schema)
+        migrate_document_payment_status(self.connection)
         categories = load_categories()
         with self.connection:
             self.connection.executemany(
@@ -203,6 +206,8 @@ class PennyDB:
     def save_document(self, document: dict) -> None:
         """Save validated metadata without creating bank transactions."""
         row = validate_document(document)
+        if row["payment_status"] != "unknown":
+            raise ValueError("New documents must start with unknown payment status")
         columns = tuple(row)
         with self.connection:
             self.connection.execute(

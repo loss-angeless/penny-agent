@@ -1,5 +1,5 @@
 import asyncio
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -13,6 +13,7 @@ from penny.agent.graph import Conversation, build_graph
 from penny.storage.db import PennyDB
 from penny.core.preferences import Preferences
 from penny.proactive.decision import CheckContext, get_providers
+from penny.proactive.scheduler import CentralProactive
 from penny.core.session import TelegramSession
 from penny.documents.ingestion.pipeline import DocumentPipeline
 from penny.documents.review import DocumentReview
@@ -20,6 +21,8 @@ from penny.telegram_bot.bot import TelegramHandlers
 from tests.test_finance_repository import db
 from simulation.runner import run
 from tests.test_finance_graph import FakeModel, FakeGuard
+from penny.documents.reminders import DocumentReminderProvider
+from zoneinfo import ZoneInfo
 
 
 TEXT = 'Gas Demo\nBOLLETTA GAS\nFornitore: Gas Demo\nData emissione: 01/12/2026\nTotale da pagare: 96,00 EUR\nScadenza: 05/12/2026'
@@ -102,6 +105,43 @@ def test_document_provider_is_registered_and_uses_its_own_category(db, tmp_path)
     assert len(events) == 1
     assert events[0]['feature'] == 'documents'
     assert events[0]['facts']['amount_display'] == '96.00 EUR'
+
+
+def test_document_deadline_uses_shared_outbox_once_per_day(db, tmp_path):
+    proposal, _ = create_document(db, tmp_path)
+    DocumentPipeline(db, 'A').confirm(proposal['document_id'], {})
+    path = tmp_path / 'state.db'
+    target = PennyDB(path)
+    db.connection.backup(target.connection)
+    target.close()
+
+    class SelectDeadline:
+        async def choose(self, candidates, day, stale, last_sync):
+            return {'status': 'ready', 'event_id': candidates[0]['event_id'],
+                    'message': 'Synthetic bill deadline'}
+
+    now = datetime(2026, 12, 1, 9, tzinfo=ZoneInfo('Europe/Rome'))
+    providers = [DocumentReminderProvider()]
+    engine = CentralProactive(db, 'A', path, SelectDeadline(), providers=providers)
+    first = asyncio.run(engine.wake(now))
+    assert first['decision'] == 'ready'
+    assert first['candidates'][0]['facts']['due_date'] == '2026-12-05'
+    assert first['selected_ids'] == [first['candidate_ids'][0]]
+    repeated = asyncio.run(engine.wake(now.replace(hour=10)))
+    assert first['outbox_id']
+    assert repeated['outbox_id'] is None
+    assert repeated['candidate_ids'] == []
+
+    messages = []
+    async def send(message):
+        messages.append(message)
+    assert asyncio.run(engine.deliver(now, send))[0]['status'] == 'sent'
+
+    resumed = CentralProactive(db, 'A', path, SelectDeadline(), providers=providers)
+    after_restart = asyncio.run(resumed.wake(now.replace(hour=11)))
+    assert after_restart['outbox_id'] is None
+    assert asyncio.run(resumed.deliver(now.replace(hour=11), send)) == []
+    assert messages == ['Synthetic bill deadline']
 
 
 def test_document_alert_configuration_is_independent(db):
@@ -194,6 +234,10 @@ def test_simulation_uses_real_document_pipeline_and_deadline_provider(tmp_path):
     upload = next(event for event in events if event['type'] == 'upload_document')
     assert upload['document_evaluation']['extraction_passed']
     assert upload['document_evaluation']['final_matches_labels']
-    assert {'get_document_info', 'get_upcoming_document_deadlines'} <= set(registered)
+    assert {'get_document_info', 'get_upcoming_document_deadlines',
+            'set_bill_payment_status'} <= set(registered)
     reminder = next(event for event in events if event['type'] == 'proactive_wake' and any(item.get('feature') == 'documents' for item in event['response']['candidates']))
     assert reminder['response']['status'] == 'checked'
+    assert reminder['response']['selected_ids']
+    assert reminder['delivery'][0]['status'] == 'sent'
+    assert reminder['messages'] == ['Synthetic reminder']

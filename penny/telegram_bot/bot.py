@@ -182,7 +182,7 @@ class TelegramHandlers:
             tools = [
             *bank_tools(db, bank, self.account_id, clock, stale),
             *finance_tools(db, bank, self.account_id, clock, stale),
-            *document_tools(db, self.account_id, clock),
+            *document_tools(db, self.account_id, clock, allow_payment_updates=True),
             *memory_tools(db, self.account_id),
             ]
 

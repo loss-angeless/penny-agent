@@ -40,6 +40,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
     "get_period_comparison",
     "get_monthly_income",
     "get_document_info",
+    "set_bill_payment_status",
     "get_upcoming_document_deadlines",
     "create_financial_reminder",
     "list_financial_reminders",
@@ -80,6 +81,12 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
         if error == 'invalid_or_future_period':
             return localized(state, 'Il periodo richiesto non è valido o non è ancora trascorso.',
                              'The requested period is invalid or has not yet occurred.')
+        if error == 'bill_not_found':
+            return localized(state, 'Non ho trovato una bolletta confermata nel tuo profilo.',
+                             'I could not find a confirmed bill in your profile.')
+        if error == 'invalid_payment_status':
+            return localized(state, 'Lo stato deve essere paid oppure unpaid.',
+                             'Payment status must be paid or unpaid.')
         return localized(state, 'Non sono riuscita a completare la ricerca dei dati. Riprova.',
                          'I could not complete the data lookup. Please try again.')
 
@@ -219,8 +226,13 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             "Use get_monthly_income to compare income across completed months and identify the lowest-income months. "
             "Use get_document_info to answer questions about confirmed documents and utility bills; "
             "for the latest gas bill use service_type gas and latest_only true. "
+            "Bill results include payment_status. Only after the user clearly states that a specific bill was paid or unpaid, "
+            "first resolve it with get_document_info and then call set_bill_payment_status using its document_id. "
+            "Ask which bill they mean if the reference matches multiple bills. A question asking whether a bill was paid "
+            "is read-only; never change status based on a due date, bank transaction, or inference. "
             "use get_upcoming_document_deadlines for upcoming document due dates. "
             "An absent document or date is unknown, not evidence that a bill was paid. "
+            "An overdue due date alone does not establish that a bill was paid. "
             "A lowest-income result applies only to the months actually compared, never to an entire year unless all its months were included. "
             "Budget proposals require explicit user approval and are not saved by this tool. "
             "Never modify approved budgets. "
@@ -278,6 +290,11 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             text = evidence.write_receipt(last) or failed_tool_reply(state, last)
             if last.name == 'set_response_preference' and evidence.write_receipt(last):
                 text = localized(state, 'Ho salvato la tua preferenza di risposta.', 'Your response preference has been saved.')
+            if last.name == 'set_bill_payment_status' and evidence.write_receipt(last):
+                payment_status = evidence.result_data(last)['payment_status']
+                label = {'paid': ('pagata', 'paid'), 'unpaid': ('non pagata', 'unpaid')}[payment_status]
+                text = localized(state, f'Ho registrato la bolletta come {label[0]}.',
+                                 f'I recorded the bill as {label[1]}.')
             if trace[-1]['reason'] == 'guardrail_unavailable':
                 text = 'Penny could not check this request right now. Please try again.'
             elif trace[-1]['reason'] == 'nonfinancial':

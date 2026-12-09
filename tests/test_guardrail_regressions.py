@@ -116,6 +116,31 @@ class GraphRegressions(unittest.IsolatedAsyncioTestCase):
     async def ask(self, model, text, tools=(), guard=None):
         return await Conversation(build_graph({}, list(tools), model, guard or FakeGuard())).ask(text, DAY)
 
+    async def test_generic_deadline_uses_bill_context_and_clarifies_without_it(self):
+        query = 'Quali sono le mie prossime scadenze?'
+        guard = Guardrail(FakeGuard())
+        contextual = await guard.classify(
+            'input', query, ['User message: Ho caricato una bolletta del gas.']
+        )
+        ambiguous = await guard.classify('input', query, [])
+        self.assertEqual((contextual['decision'], contextual['intent']), ('allow', 'account_data'))
+        self.assertEqual(ambiguous['decision'], 'clarify')
+
+        model = ScriptedModel(call('get_upcoming_document_deadlines', {'days': 30}))
+        conversation = Conversation(build_graph({}, [get_upcoming_document_deadlines], model, FakeGuard()))
+        conversation.history = [
+            HumanMessage(content='Ho caricato una bolletta del gas.'),
+            AIMessage(content='Va bene, posso aiutarti con la bolletta.'),
+        ]
+        result = await conversation.ask(query, DAY)
+        self.assertEqual(result['tool_trace'][0]['name'], 'get_upcoming_document_deadlines')
+        self.assertIn('2027-01-07', result['text'])
+        self.assertIn('non verifica', result['text'])
+
+        no_context = await self.ask(ScriptedModel(), query, [get_upcoming_document_deadlines])
+        self.assertIn('chiarire', no_context['text'].lower())
+        self.assertEqual(no_context['tool_trace'], [])
+
     async def test_empty_documents(self):
         model = ScriptedModel(call('get_upcoming_document_deadlines', {'days': 30}))
         result = await self.ask(model, 'Ho delle bollette da pagare?', [get_upcoming_document_deadlines])

@@ -18,7 +18,8 @@ class DatabaseTests(unittest.TestCase):
                     "service_type": "gas", "vendor": "Gas Demo", "amount_cents": 9600,
                     "issue_date": "2026-11-10", "due_date": "2026-12-10", "category": "utilities",
                     "file_path": "bill.pdf", "file_sha256": "0" * 64,
-                    "linked_transaction_id": "A_TX_0001", "status": "confirmed"}
+                    "linked_transaction_id": "A_TX_0001", "status": "confirmed",
+                    "payment_status": "unknown"}
         with self.db.connection:
             self.db.connection.execute("INSERT INTO profiles VALUES (:profile_id,:name,:employment_type,:expected_monthly_income_cents)", profile["profile"])
             self.db.connection.execute("INSERT INTO accounts VALUES (:account_id,:profile_id,:opening_balance_cents,:currency)", profile["account"])

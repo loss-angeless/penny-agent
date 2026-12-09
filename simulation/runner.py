@@ -240,7 +240,7 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
                 tools = [
                     *bank_tools(db, session, account_id, clock),
                     *finance_tools(db, session, account_id, clock),
-                    *document_tools(db, account_id, clock),
+                    *document_tools(db, account_id, clock, allow_payment_updates=True),
                     *memory_tools(db, account_id),
                 ]
 

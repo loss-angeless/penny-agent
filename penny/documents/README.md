@@ -1,6 +1,6 @@
 # Documents
 
-Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). The shared pipeline is connected to Telegram, simulation and read-only document tools.
+Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). The shared pipeline is connected to Telegram, simulation and scoped document tools.
 
 ## Extraction and parsing pipeline
 
@@ -27,10 +27,12 @@ Classification and parsing resolve category codes against the active shared voca
 - `propose(path, profile_id)`: read the actual uploaded file and return `{"type": "document_proposal", "document_id": "...", "fields": {...}, "needs_confirmation": true}`. `fields` contains extracted values, not the label file. Keep the proposal available for review.
 - `confirm(document_id, corrections)`: apply the user's confirmed changes, validate them and save the confirmed document through the shared database service. An empty `corrections` object means approval without changes. Return a structured response or raise an error.
 
-The Telegram user can reply `confirm`, `cancel`, or correct a field using `field=value`; for `amount_cents`, enter an amount in EUR such as `amount_cents=96.50`. The draft and review survive session restarts. Confirmed documents are available through the agent's read-only tools. Original files and uncertain or missing values are retained. A document does not create a bank transaction or change the balance.
+The Telegram user can reply `confirm`, `cancel`, or correct a field using `field=value`; for `amount_cents`, enter an amount in EUR such as `amount_cents=96.50`. The draft and review survive session restarts. Confirmed documents are available through the agent's tools. Original files and uncertain or missing values are retained. A document does not create a bank transaction or change the balance.
+
+Confirmed bills have a separate `payment_status` (`unknown`, `unpaid` or `paid`), defaulting to `unknown`. `get_document_info` returns the stored value. The agent can update it only after an explicit user statement and only for that user's confirmed bill; the update does not affect transactions or balance. Existing databases receive the column when opened.
 
 The simulation evaluator records extraction errors before review and only passes label values as simulated user corrections when `review: true`. OCR accuracy still requires a separate test with Tesseract and language data installed.
 
 ## Proactive reminders
 
-`DocumentReminderProvider.collect(context)` returns structured candidates for confirmed document deadlines over the next seven days by default. The shared proactive cycle decides whether to send a message; `/proactive` configures its schedule and pause. The provider reuses the shared SQLite database and does not send messages directly. A confirmed document is not necessarily unpaid: payment-state tracking is not implemented yet.
+`DocumentReminderProvider.collect(context)` returns structured candidates for confirmed document deadlines over the next seven days by default. The shared proactive cycle decides whether to send a message; `/proactive` configures its schedule and pause. The provider reuses the shared SQLite database and does not send messages directly. It does not yet filter or format reminders based on `payment_status`; a confirmed bill is not automatically unpaid.

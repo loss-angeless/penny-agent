@@ -56,15 +56,86 @@ def test_due_reminder_survives_silence_pause_and_restart(tmp_path):
     db.close()
 
 
-def test_report_silence_is_not_reoffered(tmp_path):
-    db = make_db()
-    engine = CentralProactive(db, 'A', tmp_path / 'unused.db', Silent(), providers=[])
-    event = {'source': 'finance', 'event_id': 'report-1', 'feature': 'report', 'facts': {'type': 'periodic_report'}}
-    now = datetime(2026, 12, 10, 9, tzinfo=ZoneInfo('Europe/Rome'))
-    assert finish(engine.wake(now, manual_candidates=[event]))['decision'] == 'skipped'
-    assert not finish(engine.wake(now, manual_candidates=[event]))['candidate_ids']
-    db.close()
+@pytest.mark.parametrize('model_failure', [False, True])
+def test_periodic_report_survives_model_silence(tmp_path, model_failure):
+    class Decider:
+        async def choose(self, candidates, day, stale, last_sync):
+            if model_failure:
+                raise RuntimeError('Model unavailable')
 
+            return {'status': 'skipped'}
+
+    db = make_db()
+
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Decider(), providers=[]
+    )
+
+    event = {
+        'source': 'finance',
+        'feature': 'report',
+        'event_id': 'A:report:2026-11-23:2026-11-30',
+        'facts': {
+            'type': 'periodic_report',
+            'frequency_days': 7,
+            'period_start': '2026-11-23',
+            'period_end_inclusive': '2026-11-29',
+            'income_display': '0.00 EUR',
+            'spent_display': '186.61 EUR',
+            'withdrawals_display': '0.00 EUR',
+            'net_display': '-186.61 EUR',
+            'category_totals_display': {
+                'groceries': '58.61 EUR',
+                'leisure': '37.50 EUR',
+                'other': '90.50 EUR'
+            }
+        }
+    }
+
+    optional = {
+        'source': 'observation',
+        'event_id': 'optional',
+        'facts': {'value': 1}
+    }
+
+    now = datetime(
+        2026, 12, 1, 9,
+        tzinfo=ZoneInfo('Europe/Rome')
+    )
+
+    result = finish(engine.wake(
+        now, manual_candidates=[event, optional]
+    ))
+
+    assert result['outbox_id']
+    assert result['selected_ids'] == [
+        'finance:A:report:2026-11-23:2026-11-30'
+    ]
+
+    messages = []
+
+    async def send(text):
+        messages.append(text)
+
+    delivery = finish(engine.deliver(now, send))
+
+    assert delivery[0]['status'] == 'sent'
+    assert len(messages) == 1
+    assert '2026-11-23' in messages[0]
+    assert '2026-11-29' in messages[0]
+    assert '186.61 EUR' in messages[0]
+    assert 'groceries: 58.61 EUR' in messages[0]
+    assert 'leisure: 37.50 EUR' in messages[0]
+
+    repeated = finish(engine.wake(
+        now + timedelta(days=1),
+        manual_candidates=[event, optional]
+    ))
+
+    assert repeated['outbox_id'] is None
+
+    db.close()
 
 def test_multiple_candidates_are_combined_and_deduplicated(tmp_path):
     class SelectBoth:

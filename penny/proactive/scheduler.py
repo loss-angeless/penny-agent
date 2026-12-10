@@ -73,18 +73,20 @@ class CentralProactive:
             except ValueError:
                 errors.append('invalid_candidate')
 
-        # Budget alerts are mandatory and use verified provider facts.
-        budget_messages = {}
+        # Mandatory financial notifications.
+        mandatory_messages = {}
 
         for item in items:
             facts = item['facts']
 
+            if item.get('source') != 'finance':
+                continue
+
             if (
-                item.get('source') == 'finance'
-                and item.get('feature') == 'budget'
+                item.get('feature') == 'budget'
                 and facts.get('type') == 'budget_alert'
             ):
-                budget_messages[item['event_id']] = (
+                mandatory_messages[item['event_id']] = (
                     f"Budget alert: {facts['category']} "
                     f"({facts['month']}) has reached the "
                     f"{facts['threshold_pct']}% threshold.\n"
@@ -93,9 +95,33 @@ class CentralProactive:
                     f"Remaining: {facts['remaining_display']}"
                 )
 
+            elif (
+                item.get('feature') == 'report'
+                and facts.get('type') == 'periodic_report'
+            ):
+                lines = [
+                    f"Periodic financial report "
+                    f"({facts['period_start']} - "
+                    f"{facts['period_end_inclusive']}):",
+                    f"Income: {facts['income_display']}",
+                    f"Spent: {facts['spent_display']}",
+                    f"Cash withdrawals: {facts['withdrawals_display']}",
+                    f"Income minus spending: {facts['net_display']}"
+                ]
+
+                categories = facts['category_totals_display']
+
+                if categories:
+                    lines.append('Expenses by category:')
+
+                    for category, amount in categories.items():
+                        lines.append(f"- {category}: {amount}")
+
+                mandatory_messages[item['event_id']] = '\n'.join(lines)
+
         optional_items = [
             item for item in items
-            if item['event_id'] not in budget_messages
+            if item['event_id'] not in mandatory_messages
         ]
 
         reminders = [
@@ -202,7 +228,7 @@ class CentralProactive:
 
         valid_ids = {
             item['event_id'] for item in items
-            if item['event_id'] not in budget_messages
+            if item['event_id'] not in mandatory_messages
         }
 
         if (
@@ -220,14 +246,14 @@ class CentralProactive:
         if not text:
             selected_ids = []
 
-        # Mandatory alerts survive model silence or failure.
-        parts = list(budget_messages.values())
+        # Mandatory notifications survive model silence or failure.
+        parts = list(mandatory_messages.values())
 
         if text:
             parts.append(text)
 
         text = '\n\n'.join(parts)
-        selected_ids = list(budget_messages) + selected_ids
+        selected_ids = list(mandatory_messages) + selected_ids
 
         parts = [text] if text else []
 
@@ -247,19 +273,6 @@ class CentralProactive:
         ]
 
         with self.db.connection:
-            # Existing report behavior is addressed in the next step.
-            if decision.get('status') in ('ready', 'skipped'):
-                for item in items:
-                    if (
-                        item.get('feature') == 'report'
-                        and item['event_id'] not in selected_ids
-                    ):
-                        self.db.connection.execute(
-                            "INSERT OR IGNORE INTO central_handled "
-                            "VALUES (?,?,'skipped')",
-                            (self.account_id, item['event_id'])
-                        )
-
             if parts:
                 outbox_id = uuid4().hex
 

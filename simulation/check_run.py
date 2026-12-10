@@ -250,20 +250,141 @@ def check_errors(events):
     return result("unexpected_errors", not errors, errors[:10])
 
 
+def check_proactive_delivery(run_dir, profile, events, truth, last_day):
+    wakes = wakes_of(events)
+
+    expected_thresholds = {
+        f"finance:{item['event_key']}"
+        for item in truth['timeline']['threshold_events']
+        if item['first_candidate_day'] <= last_day
+    }
+
+    offered_reports = {
+        ident for wake in wakes for ident in candidate_ids(wake)
+        if ident.startswith(f'finance:{profile}:report:')
+    }
+
+    sent_outbox_ids = {
+        item['id']
+        for wake in wakes
+        for item in wake.get('delivery', [])
+        if item.get('status') == 'sent'
+    }
+
+    connection = sqlite3.connect(run_dir / 'state.db')
+
+    try:
+        rows = connection.execute(
+            "SELECT id, event_ids FROM central_outbox "
+            "WHERE account_id=? AND status='sent'",
+            (profile,)
+        ).fetchall()
+    finally:
+        connection.close()
+
+    delivered = [
+        ident
+        for outbox_id, ids in rows
+        if outbox_id in sent_outbox_ids
+        for ident in json.loads(ids)
+    ]
+
+    delivered_ids = set(delivered)
+
+    missing_thresholds = sorted(
+        expected_thresholds - delivered_ids
+    )
+
+    missing_reports = sorted(
+        offered_reports - delivered_ids
+    )
+
+    documents = {}
+
+    for wake in wakes:
+        for item in (wake.get('response') or {}).get('candidates', []):
+            if item.get('source') == 'documents':
+                facts = item.get('facts', {})
+
+                if facts.get('document_id') and facts.get('due_date'):
+                    documents[item['event_id']] = (
+                        facts['document_id'],
+                        facts['due_date']
+                    )
+
+    document_deliveries = defaultdict(int)
+
+    for ident in delivered:
+        if ident in documents:
+            document_deliveries[documents[ident]] += 1
+
+    duplicates = [
+        {
+            'document_id': doc,
+            'due_date': due,
+            'count': count
+        }
+        for (doc, due), count in document_deliveries.items()
+        if count > 1
+    ]
+
+    full_run_without_report = (
+        last_day >= truth['timeline']['days']
+        and not offered_reports
+    )
+
+    return result('proactive_delivery', not (
+        missing_thresholds
+        or missing_reports
+        or duplicates
+        or full_run_without_report
+    ), {
+        'missing_thresholds': missing_thresholds,
+        'missing_reports': missing_reports,
+        'duplicate_documents': duplicates,
+        'full_run_without_report': full_run_without_report,
+        'thresholds_delivered': len(expected_thresholds & delivered_ids),
+        'reports_delivered': len(offered_reports & delivered_ids),
+    })
+
+
 def check_run(run_dir: Path, truth: dict) -> dict:
     profile, events, config = load(run_dir)
     profile_truth = truth["profiles"][profile]
     last_day = max(e["day"] for e in events)
-    scripted = any(w.get("decider") == "ScriptedDecision" for w in wakes_of(events))
+
+    scripted = any(
+        w.get("decider") == "ScriptedDecision"
+        for w in wakes_of(events)
+    )
+
     checks = [
-        check_balances(events), check_cash(events), check_totals(run_dir, profile, profile_truth, last_day),
-        check_documents(events), check_wakes(events, profile_truth, last_day),
-        check_stale(events, profile_truth, last_day), check_thresholds(events, profile, profile_truth, last_day, scripted),
-        check_no_duplicates(events), check_reminders(events, profile_truth, last_day), check_deliveries(events),
-        check_decisions(events), check_errors(events),
+        check_balances(events),
+        check_cash(events),
+        check_totals(run_dir, profile, profile_truth, last_day),
+        check_documents(events),
+        check_wakes(events, profile_truth, last_day),
+        check_stale(events, profile_truth, last_day),
+        check_thresholds(
+            events, profile, profile_truth, last_day, scripted
+        ),
+        check_no_duplicates(events),
+        check_reminders(events, profile_truth, last_day),
+        check_deliveries(events),
+        check_decisions(events),
+        check_errors(events),
+        check_proactive_delivery(
+            run_dir, profile, events, profile_truth, last_day
+        ),
     ]
-    return {"run": run_dir.name, "profile": profile, "last_day": last_day, "scripted_decisions": scripted,
-            "checks": checks}
+
+    return {
+        "run": run_dir.name,
+        "profile": profile,
+        "last_day": last_day,
+        "scripted_decisions": scripted,
+        "checks": checks
+    }
 
 
 def main(argv=None):

@@ -1,0 +1,67 @@
+transaction_id,account_id,posted_at,amount_cents,currency,description,merchant,category,kind,source,external_id
+B_TX_9001,B,2026-12-02,-1749,EUR,Quick grocery run,Lidl,groceries,expense,mock_bank,BANK_B_9001
+B_TX_9002,B,2026-12-03,-55000,EUR,December 2026 room rent,Landlord,housing,expense,mock_bank,BANK_B_9002
+B_TX_9003,B,2026-12-04,-4550,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9003
+B_TX_9004,B,2026-12-05,-4369,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_B_9004
+B_TX_9005,B,2026-12-05,-10500,EUR,Winter tyre change,Garage Demo,transport,expense,mock_bank,BANK_B_9005
+B_TX_9006,B,2026-12-06,-999,EUR,Phone top-up,Mobile Demo,subscriptions,expense,mock_bank,BANK_B_9006
+B_TX_9007,B,2026-12-07,-1380,EUR,Cinema,Cinema Demo,leisure,expense,mock_bank,BANK_B_9007
+B_TX_9008,B,2026-12-08,-2750,EUR,Concert,Ticket Office Demo,leisure,expense,mock_bank,BANK_B_9008
+B_TX_9009,B,2026-12-09,-2760,EUR,Pizzeria,Pizzeria Demo,leisure,expense,mock_bank,BANK_B_9009
+B_TX_9010,B,2026-12-09,-15000,EUR,Cash withdrawal,,,withdrawal,mock_bank,BANK_B_9010
+B_TX_9011,B,2026-12-10,-2590,EUR,Home internet,Fiber Demo,subscriptions,expense,mock_bank,BANK_B_9011
+B_TX_9012,B,2026-12-10,-9000,EUR,Accountant (quarterly),Accounting Firm Demo,other,expense,mock_bank,BANK_B_9012
+B_TX_9013,B,2026-12-11,153500,EUR,Invoice payment no. 28,Client Beta Snc,salary,income,mock_bank,BANK_B_9013
+B_TX_9014,B,2026-12-12,-2440,EUR,Design software (work),Cloud Software Demo,subscriptions,expense,mock_bank,BANK_B_9014
+B_TX_9015,B,2026-12-12,-4195,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_B_9015
+B_TX_9016,B,2026-12-14,-1990,EUR,Pharmacy,Pharmacy Demo,health,expense,mock_bank,BANK_B_9016
+B_TX_9017,B,2026-12-15,46700,EUR,Invoice payment no. 29,Client Alfa Srl,salary,income,mock_bank,BANK_B_9017
+B_TX_9018,B,2026-12-18,-9000,EUR,Christmas gifts,Various shops,shopping,expense,mock_bank,BANK_B_9018
+B_TX_9019,B,2026-12-19,-3271,EUR,Grocery shopping,Eurospin,groceries,expense,mock_bank,BANK_B_9019
+B_TX_9020,B,2026-12-22,-9521,EUR,Gas bill December 2026,Gas Demo,utilities,expense,mock_bank,BANK_B_9020
+B_TX_9021,B,2026-12-23,-2169,EUR,Quick grocery run,Coop,groceries,expense,mock_bank,BANK_B_9021
+B_TX_9022,B,2026-12-26,-4042,EUR,Grocery shopping,Local market,groceries,expense,mock_bank,BANK_B_9022
+B_TX_9023,B,2026-12-29,-6260,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9023
+B_TX_9024,B,2026-12-30,-2182,EUR,Quick grocery run,Eurospin,groceries,expense,mock_bank,BANK_B_9024
+B_TX_9025,B,2026-12-31,-5210,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9025
+B_TX_9026,B,2027-01-02,-3787,EUR,Grocery shopping,Local market,groceries,expense,mock_bank,BANK_B_9026
+B_TX_9027,B,2027-01-02,-5470,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9027
+B_TX_9028,B,2027-01-03,-55000,EUR,January 2027 room rent,Landlord,housing,expense,mock_bank,BANK_B_9028
+B_TX_9029,B,2027-01-06,-999,EUR,Phone top-up,Mobile Demo,subscriptions,expense,mock_bank,BANK_B_9029
+B_TX_9030,B,2027-01-08,-20000,EUR,Cash withdrawal,,,withdrawal,mock_bank,BANK_B_9030
+B_TX_9031,B,2027-01-09,-3490,EUR,Grocery shopping,Local market,groceries,expense,mock_bank,BANK_B_9031
+B_TX_9032,B,2027-01-09,-1780,EUR,Pizzeria,Pizzeria Demo,leisure,expense,mock_bank,BANK_B_9032
+B_TX_9033,B,2027-01-09,-3500,EUR,Online order,Online Shop Demo,shopping,expense,mock_bank,BANK_B_9033
+B_TX_9034,B,2027-01-10,-2590,EUR,Home internet,Fiber Demo,subscriptions,expense,mock_bank,BANK_B_9034
+B_TX_9035,B,2027-01-10,-3030,EUR,Pharmacy,Pharmacy Demo,health,expense,mock_bank,BANK_B_9035
+B_TX_9036,B,2027-01-12,-2440,EUR,Design software (work),Cloud Software Demo,subscriptions,expense,mock_bank,BANK_B_9036
+B_TX_9037,B,2027-01-14,-14000,EUR,Laptop repair (work),Electronics Demo,other,expense,mock_bank,BANK_B_9037
+B_TX_9038,B,2027-01-16,-4491,EUR,Grocery shopping,Lidl,groceries,expense,mock_bank,BANK_B_9038
+B_TX_9039,B,2027-01-17,-6247,EUR,Electricity bill January 2027,Power Demo,utilities,expense,mock_bank,BANK_B_9039
+B_TX_9040,B,2027-01-20,75500,EUR,Invoice payment no. 30,Agency Delta,salary,income,mock_bank,BANK_B_9040
+B_TX_9041,B,2027-01-20,-1102,EUR,Quick grocery run,Coop,groceries,expense,mock_bank,BANK_B_9041
+B_TX_9042,B,2027-01-20,3500,EUR,Online order return,Online Shop Demo,shopping,refund,mock_bank,BANK_B_9042
+B_TX_9043,B,2027-01-21,-6430,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9043
+B_TX_9044,B,2027-01-23,-3888,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_B_9044
+B_TX_9045,B,2027-01-27,-2087,EUR,Quick grocery run,Eurospin,groceries,expense,mock_bank,BANK_B_9045
+B_TX_9046,B,2027-01-30,-3794,EUR,Grocery shopping,Local market,groceries,expense,mock_bank,BANK_B_9046
+B_TX_9047,B,2027-02-03,-55000,EUR,February 2027 room rent,Landlord,housing,expense,mock_bank,BANK_B_9047
+B_TX_9048,B,2027-02-04,-5530,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9048
+B_TX_9049,B,2027-02-05,-3190,EUR,Restaurant dinner,Trattoria Demo,leisure,expense,mock_bank,BANK_B_9049
+B_TX_9050,B,2027-02-06,-999,EUR,Phone top-up,Mobile Demo,subscriptions,expense,mock_bank,BANK_B_9050
+B_TX_9051,B,2027-02-06,-2809,EUR,Grocery shopping,Local market,groceries,expense,mock_bank,BANK_B_9051
+B_TX_9052,B,2027-02-06,-10000,EUR,Cash withdrawal,,,withdrawal,mock_bank,BANK_B_9052
+B_TX_9053,B,2027-02-08,91900,EUR,Invoice payment no. 31,Client Alfa Srl,salary,income,mock_bank,BANK_B_9053
+B_TX_9054,B,2027-02-09,-3810,EUR,Concert,Ticket Office Demo,leisure,expense,mock_bank,BANK_B_9054
+B_TX_9055,B,2027-02-10,-2590,EUR,Home internet,Fiber Demo,subscriptions,expense,mock_bank,BANK_B_9055
+B_TX_9056,B,2027-02-10,-52000,EUR,Annual car insurance,Insurance Demo,transport,expense,mock_bank,BANK_B_9056
+B_TX_9057,B,2027-02-12,-2440,EUR,Design software (work),Cloud Software Demo,subscriptions,expense,mock_bank,BANK_B_9057
+B_TX_9058,B,2027-02-13,-3024,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_B_9058
+B_TX_9059,B,2027-02-14,-1500,EUR,Pizzeria,Pizzeria Demo,leisure,expense,mock_bank,BANK_B_9059
+B_TX_9060,B,2027-02-17,-1877,EUR,Quick grocery run,Lidl,groceries,expense,mock_bank,BANK_B_9060
+B_TX_9061,B,2027-02-20,-3199,EUR,Grocery shopping,Eurospin,groceries,expense,mock_bank,BANK_B_9061
+B_TX_9062,B,2027-02-20,-6400,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9062
+B_TX_9063,B,2027-02-21,-4280,EUR,Fuel,Fuel Station Demo,transport,expense,mock_bank,BANK_B_9063
+B_TX_9064,B,2027-02-22,-11479,EUR,Gas bill February 2027,Gas Demo,utilities,expense,mock_bank,BANK_B_9064
+B_TX_9065,B,2027-02-23,74400,EUR,Invoice payment no. 32,Client Alfa Srl,salary,income,mock_bank,BANK_B_9065
+B_TX_9066,B,2027-02-27,-2808,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_B_9066

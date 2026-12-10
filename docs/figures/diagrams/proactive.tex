@@ -1,0 +1,20 @@
+% Proactive messages. Source of truth: penny/proactive/decision.py, penny/core/preferences.py.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[flow box, text width=17mm] (clock) at (0,0) {Daily check\\\scriptsize 09:00 Rome};
+  \node[code box, text width=19mm] (prov) at (27,0) {Providers\\\scriptsize report, budget,\\documents};
+  \node[code box, text width=21mm] (rules) at (56,0) {\scriptsize enabled?\\weekly limit?\\new event?};
+  \node[llm box, text width=21mm] (pick) at (86,0) {LLM\\\scriptsize picks one event\\or stays silent};
+  \node[guard box, text width=21mm] (ground) at (116,0) {Checks\\\scriptsize grounding,\\output guardrail};
+  \node[ui box, text width=17mm] (send) at (144,0) {Outbox\\\scriptsize $\to$ Telegram};
+
+  \draw[flow arrow] (clock) -- (prov);
+  \draw[flow arrow] (prov) -- node[edge note, below=1mm] {facts} (rules);
+  \draw[flow arrow] (rules) -- (pick);
+  \draw[flow arrow] (pick) -- (ground);
+  \draw[flow arrow] (ground) -- (send);
+
+  \draw[PennyGray] (45,-11) -- (67,-11);
+  \node[font=\scriptsize, text=PennyGray, anchor=north] at (56,-11) {code decides \emph{if}};
+  \draw[PennyGray] (75,-11) -- (97,-11);
+  \node[font=\scriptsize, text=PennyGray, anchor=north] at (86,-11) {model writes \emph{what}};
+\end{tikzpicture}

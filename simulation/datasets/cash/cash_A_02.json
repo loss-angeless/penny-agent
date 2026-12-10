@@ -1,0 +1,28 @@
+[
+  {
+    "transaction_id": "A_CASH_0002",
+    "account_id": "A",
+    "posted_at": "2026-12-31",
+    "amount_cents": -1800,
+    "currency": "EUR",
+    "description": "New Year's Eve snacks",
+    "merchant": null,
+    "category": "groceries",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "A_CASH_0002"
+  },
+  {
+    "transaction_id": "A_CASH_0003",
+    "account_id": "A",
+    "posted_at": "2027-01-01",
+    "amount_cents": -500,
+    "currency": "EUR",
+    "description": "Coffee and pastry",
+    "merchant": "Central Bar",
+    "category": "leisure",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "A_CASH_0003"
+  }
+]

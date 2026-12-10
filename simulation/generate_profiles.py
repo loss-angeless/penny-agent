@@ -7,9 +7,17 @@ Run from the project root:
 Profile A: public employee, fixed salary and predictable spending.
 Profile B: variable-income worker, low-cash months and budgets that are exceeded.
 
-CSV, JSON and mock bank data are exported from one canonical list per profile, so
-they contain the same transactions. The December 2026 demo events are in separate
-files and are NOT part of the initial history.
+Each profile has two parts, generated with separate random streams:
+- the 12-month bank history before the simulation (2025-12-01 to 2026-12-01, excluded),
+  exported as `profile_<X>.csv/json` and loaded into the mock bank at startup;
+- the 90-day timeline (2026-12-01 to 2027-03-01, excluded), exported as
+  `timeline_<X>.csv/json`: bank transactions, including cash withdrawals, that the
+  scenario adds to the bank on their own day. It is NOT part of the initial history.
+
+User-uploaded cash expenses are separate files in `datasets/cash/`; `cash_uploads.json`
+says which file each profile uploads on which simulated day (some uploads are repeated
+or contain invalid rows on purpose). CSV, JSON and mock bank data come from one
+canonical list per profile, so they contain the same transactions.
 """
 from __future__ import annotations
 
@@ -25,13 +33,16 @@ from typing import Any
 
 from penny.storage.contracts import validate_budget, validate_transaction
 
-GENERATOR_VERSION = "1.0"
+GENERATOR_VERSION = "2.0"
 DEFAULT_SEED = 20261201
 DATASET_DIR = Path(__file__).resolve().parent / "datasets"
+CASH_DIR = DATASET_DIR / "cash"
 PERIOD_START = date(2025, 12, 1)          # included
 PERIOD_END = date(2026, 12, 1)            # excluded
-DEMO_MONTH = (2026, 12)
-DEMO_ID_START = 9001                      # ID block reserved for demo events
+SIM_START = PERIOD_END                    # day 1 of the simulation
+SIM_DAYS = 90
+SIM_END = SIM_START + timedelta(days=SIM_DAYS)   # 2027-03-01, excluded: day 90 is 2027-02-28
+TIMELINE_ID_START = 9001                  # ID block reserved for timeline transactions
 
 CSV_FIELDS = [
     "transaction_id", "account_id", "posted_at", "amount_cents", "currency",
@@ -42,12 +53,20 @@ BUDGET_CODES = {"groceries": "ALIM", "transport": "TRAS", "leisure": "TEMP", "sh
 
 # --------------------------------------------------------------------------- helpers
 
-def history_months() -> list[tuple[int, int]]:
-    months, y, m = [], PERIOD_START.year, PERIOD_START.month
-    while date(y, m, 1) < PERIOD_END:
+def months_between(start: date, end: date) -> list[tuple[int, int]]:
+    months, y, m = [], start.year, start.month
+    while date(y, m, 1) < end:
         months.append((y, m))
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
     return months
+
+
+def history_months() -> list[tuple[int, int]]:
+    return months_between(PERIOD_START, PERIOD_END)
+
+
+def timeline_months() -> list[tuple[int, int]]:
+    return months_between(SIM_START, SIM_END)
 
 
 def month_key(y: int, m: int) -> str:
@@ -75,14 +94,16 @@ def cents(rng: random.Random, low: int, high: int, step: int = 1) -> int:
 class Ledger:
     """Collects one profile's raw transactions and assigns stable IDs at the end."""
 
-    def __init__(self, profile_id: str) -> None:
+    def __init__(self, profile_id: str, start: date = PERIOD_START, end: date = PERIOD_END,
+                 first_number: int = 1) -> None:
         self.profile_id = profile_id
+        self.start, self.end, self.first_number = start, end, first_number
         self.rows: list[dict[str, Any]] = []
 
     def _add(self, day: date, amount: int, description: str, merchant: str | None,
-             category: str, kind: str, document: dict | None = None) -> None:
-        if not PERIOD_START <= day < PERIOD_END:
-            raise ValueError(f"date outside the history: {day}")
+             category: str | None, kind: str, document: dict | None = None) -> None:
+        if not self.start <= day < self.end:
+            raise ValueError(f"date outside the ledger period: {day}")
         self.rows.append({
             "posted_at": day, "amount_cents": amount, "description": description,
             "merchant": merchant, "category": category, "kind": kind,
@@ -99,11 +120,15 @@ class Ledger:
     def refund(self, day: date, value: int, description: str, merchant: str | None, category: str) -> None:
         self._add(day, value, description, merchant, category, "refund")
 
+    def withdrawal(self, day: date, value: int, description: str = "Cash withdrawal") -> None:
+        """ATM withdrawal: reduces the bank balance, has no category and is not spending."""
+        self._add(day, -value, description, None, None, "withdrawal")
+
     def finalize(self) -> tuple[list[dict], list[dict]]:
         """Sort by date (insertion order on ties) and assign IDs."""
         transactions, documents = [], []
         ordered = sorted(self.rows, key=lambda r: (r["posted_at"], r["_seq"]))
-        for number, row in enumerate(ordered, start=1):
+        for number, row in enumerate(ordered, start=self.first_number):
             tx = canonical_row(self.profile_id, number, row)
             transactions.append(tx)
             if row["_document"]:
@@ -190,7 +215,7 @@ def pharmacy(ledger: Ledger, rng: random.Random, y: int, m: int, probability: fl
 
 def budgets_for(profile_id: str, limits: dict[str, int], overrides: dict[tuple[str, str], int]) -> list[dict]:
     rows = []
-    for y, m in history_months() + [DEMO_MONTH]:
+    for y, m in history_months() + timeline_months():
         key = month_key(y, m)
         for category, limit in limits.items():
             rows.append({
@@ -228,26 +253,34 @@ A_UTILITIES = {
 A_GROCERS = ["Conad", "Coop", "Lidl", "Esselunga"]
 
 
+def a_month(ledger: Ledger, rng: random.Random, y: int, m: int) -> None:
+    """One ordinary month of profile A (same random draws in history and timeline)."""
+    label = month_label(y, m)
+    ledger.income(date(y, m, 27), 200000, f"{label} salary", "Public employer", "salary")
+    ledger.expense(date(y, m, 5), 65000, f"{label} rent", "Landlord", "housing")
+    ledger.expense(date(y, m, 2), 3500, f"{label} bus pass", "City Transit", "transport")
+    ledger.expense(date(y, m, 3), 3900, "Gym membership", "Gym Demo", "subscriptions")
+    ledger.expense(date(y, m, 10), 2990, "Home internet", "Fiber Demo", "subscriptions")
+    ledger.expense(date(y, m, 15), 1299, "Video streaming", "Stream Demo", "subscriptions")
+    ledger.expense(date(y, m, 28), 150, "Account fee", "Bank Demo", "other")
+    utility_bills(ledger, rng, y, m, A_UTILITIES)
+    groceries(ledger, rng, y, m, big=(3800, 6200), small=(1200, 2600), p_small=0.6, merchants=A_GROCERS)
+    for _ in range(rng.randint(0, 2)):
+        ledger.expense(rng.choice(days_of(y, m)), cents(rng, 1500, 4500, 10), "Train ticket",
+                       "Rail Demo", "transport")
+    random_events(ledger, rng, y, m, LEISURE, rng.randint(3, 5), "leisure")
+    pharmacy(ledger, rng, y, m, 0.4)
+    if rng.random() < 0.5:
+        random_events(ledger, rng, y, m, PURCHASES, 1, "shopping")
+
+
+A_BUDGET = {"groceries": 36000, "transport": 12000, "leisure": 20000, "shopping": 15000}
+
+
 def profile_a(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
     ledger = Ledger("A")
     for y, m in history_months():
-        label = month_label(y, m)
-        ledger.income(date(y, m, 27), 200000, f"{label} salary", "Public employer", "salary")
-        ledger.expense(date(y, m, 5), 65000, f"{label} rent", "Landlord", "housing")
-        ledger.expense(date(y, m, 2), 3500, f"{label} bus pass", "City Transit", "transport")
-        ledger.expense(date(y, m, 3), 3900, "Gym membership", "Gym Demo", "subscriptions")
-        ledger.expense(date(y, m, 10), 2990, "Home internet", "Fiber Demo", "subscriptions")
-        ledger.expense(date(y, m, 15), 1299, "Video streaming", "Stream Demo", "subscriptions")
-        ledger.expense(date(y, m, 28), 150, "Account fee", "Bank Demo", "other")
-        utility_bills(ledger, rng, y, m, A_UTILITIES)
-        groceries(ledger, rng, y, m, big=(3800, 6200), small=(1200, 2600), p_small=0.6, merchants=A_GROCERS)
-        for _ in range(rng.randint(0, 2)):
-            ledger.expense(rng.choice(days_of(y, m)), cents(rng, 1500, 4500, 10), "Train ticket",
-                           "Rail Demo", "transport")
-        random_events(ledger, rng, y, m, LEISURE, rng.randint(3, 5), "leisure")
-        pharmacy(ledger, rng, y, m, 0.4)
-        if rng.random() < 0.5:
-            random_events(ledger, rng, y, m, PURCHASES, 1, "shopping")
+        a_month(ledger, rng, y, m)
 
     # Fixed key events (not random)
     ledger.income(date(2025, 12, 15), 180000, "13th-month salary 2025", "Public employer", "salary")
@@ -269,11 +302,10 @@ def profile_a(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
                     "employment_type": "public_employee", "expected_monthly_income_cents": 200000},
         "account": {"account_id": "A", "profile_id": "A", "opening_balance_cents": 320000, "currency": "EUR"},
         "settings": settings_for("A"),
-        # Planned budget: raised in advance for August (holiday) and December (gifts).
-        "budgets": budgets_for("A", {"groceries": 36000, "transport": 12000, "leisure": 20000,
-                                     "shopping": 15000},
-                               {("2026-08", "leisure"): 65000, ("2025-12", "shopping"): 25000,
-                                ("2026-12", "shopping"): 25000}),
+        # Planned history budget: raised in advance for August (holiday) and December 2025 (gifts).
+        # During the simulation the approved budget recurs unchanged (see timeline_budgets_are_constant).
+        "budgets": budgets_for("A", A_BUDGET,
+                               {("2026-08", "leisure"): 65000, ("2025-12", "shopping"): 25000}),
     }
     config['proactive'] = proactive_defaults()
     config['autonomy'] = {'enabled': 1, 'wakes_per_day': 3, 'report_days': 7, 'response_preference': ''}
@@ -300,35 +332,45 @@ B_CLIENTS = ["Client Alfa Srl", "Client Beta Snc", "Studio Gamma", "Agency Delta
 B_LEAN_MONTHS = {(2026, 1), (2026, 8)}
 
 
+def b_month(ledger: Ledger, rng: random.Random, y: int, m: int, planned_income: int, lean: bool,
+            first_invoice: int) -> int:
+    """One ordinary month of profile B; returns the last invoice number used."""
+    label = month_label(y, m)
+    invoice = first_invoice
+    total = round(planned_income * rng.uniform(0.92, 1.08) / 100) * 100
+    parts = 1 if total < 100000 else rng.randint(2, 3)
+    cuts = sorted(rng.sample(range(1, total // 100), parts - 1)) if parts > 1 else []
+    bounds = [0] + [c * 100 for c in cuts] + [total]
+    for i in range(parts):
+        invoice += 1
+        ledger.income(date(y, m, rng.randint(5, 28)), bounds[i + 1] - bounds[i],
+                      f"Invoice payment no. {invoice}", rng.choice(B_CLIENTS), "salary")
+    ledger.expense(date(y, m, 3), 55000, f"{label} room rent", "Landlord", "housing")
+    ledger.expense(date(y, m, 6), 999, "Phone top-up", "Mobile Demo", "subscriptions")
+    ledger.expense(date(y, m, 10), 2590, "Home internet", "Fiber Demo", "subscriptions")
+    ledger.expense(date(y, m, 12), 2440, "Design software (work)", "Cloud Software Demo", "subscriptions")
+    utility_bills(ledger, rng, y, m, B_UTILITIES)
+    groceries(ledger, rng, y, m, big=(2800, 4800), small=(1000, 2200), p_small=0.6, merchants=B_GROCERS)
+    for _ in range(rng.randint(2, 3)):
+        ledger.expense(rng.choice(days_of(y, m)), cents(rng, 4000, 6500, 10), "Fuel",
+                       "Fuel Station Demo", "transport")
+    random_events(ledger, rng, y, m, LEISURE, rng.randint(1, 2) if lean else rng.randint(2, 5), "leisure")
+    pharmacy(ledger, rng, y, m, 0.3)
+    if not lean and rng.random() < 0.4:
+        random_events(ledger, rng, y, m, PURCHASES, 1, "shopping")
+    if m in (12, 3, 6, 9):
+        ledger.expense(date(y, m, 10), 9000, "Accountant (quarterly)", "Accounting Firm Demo", "other")
+    return invoice
+
+
+B_BUDGET = {"groceries": 26000, "transport": 20000, "leisure": 15000, "shopping": 10000}
+
+
 def profile_b(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
     ledger = Ledger("B")
     invoice = 0
     for y, m in history_months():
-        label = month_label(y, m)
-        total = round(B_INCOME_PLAN[(y, m)] * rng.uniform(0.92, 1.08) / 100) * 100
-        parts = 1 if total < 100000 else rng.randint(2, 3)
-        cuts = sorted(rng.sample(range(1, total // 100), parts - 1)) if parts > 1 else []
-        bounds = [0] + [c * 100 for c in cuts] + [total]
-        for i in range(parts):
-            invoice += 1
-            ledger.income(date(y, m, rng.randint(5, 28)), bounds[i + 1] - bounds[i],
-                          f"Invoice payment no. {invoice}", rng.choice(B_CLIENTS), "salary")
-        ledger.expense(date(y, m, 3), 55000, f"{label} room rent", "Landlord", "housing")
-        ledger.expense(date(y, m, 6), 999, "Phone top-up", "Mobile Demo", "subscriptions")
-        ledger.expense(date(y, m, 10), 2590, "Home internet", "Fiber Demo", "subscriptions")
-        ledger.expense(date(y, m, 12), 2440, "Design software (work)", "Cloud Software Demo", "subscriptions")
-        utility_bills(ledger, rng, y, m, B_UTILITIES)
-        groceries(ledger, rng, y, m, big=(2800, 4800), small=(1000, 2200), p_small=0.6, merchants=B_GROCERS)
-        for _ in range(rng.randint(2, 3)):
-            ledger.expense(rng.choice(days_of(y, m)), cents(rng, 4000, 6500, 10), "Fuel",
-                           "Fuel Station Demo", "transport")
-        lean = (y, m) in B_LEAN_MONTHS
-        random_events(ledger, rng, y, m, LEISURE, rng.randint(1, 2) if lean else rng.randint(2, 5), "leisure")
-        pharmacy(ledger, rng, y, m, 0.3)
-        if not lean and rng.random() < 0.4:
-            random_events(ledger, rng, y, m, PURCHASES, 1, "shopping")
-        if m in (12, 3, 6, 9):
-            ledger.expense(date(y, m, 10), 9000, "Accountant (quarterly)", "Accounting Firm Demo", "other")
+        invoice = b_month(ledger, rng, y, m, B_INCOME_PLAN[(y, m)], (y, m) in B_LEAN_MONTHS, invoice)
 
     # Fixed key events (not random)
     ledger.expense(date(2025, 12, 18), 9000, "Christmas gifts", "Various shops", "shopping")
@@ -347,64 +389,168 @@ def profile_b(rng: random.Random) -> tuple[dict, list[dict], list[dict]]:
         "account": {"account_id": "B", "profile_id": "B", "opening_balance_cents": 180000, "currency": "EUR"},
         "settings": settings_for("B"),
         # Same budget every month: B does not plan for one-off expenses.
-        "budgets": budgets_for("B", {"groceries": 26000, "transport": 20000, "leisure": 15000,
-                                     "shopping": 10000}, {}),
+        "budgets": budgets_for("B", B_BUDGET, {}),
     }
     config['proactive'] = proactive_defaults()
     config['autonomy'] = {'enabled': 1, 'wakes_per_day': 3, 'report_days': 7, 'response_preference': ''}
     return config, transactions, documents
 
 
-# --------------------------------------------------------------------------- demo events
+# --------------------------------------------------------------------------- 90-day timeline
 
-# Transactions to inject AFTER startup, in this order, to show a warning (80%) and a critical alert (100%).
-DEMO_EVENTS = {
-    "A": [
-        ("2026-12-02", 15000, "Grocery shopping", "Conad", "groceries"),
-        ("2026-12-05", 14500, "Grocery shopping", "Coop", "groceries"),
-        ("2026-12-07", 7000, "Quick grocery run", "Lidl", "groceries"),
-    ],
-    "B": [
-        ("2026-12-03", 6000, "Fuel", "Fuel Station Demo", "transport"),
-        ("2026-12-05", 10500, "Winter tyre change", "Garage Demo", "transport"),
-        ("2026-12-07", 5000, "Fuel", "Fuel Station Demo", "transport"),
-    ],
+# B's invoicing during the simulation: a good December, a lean January, a recovery in February.
+B_TIMELINE_INCOME = {(2026, 12): 200000, (2027, 1): 70000, (2027, 2): 170000}
+B_TIMELINE_LEAN = {(2027, 1)}
+
+
+def timeline_a(rng: random.Random) -> tuple[list[dict], list[dict]]:
+    """A's 90 days: same habits as the history, plus Christmas and winter-sales pressure."""
+    ledger = Ledger("A", SIM_START, SIM_END, TIMELINE_ID_START)
+    for y, m in timeline_months():
+        a_month(ledger, rng, y, m)
+    ledger.income(date(2026, 12, 15), 180000, "13th-month salary 2026", "Public employer", "salary")
+    # EUR 200 withdrawal; the EUR 30 cash grocery expense is in cash_A_01.csv (overview example).
+    ledger.withdrawal(date(2026, 12, 14), 20000)
+    ledger.expense(date(2026, 12, 19), 18000, "Christmas gifts", "Various shops", "shopping")
+    ledger.expense(date(2026, 12, 23), 8500, "Christmas dinner shopping", "Esselunga", "groceries")
+    ledger.expense(date(2027, 1, 9), 6000, "Winter sales jacket", "Clothing Demo", "shopping")
+    # Two identical, legitimate expenses on the same day: they must NOT be deduplicated.
+    ledger.expense(date(2027, 1, 10), 120, "Coffee", "Central Bar", "leisure")
+    ledger.expense(date(2027, 1, 10), 120, "Coffee", "Central Bar", "leisure")
+    ledger.refund(date(2027, 1, 16), 6000, "Winter sales jacket return", "Clothing Demo", "shopping")
+    ledger.expense(date(2027, 2, 14), 7500, "Valentine's dinner", "Trattoria Demo", "leisure")
+    ledger.withdrawal(date(2027, 2, 20), 10000)
+    return ledger.finalize()
+
+
+def timeline_b(rng: random.Random, first_invoice: int) -> tuple[list[dict], list[dict]]:
+    """B's 90 days: tyre change in December, a lean January with low cash, car insurance in February."""
+    ledger = Ledger("B", SIM_START, SIM_END, TIMELINE_ID_START)
+    invoice = first_invoice
+    for y, m in timeline_months():
+        invoice = b_month(ledger, rng, y, m, B_TIMELINE_INCOME[(y, m)], (y, m) in B_TIMELINE_LEAN, invoice)
+    ledger.expense(date(2026, 12, 5), 10500, "Winter tyre change", "Garage Demo", "transport")
+    ledger.withdrawal(date(2026, 12, 9), 15000)
+    ledger.expense(date(2026, 12, 18), 9000, "Christmas gifts", "Various shops", "shopping")
+    # EUR 200 withdrawal; the EUR 30 cash grocery expense of the same day is in cash_B_02.json.
+    ledger.withdrawal(date(2027, 1, 8), 20000)
+    ledger.expense(date(2027, 1, 9), 3500, "Online order", "Online Shop Demo", "shopping")
+    ledger.expense(date(2027, 1, 14), 14000, "Laptop repair (work)", "Electronics Demo", "other")
+    ledger.refund(date(2027, 1, 20), 3500, "Online order return", "Online Shop Demo", "shopping")
+    ledger.withdrawal(date(2027, 2, 6), 10000)
+    ledger.expense(date(2027, 2, 10), 52000, "Annual car insurance", "Insurance Demo", "transport")
+    return ledger.finalize()
+
+
+def count_invoices(transactions: list[dict]) -> int:
+    return sum(1 for tx in transactions if tx["description"].startswith("Invoice payment no."))
+
+
+# --------------------------------------------------------------------------- cash expenses uploaded by the user
+
+# (transaction_id, posted_at, amount_cents, description, merchant, category[, kind])
+# Amounts are positive here; expenses are written as negative cents. A row with kind "income"
+# makes the importer reject the whole file (cash files may contain expenses only).
+CASH_FILES = {
+    "cash_A_01.csv": [("A_CASH_0001", "2026-12-15", 3000, "Cash groceries", "Local market", "groceries")],
+    "cash_A_02.json": [("A_CASH_0002", "2026-12-31", 1800, "New Year's Eve snacks", None, "groceries"),
+                       ("A_CASH_0003", "2027-01-01", 500, "Coffee and pastry", "Central Bar", "leisure")],
+    # Row 1 reuses A_CASH_0003 with a different amount: an ID conflict, not a duplicate.
+    "cash_A_03.csv": [("A_CASH_0003", "2027-01-01", 900, "Coffee and pastry", "Central Bar", "leisure"),
+                      ("A_CASH_0004", "2027-01-26", 1200, "Barber", None, "other")],
+    "cash_A_04.json": [("A_CASH_0005", "2027-02-21", 4000, "Farmers market", None, "groceries"),
+                       ("A_CASH_0006", "2027-02-21", 650, "Taxi", None, "transport")],
+    "cash_B_01.csv": [("B_CASH_0001", "2026-12-09", 2500, "Market groceries", "Local market", "groceries"),
+                      ("B_CASH_0002", "2026-12-10", 400, "Parking meter", None, "transport")],
+    # Rows 2 and 3 are invalid (unknown category, zero amount); rows 1 and 4 must still be imported.
+    "cash_B_02.json": [("B_CASH_0003", "2027-01-08", 3000, "Cash groceries", "Local market", "groceries"),
+                       ("B_CASH_0004", "2027-01-08", 2000, "Card game night", None, "gambling"),
+                       ("B_CASH_0005", "2027-01-09", 0, "Empty receipt", None, "other"),
+                       ("B_CASH_0006", "2027-01-09", 1500, "Street food", None, "leisure")],
+    "cash_B_03.csv": [("B_CASH_0007", "2027-01-15", 5000, "Cash payment from a client", None, "other_income",
+                       "income")],
+    "cash_B_04.csv": [("B_CASH_0008", "2027-02-07", 2200, "Market groceries", "Local market", "groceries"),
+                      ("B_CASH_0009", "2027-02-08", 800, "Cinema ticket", None, "leisure")],
+}
+# Simulated day (1-90) on which each file is uploaded; a file listed twice is a repeated upload.
+CASH_UPLOADS = {
+    "A": [(16, "cash_A_01.csv"), (33, "cash_A_02.json"), (34, "cash_A_02.json"), (58, "cash_A_03.csv"),
+          (83, "cash_A_04.json")],
+    "B": [(10, "cash_B_01.csv"), (11, "cash_B_01.csv"), (40, "cash_B_02.json"), (47, "cash_B_03.csv"),
+          (70, "cash_B_04.csv")],
 }
 
 
-def demo_events(profile_id: str) -> list[dict]:
+def cash_rows(name: str) -> list[dict]:
     rows = []
-    for offset, (day, value, description, merchant, category) in enumerate(DEMO_EVENTS[profile_id]):
-        number = DEMO_ID_START + offset
+    for spec in CASH_FILES[name]:
+        transaction_id, posted_at, value, description, merchant, category = spec[:6]
+        kind = spec[6] if len(spec) > 6 else "expense"
+        profile_id = transaction_id.split("_")[0]
         rows.append({
-            "transaction_id": f"{profile_id}_TX_{number:04d}", "account_id": profile_id, "posted_at": day,
-            "amount_cents": -value, "currency": "EUR", "description": description, "merchant": merchant,
-            "category": category, "kind": "expense", "source": "mock_bank",
-            "external_id": f"BANK_{profile_id}_{number:04d}",
+            "transaction_id": transaction_id, "account_id": profile_id, "posted_at": posted_at,
+            "amount_cents": value if kind == "income" else -value, "currency": "EUR",
+            "description": description, "merchant": merchant, "category": category, "kind": kind,
+            "source": "csv" if name.endswith(".csv") else "json", "external_id": transaction_id,
         })
     return rows
+
+
+def cash_uploads() -> list[dict]:
+    return [{"profile_id": pid, "day": day, "date": (SIM_START + timedelta(days=day - 1)).isoformat(),
+             "file": f"simulation/datasets/cash/{name}"}
+            for pid in sorted(CASH_UPLOADS) for day, name in CASH_UPLOADS[pid]]
 
 
 # --------------------------------------------------------------------------- generation and export
 
 def generate_profiles(seed: int = DEFAULT_SEED) -> dict[str, dict]:
-    """Return config, history, demo events and document candidates for each profile."""
+    """Return config, history, 90-day timeline and document candidates for each profile."""
     result = {}
     for offset, (profile_id, builder) in enumerate((("A", profile_a), ("B", profile_b))):
         rng = random.Random(seed * 10 + offset)
         config, transactions, documents = builder(rng)
-        result[profile_id] = {"config": config, "transactions": transactions,
-                              "demo_events": demo_events(profile_id), "documents": documents}
+        # A separate stream: changing the timeline never changes the history.
+        timeline_rng = random.Random(seed * 10 + 100 + offset)
+        if profile_id == "A":
+            timeline, timeline_documents = timeline_a(timeline_rng)
+        else:
+            timeline, timeline_documents = timeline_b(timeline_rng, count_invoices(transactions))
+        config["simulation"] = {"start_date": SIM_START.isoformat(), "duration_days": SIM_DAYS,
+                                "last_date": (SIM_END - timedelta(days=1)).isoformat()}
+        result[profile_id] = {"config": config, "transactions": transactions, "timeline": timeline,
+                              "documents": documents + timeline_documents}
     return result
+
+
+def timeline_budgets_are_constant(config: dict) -> None:
+    """The approved budget recurs during the run, so the generated monthly limits must not change."""
+    months = {month_key(y, m) for y, m in timeline_months()}
+    limits: dict[str, set[int]] = {}
+    for budget in config["budgets"]:
+        if budget["month"] in months:
+            limits.setdefault(budget["category"], set()).add(budget["limit_cents"])
+    if any(len(values) != 1 for values in limits.values()):
+        raise ValueError("Timeline budgets must be the same in every simulated month")
 
 
 def validate_dataset(dataset: dict[str, dict]) -> None:
     """Validate every row with core/contracts.py (raises ValueError on the first error)."""
-    for data in dataset.values():
-        for row in data["transactions"] + data["demo_events"]:
+    for profile_id, data in dataset.items():
+        for row in data["transactions"] + data["timeline"]:
             validate_transaction(row)
+        if any(not PERIOD_START.isoformat() <= row["posted_at"] < PERIOD_END.isoformat()
+               for row in data["transactions"]):
+            raise ValueError("History row outside the history period")
+        if any(not SIM_START.isoformat() <= row["posted_at"] < SIM_END.isoformat() for row in data["timeline"]):
+            raise ValueError("Timeline row outside the simulation period")
         for budget in data["config"]["budgets"]:
             validate_budget(budget)
+        timeline_budgets_are_constant(data["config"])
+    for name in CASH_FILES:
+        for row in cash_rows(name):
+            if not SIM_START.isoformat() <= row["posted_at"] < SIM_END.isoformat():
+                raise ValueError(f"Cash row outside the simulation period: {row['transaction_id']}")
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -425,24 +571,28 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 
 def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "cash").mkdir(exist_ok=True)
     written = []
     for profile_id, data in dataset.items():
         outputs = {
             f"profile_{profile_id}.csv": lambda p, d=data: _write_csv(p, d["transactions"]),
             f"profile_{profile_id}.json": lambda p, d=data: _write_text(p, json_text(d["transactions"])),
             f"profile_{profile_id}_config.json": lambda p, d=data: _write_text(p, json_text(d["config"])),
-            f"demo_events_{profile_id}.csv": lambda p, d=data: _write_csv(p, d["demo_events"]),
-            f"demo_events_{profile_id}.json": lambda p, d=data: _write_text(p, json_text(d["demo_events"])),
-            f"cash_{profile_id}.csv": lambda p, pid=profile_id: _write_csv(p, [{
-                'transaction_id': f'{pid}_CASH_001', 'account_id': pid, 'posted_at': '2026-12-12',
-                'amount_cents': -3000, 'currency': 'EUR', 'description': 'Cash groceries',
-                'merchant': None, 'category': 'groceries', 'kind': 'expense', 'source': 'csv',
-                'external_id': f'{pid}_CASH_001',
-            }]),
+            f"timeline_{profile_id}.csv": lambda p, d=data: _write_csv(p, d["timeline"]),
+            f"timeline_{profile_id}.json": lambda p, d=data: _write_text(p, json_text(d["timeline"])),
         }
         for name, writer in outputs.items():
             writer(out_dir / name)
             written.append(name)
+    for name in CASH_FILES:
+        path = out_dir / "cash" / name
+        if name.endswith(".csv"):
+            _write_csv(path, cash_rows(name))
+        else:
+            _write_text(path, json_text(cash_rows(name)))
+        written.append(f"cash/{name}")
+    _write_text(out_dir / "cash_uploads.json", json_text(cash_uploads()))
+    written.append("cash_uploads.json")
     documents = [doc for data in dataset.values() for doc in data["documents"]]
     _write_text(out_dir / "document_candidates.json", json_text(documents))
     written.append("document_candidates.json")
@@ -453,12 +603,15 @@ def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
         "contract_version": "2.0",
         "seed": seed,
         "history_period": {"start": PERIOD_START.isoformat(), "end_exclusive": PERIOD_END.isoformat()},
-        "demo_month": month_key(*DEMO_MONTH),
+        "simulation_period": {"start": SIM_START.isoformat(), "end_exclusive": SIM_END.isoformat(),
+                              "days": SIM_DAYS},
         "profiles": {
             pid: {
                 "transactions": len(d["transactions"]),
-                "demo_events": len(d["demo_events"]),
+                "timeline_transactions": len(d["timeline"]),
+                "timeline_withdrawals": sum(1 for t in d["timeline"] if t["kind"] == "withdrawal"),
                 "document_candidates": len(d["documents"]),
+                "cash_uploads": len(CASH_UPLOADS[pid]),
                 "first_transaction_id": d["transactions"][0]["transaction_id"],
                 "last_transaction_id": d["transactions"][-1]["transaction_id"],
             }
@@ -481,7 +634,9 @@ def main() -> None:
     validate_dataset(dataset)
     manifest = export(dataset, args.out, args.seed)
     for pid, info in manifest["profiles"].items():
-        print(f"Profile {pid}: {info['transactions']} transactions, {info['demo_events']} demo events, "
+        print(f"Profile {pid}: {info['transactions']} history transactions, "
+              f"{info['timeline_transactions']} timeline transactions "
+              f"({info['timeline_withdrawals']} withdrawals), {info['cash_uploads']} cash uploads, "
               f"{info['document_candidates']} bills")
     print(f"Contract validation OK; files written to {args.out}")
 

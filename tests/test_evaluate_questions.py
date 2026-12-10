@@ -41,6 +41,19 @@ class EvaluateQuestionsTest(unittest.TestCase):
         self.assertFalse(ev.fact_found("closing_balance_cents", 1293497, "1293.49 EUR"))
         self.assertTrue(ev.fact_found("limit_cents", 12000, "Your limit is 120 EUR."))
 
+    def test_category_totals_are_amounts(self):
+        path = "profiles.A.months.2026-11.spent_by_category.groceries"
+        self.assertTrue(ev.fact_found("groceries", 23776, "You spent 237.76 EUR on groceries.", path))
+        self.assertFalse(ev.fact_found("groceries", 23776, "You spent 23776 on groceries.", path))
+
+    def test_date_formats(self):
+        for text in ("due on 2026-10-21", "due on October 21, 2026", "due on October 21st, 2026",
+                     "scade il 21 ottobre 2026", "due 21/10/2026"):
+            with self.subTest(text):
+                self.assertTrue(ev.fact_found("due_date", "2026-10-21", text))
+        self.assertFalse(ev.fact_found("due_date", "2026-10-21", "due on October 12, 2026"))
+        self.assertTrue(ev.fact_found("lowest_income_month", "2026-08", "August 2026 was the lowest"))
+
     def test_same_question_is_matched_by_run_profile(self):
         with tempfile.TemporaryDirectory() as root:
             run_a = self.make_run(root, "a", "A", [

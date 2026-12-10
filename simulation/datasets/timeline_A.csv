@@ -1,0 +1,74 @@
+transaction_id,account_id,posted_at,amount_cents,currency,description,merchant,category,kind,source,external_id
+A_TX_9001,A,2026-12-02,-3500,EUR,December 2026 bus pass,City Transit,transport,expense,mock_bank,BANK_A_9001
+A_TX_9002,A,2026-12-02,-1752,EUR,Quick grocery run,Coop,groceries,expense,mock_bank,BANK_A_9002
+A_TX_9003,A,2026-12-03,-3900,EUR,Gym membership,Gym Demo,subscriptions,expense,mock_bank,BANK_A_9003
+A_TX_9004,A,2026-12-05,-65000,EUR,December 2026 rent,Landlord,housing,expense,mock_bank,BANK_A_9004
+A_TX_9005,A,2026-12-05,-5751,EUR,Grocery shopping,Lidl,groceries,expense,mock_bank,BANK_A_9005
+A_TX_9006,A,2026-12-09,-2099,EUR,Quick grocery run,Lidl,groceries,expense,mock_bank,BANK_A_9006
+A_TX_9007,A,2026-12-10,-2990,EUR,Home internet,Fiber Demo,subscriptions,expense,mock_bank,BANK_A_9007
+A_TX_9008,A,2026-12-12,-5966,EUR,Grocery shopping,Esselunga,groceries,expense,mock_bank,BANK_A_9008
+A_TX_9009,A,2026-12-13,-1610,EUR,Train ticket,Rail Demo,transport,expense,mock_bank,BANK_A_9009
+A_TX_9010,A,2026-12-14,-3950,EUR,Concert,Ticket Office Demo,leisure,expense,mock_bank,BANK_A_9010
+A_TX_9011,A,2026-12-14,-20000,EUR,Cash withdrawal,,,withdrawal,mock_bank,BANK_A_9011
+A_TX_9012,A,2026-12-15,-1299,EUR,Video streaming,Stream Demo,subscriptions,expense,mock_bank,BANK_A_9012
+A_TX_9013,A,2026-12-15,-1550,EUR,Pharmacy,Pharmacy Demo,health,expense,mock_bank,BANK_A_9013
+A_TX_9014,A,2026-12-15,180000,EUR,13th-month salary 2026,Public employer,salary,income,mock_bank,BANK_A_9014
+A_TX_9015,A,2026-12-17,-4710,EUR,Water bill December 2026,Water Demo,utilities,expense,mock_bank,BANK_A_9015
+A_TX_9016,A,2026-12-19,-14775,EUR,Gas bill December 2026,Gas Demo,utilities,expense,mock_bank,BANK_A_9016
+A_TX_9017,A,2026-12-19,-4455,EUR,Grocery shopping,Lidl,groceries,expense,mock_bank,BANK_A_9017
+A_TX_9018,A,2026-12-19,-18000,EUR,Christmas gifts,Various shops,shopping,expense,mock_bank,BANK_A_9018
+A_TX_9019,A,2026-12-22,-2440,EUR,Pizzeria,Pizzeria Demo,leisure,expense,mock_bank,BANK_A_9019
+A_TX_9020,A,2026-12-23,-1398,EUR,Quick grocery run,Esselunga,groceries,expense,mock_bank,BANK_A_9020
+A_TX_9021,A,2026-12-23,-8500,EUR,Christmas dinner shopping,Esselunga,groceries,expense,mock_bank,BANK_A_9021
+A_TX_9022,A,2026-12-26,-4196,EUR,Grocery shopping,Lidl,groceries,expense,mock_bank,BANK_A_9022
+A_TX_9023,A,2026-12-27,200000,EUR,December 2026 salary,Public employer,salary,income,mock_bank,BANK_A_9023
+A_TX_9024,A,2026-12-28,-150,EUR,Account fee,Bank Demo,other,expense,mock_bank,BANK_A_9024
+A_TX_9025,A,2026-12-29,-3320,EUR,Concert,Ticket Office Demo,leisure,expense,mock_bank,BANK_A_9025
+A_TX_9026,A,2026-12-30,-1847,EUR,Quick grocery run,Esselunga,groceries,expense,mock_bank,BANK_A_9026
+A_TX_9027,A,2026-12-31,-4290,EUR,Restaurant dinner,Trattoria Demo,leisure,expense,mock_bank,BANK_A_9027
+A_TX_9028,A,2027-01-01,-1450,EUR,Cinema,Cinema Demo,leisure,expense,mock_bank,BANK_A_9028
+A_TX_9029,A,2027-01-02,-3500,EUR,January 2027 bus pass,City Transit,transport,expense,mock_bank,BANK_A_9029
+A_TX_9030,A,2027-01-02,-5476,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_A_9030
+A_TX_9031,A,2027-01-03,-3900,EUR,Gym membership,Gym Demo,subscriptions,expense,mock_bank,BANK_A_9031
+A_TX_9032,A,2027-01-05,-65000,EUR,January 2027 rent,Landlord,housing,expense,mock_bank,BANK_A_9032
+A_TX_9033,A,2027-01-05,-1480,EUR,Cinema,Cinema Demo,leisure,expense,mock_bank,BANK_A_9033
+A_TX_9034,A,2027-01-09,-6038,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_A_9034
+A_TX_9035,A,2027-01-09,-6000,EUR,Winter sales jacket,Clothing Demo,shopping,expense,mock_bank,BANK_A_9035
+A_TX_9036,A,2027-01-10,-2990,EUR,Home internet,Fiber Demo,subscriptions,expense,mock_bank,BANK_A_9036
+A_TX_9037,A,2027-01-10,-120,EUR,Coffee,Central Bar,leisure,expense,mock_bank,BANK_A_9037
+A_TX_9038,A,2027-01-10,-120,EUR,Coffee,Central Bar,leisure,expense,mock_bank,BANK_A_9038
+A_TX_9039,A,2027-01-13,-2370,EUR,Quick grocery run,Esselunga,groceries,expense,mock_bank,BANK_A_9039
+A_TX_9040,A,2027-01-15,-1299,EUR,Video streaming,Stream Demo,subscriptions,expense,mock_bank,BANK_A_9040
+A_TX_9041,A,2027-01-16,-5635,EUR,Grocery shopping,Esselunga,groceries,expense,mock_bank,BANK_A_9041
+A_TX_9042,A,2027-01-16,-2730,EUR,Pizzeria,Pizzeria Demo,leisure,expense,mock_bank,BANK_A_9042
+A_TX_9043,A,2027-01-16,6000,EUR,Winter sales jacket return,Clothing Demo,shopping,refund,mock_bank,BANK_A_9043
+A_TX_9044,A,2027-01-18,-6970,EUR,Electricity bill January 2027,Power Demo,utilities,expense,mock_bank,BANK_A_9044
+A_TX_9045,A,2027-01-20,-1271,EUR,Quick grocery run,Conad,groceries,expense,mock_bank,BANK_A_9045
+A_TX_9046,A,2027-01-23,-5594,EUR,Grocery shopping,Conad,groceries,expense,mock_bank,BANK_A_9046
+A_TX_9047,A,2027-01-27,200000,EUR,January 2027 salary,Public employer,salary,income,mock_bank,BANK_A_9047
+A_TX_9048,A,2027-01-27,-2464,EUR,Quick grocery run,Lidl,groceries,expense,mock_bank,BANK_A_9048
+A_TX_9049,A,2027-01-28,-150,EUR,Account fee,Bank Demo,other,expense,mock_bank,BANK_A_9049
+A_TX_9050,A,2027-01-29,-1480,EUR,Cinema,Cinema Demo,leisure,expense,mock_bank,BANK_A_9050
+A_TX_9051,A,2027-01-30,-4283,EUR,Grocery shopping,Lidl,groceries,expense,mock_bank,BANK_A_9051
+A_TX_9052,A,2027-02-01,-3480,EUR,Train ticket,Rail Demo,transport,expense,mock_bank,BANK_A_9052
+A_TX_9053,A,2027-02-02,-3500,EUR,February 2027 bus pass,City Transit,transport,expense,mock_bank,BANK_A_9053
+A_TX_9054,A,2027-02-03,-3900,EUR,Gym membership,Gym Demo,subscriptions,expense,mock_bank,BANK_A_9054
+A_TX_9055,A,2027-02-03,-2680,EUR,Pharmacy,Pharmacy Demo,health,expense,mock_bank,BANK_A_9055
+A_TX_9056,A,2027-02-05,-65000,EUR,February 2027 rent,Landlord,housing,expense,mock_bank,BANK_A_9056
+A_TX_9057,A,2027-02-05,-3720,EUR,Restaurant dinner,Trattoria Demo,leisure,expense,mock_bank,BANK_A_9057
+A_TX_9058,A,2027-02-06,-5852,EUR,Grocery shopping,Conad,groceries,expense,mock_bank,BANK_A_9058
+A_TX_9059,A,2027-02-10,-2990,EUR,Home internet,Fiber Demo,subscriptions,expense,mock_bank,BANK_A_9059
+A_TX_9060,A,2027-02-13,-5940,EUR,Grocery shopping,Conad,groceries,expense,mock_bank,BANK_A_9060
+A_TX_9061,A,2027-02-14,-1040,EUR,Cinema,Cinema Demo,leisure,expense,mock_bank,BANK_A_9061
+A_TX_9062,A,2027-02-14,-7500,EUR,Valentine's dinner,Trattoria Demo,leisure,expense,mock_bank,BANK_A_9062
+A_TX_9063,A,2027-02-15,-1299,EUR,Video streaming,Stream Demo,subscriptions,expense,mock_bank,BANK_A_9063
+A_TX_9064,A,2027-02-16,-2300,EUR,Pizzeria,Pizzeria Demo,leisure,expense,mock_bank,BANK_A_9064
+A_TX_9065,A,2027-02-17,-16497,EUR,Gas bill February 2027,Gas Demo,utilities,expense,mock_bank,BANK_A_9065
+A_TX_9066,A,2027-02-17,-1453,EUR,Quick grocery run,Lidl,groceries,expense,mock_bank,BANK_A_9066
+A_TX_9067,A,2027-02-20,-5544,EUR,Grocery shopping,Esselunga,groceries,expense,mock_bank,BANK_A_9067
+A_TX_9068,A,2027-02-20,-10000,EUR,Cash withdrawal,,,withdrawal,mock_bank,BANK_A_9068
+A_TX_9069,A,2027-02-24,-1807,EUR,Quick grocery run,Conad,groceries,expense,mock_bank,BANK_A_9069
+A_TX_9070,A,2027-02-26,-2360,EUR,Books,Bookshop Demo,shopping,expense,mock_bank,BANK_A_9070
+A_TX_9071,A,2027-02-27,200000,EUR,February 2027 salary,Public employer,salary,income,mock_bank,BANK_A_9071
+A_TX_9072,A,2027-02-27,-4173,EUR,Grocery shopping,Coop,groceries,expense,mock_bank,BANK_A_9072
+A_TX_9073,A,2027-02-28,-150,EUR,Account fee,Bank Demo,other,expense,mock_bank,BANK_A_9073

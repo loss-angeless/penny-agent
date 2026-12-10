@@ -1,13 +1,15 @@
 """Penny ground truth, calculated independently of the generator and of the LLM.
 
-Run from the project root, after `python -m simulation.generate_profiles`:
+Run from the project root, after `generate_profiles` and `generate_documents`:
 
     python -m simulation.reference_outputs
 
-It reads ONLY the exported files (history CSV, config, demo events, document
-candidates) and writes `expected_results.json` and `llm_questions_expected.json`
-to `simulation/datasets/`. It imports nothing from the generator, so the expected
-numbers do not inherit generation bugs, and it never uses LLM output.
+It reads ONLY exported or hand-written files (history and timeline CSV, config, cash
+files and their upload days, the document manifest, `scenario_plan.json` and
+`llm_questions.json`) and writes `expected_results.json` and
+`llm_questions_expected.json` to `simulation/datasets/`. It imports nothing from the
+generator or from Penny, so the expected numbers do not inherit their bugs, and it
+never uses LLM output.
 
 Definitions (data contract v2.0 proposal):
 - ranges are [start, end): start included, end excluded;
@@ -16,9 +18,19 @@ Definitions (data contract v2.0 proposal):
 - income_cents = sum of `income` rows; net_cents = income minus net spending;
 - withdrawals are shown separately and are not expenses;
 - bank balance = opening balance plus bank transactions before the date; cash expenses do not debit the bank;
+- cash files may contain expenses only: a file with any other kind is rejected whole; a row with an
+  unknown category or a non-negative amount is an error and the other rows are still imported; a
+  repeated identical row is skipped; a reused ID with different data is an error (conflict);
+- what Penny sees on day d: bank rows synchronized through the previous day (a bank outage day keeps
+  the previous day's data and makes it stale) plus cash rows uploaded up to day d;
+- a paused proactive cycle collects no candidates, so a threshold reached only during a pause,
+  in a month that ends before the resume, is never offered (listed separately);
 - budget level: critical if spent*100 >= limit*critical_pct, warning if
   spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);
-- threshold event_key: "<profile>:<YYYY-MM>:<category>:<threshold>";
+- threshold event_key: "<profile>:<YYYY-MM>:<category>:<threshold>"; during the simulation a
+  threshold can become a candidate only for the current month and not on a stale (bank outage) day;
+- wakes: N evenly spaced from 09:00 to 21:00 (15:00 if N = 1); a reminder is delivered at the first
+  wake at or after its due time on a day when proactive messages are enabled.
 """
 from __future__ import annotations
 
@@ -26,15 +38,17 @@ import argparse
 import csv
 import json
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, Iterable
 
+ROOT = Path(__file__).resolve().parents[1]
 DATASET_DIR = Path(__file__).resolve().parent / "datasets"
 QUESTIONS_FILE = Path(__file__).resolve().parent / "llm_questions.json"
+PLAN_FILE = Path(__file__).resolve().parent / "scenario_plan.json"
+CATEGORIES_FILE = ROOT / "penny" / "resources" / "categories.json"
 HISTORY_START = "2025-12-01"
 HISTORY_END = "2026-12-01"   # excluded
-DEMO_MONTH = "2026-12"
 
 
 # --------------------------------------------------------------------------- basic functions
@@ -46,7 +60,14 @@ def load_transactions_csv(path: Path) -> list[dict]:
         row["amount_cents"] = int(row["amount_cents"])
         row["merchant"] = row["merchant"] or None
         row["external_id"] = row["external_id"] or None
+        row["category"] = row["category"] or None
     return rows
+
+
+def load_rows(path: Path) -> list[dict]:
+    if path.suffix == ".json":
+        return json.loads(path.read_text(encoding="utf-8"))
+    return load_transactions_csv(path)
 
 
 def in_period(tx: dict, start: str, end: str) -> bool:
@@ -127,8 +148,6 @@ def simulate_import(existing_keys: set[tuple[str, str]], rows: Iterable[dict]) -
     return {"imported": imported, "skipped_duplicates": skipped}
 
 
-# --------------------------------------------------------------------------- per-profile results
-
 def _months(start: str, end: str) -> list[str]:
     months, current = [], start[:7]
     while month_bounds(current)[0] < end:
@@ -146,21 +165,28 @@ def _weeks(start: str, end: str) -> list[tuple[str, str]]:
     return weeks
 
 
-def profile_results(profile_id: str, config: dict, history: list[dict], demo: list[dict],
-                    documents: list[dict]) -> dict:
+def wake_times(count: int) -> list[time]:
+    """Evenly spaced wakes from 09:00 to 21:00, written from the shared overview."""
+    if count == 1:
+        return [time(15, 0)]
+    minutes = [9 * 60 + i * 12 * 60 // (count - 1) for i in range(count)]
+    return [time(value // 60, value % 60) for value in minutes]
+
+
+# --------------------------------------------------------------------------- 12-month history
+
+def history_results(profile_id: str, config: dict, history: list[dict], documents: list[dict]) -> dict:
     opening = config["account"]["opening_balance_cents"]
     warning = config["settings"]["warning_threshold_pct"]
     critical = config["settings"]["critical_threshold_pct"]
-    budgets: dict[str, dict[str, int]] = defaultdict(dict)
-    for b in config["budgets"]:
-        budgets[b["month"]][b["category"]] = b["limit_cents"]
+    budgets = budget_limits(config)
 
     months, budget_status, alerts_by_month, history_keys = {}, {}, {}, []
     running = opening
     for month in _months(HISTORY_START, HISTORY_END):
         start, end = month_bounds(month)
         summary = summarize(history, start, end)
-        running += summary["net_cents"]
+        running += summary["net_cents"] - summary["withdrawals_cents"]
         summary["end_balance_cents"] = running
         months[month] = summary
         status = {}
@@ -184,36 +210,18 @@ def profile_results(profile_id: str, config: dict, history: list[dict], demo: li
         if current < min_balance["balance_cents"]:
             min_balance = {"date": day, "balance_cents": current}
 
-    closing = balance(opening, history, HISTORY_END)
-
-    # Demo: events injected one at a time, in file order
-    demo_steps, notified, injected = [], [], []
-    for tx in demo:
-        injected.append(tx)
-        month = tx["posted_at"][:7]
-        start, end = month_bounds(month)
-        spent = summarize(injected, start, end)["spent_by_category"].get(tx["category"], 0)
-        entry = budget_entry(spent, budgets[month][tx["category"]], warning, critical)
-        keys = [event_key(profile_id, month, tx["category"], t) for t in entry["thresholds_reached"]]
-        fresh = new_alerts(keys, notified)
-        notified += fresh
-        demo_steps.append({
-            "transaction_id": tx["transaction_id"], "posted_at": tx["posted_at"],
-            "amount_cents": tx["amount_cents"], "category": tx["category"],
-            "balance_after_cents": closing + sum(t["amount_cents"] for t in injected),
-            "budget": entry, "new_alerts": fresh,
-            "new_alerts_on_repeated_polling": new_alerts(keys, notified),
-        })
-
+    # Bills paid before the simulation: what Penny knows after the day-2 and day-3 uploads.
     latest_bills: dict[str, dict] = {}
-    for doc in sorted((d for d in documents if d["profile_id"] == profile_id), key=lambda d: d["issue_date"]):
+    paid_before = sorted((d for d in documents if d["profile_id"] == profile_id and d["due_date"] < HISTORY_END),
+                         key=lambda d: d["issue_date"])
+    for doc in paid_before:
         latest_bills[doc["service_type"]] = {k: doc[k] for k in (
             "transaction_id", "vendor", "amount_cents", "issue_date", "due_date",
             "billing_period_start", "billing_period_end")}
 
     return {
         "opening_balance_cents": opening,
-        "closing_balance_cents": closing,
+        "closing_balance_cents": balance(opening, history, HISTORY_END),
         "closing_balance_as_of": HISTORY_END,
         "transaction_count": len(history),
         "totals": summarize(history, HISTORY_START, HISTORY_END),
@@ -231,21 +239,266 @@ def profile_results(profile_id: str, config: dict, history: list[dict], demo: li
             "months_with_critical_budget": [m for m, a in alerts_by_month.items() if a["critical"]],
             "months_with_negative_net": [m for m, s in months.items() if s["net_cents"] < 0],
         },
-        "demo": {"month": DEMO_MONTH, "steps": demo_steps,
-                 "final_balance_cents": demo_steps[-1]["balance_after_cents"] if demo_steps else closing},
         "documents": {"latest_bill_by_service": latest_bills},
     }
 
 
-def expected_results(data_dir: Path = DATASET_DIR) -> dict:
+def budget_limits(config: dict) -> dict[str, dict[str, int]]:
+    budgets: dict[str, dict[str, int]] = defaultdict(dict)
+    for b in config["budgets"]:
+        budgets[b["month"]][b["category"]] = b["limit_cents"]
+    return budgets
+
+
+# --------------------------------------------------------------------------- cash uploads
+
+def expense_categories() -> set[str]:
+    return {c["category"] for c in json.loads(CATEGORIES_FILE.read_text(encoding="utf-8")) if c["type"] == "expense"}
+
+
+def cash_imports(profile_id: str, uploads: list[dict], root: Path = ROOT) -> tuple[list[dict], list[dict]]:
+    """Expected result of each cash upload, in upload order; returns imported rows and outcomes."""
+    categories = expense_categories()
+    stored: dict[str, dict] = {}
+    imported_rows, outcomes = [], []
+    for upload in sorted((u for u in uploads if u["profile_id"] == profile_id), key=lambda u: u["day"]):
+        path = root / upload["file"]
+        rows = load_rows(path)
+        channel = path.suffix.lstrip(".")
+        outcome = {"day": upload["day"], "file": upload["file"], "imported": 0, "skipped_duplicates": 0,
+                   "error_rows": []}
+        if any(row["kind"] != "expense" for row in rows):
+            outcome["status"] = "rejected"
+            outcomes.append(outcome)
+            continue
+        outcome["status"] = "processed"
+        for number, row in enumerate(rows, start=1):
+            row = {**row, "source": channel}
+            if (row["category"] not in categories or row["amount_cents"] >= 0
+                    or row["account_id"] != profile_id):
+                outcome["error_rows"].append(number)
+                continue
+            previous = stored.get(row["transaction_id"])
+            if previous is not None:
+                if previous == row:
+                    outcome["skipped_duplicates"] += 1
+                else:
+                    outcome["error_rows"].append(number)
+                continue
+            stored[row["transaction_id"]] = row
+            imported_rows.append({**row, "visible_day": upload["day"]})
+            outcome["imported"] += 1
+        outcomes.append(outcome)
+    return imported_rows, outcomes
+
+
+# --------------------------------------------------------------------------- 90-day timeline
+
+class Timeline:
+    """What Penny should see on each simulated day of one profile."""
+
+    def __init__(self, profile_id: str, config: dict, history: list[dict], timeline: list[dict],
+                 cash: list[dict], bills: list[dict], plan: dict) -> None:
+        self.profile_id, self.config = profile_id, config
+        self.history, self.timeline, self.cash, self.bills = history, timeline, cash, bills
+        self.start = date.fromisoformat(plan["start_date"])
+        self.days = plan["duration_days"]
+        profile_plan = plan["profiles"][profile_id]
+        self.outages = set(profile_plan["bank_outage_days"])
+        self.limits = budget_limits(config)
+        self.warning = config["settings"]["warning_threshold_pct"]
+        self.critical = config["settings"]["critical_threshold_pct"]
+        self.cutoff: dict[int, date] = {}
+        cutoff = self.start - timedelta(days=1)       # the history is loaded before day 1
+        for day in range(1, self.days + 1):
+            if day not in self.outages:
+                cutoff = self.date(day) - timedelta(days=1)
+            self.cutoff[day] = cutoff
+
+    def date(self, day: int) -> date:
+        return self.start + timedelta(days=day - 1)
+
+    def visible(self, day: int) -> list[dict]:
+        limit = self.cutoff[day].isoformat()
+        bank = self.history + [tx for tx in self.timeline if tx["posted_at"] <= limit]
+        return bank + [row for row in self.cash if row["visible_day"] <= day]
+
+    def balance(self, day: int) -> int:
+        return balance(self.config["account"]["opening_balance_cents"], self.visible(day))
+
+    def budget(self, day: int) -> dict:
+        month = self.date(day).isoformat()[:7]
+        start, end = month_bounds(month)
+        spent = summarize(self.visible(day), start, end)["spent_by_category"]
+        return {category: budget_entry(spent.get(category, 0), limit, self.warning, self.critical)
+                for category, limit in sorted(self.limits[month].items())}
+
+    def next_bill_due(self, day: int) -> dict | None:
+        today = self.date(day).isoformat()
+        known = [b for b in self.bills if b["upload_day"] <= day and b["case"] != "corrupt"
+                 and b["labels"]["due_date"] and b["labels"]["due_date"] >= today]
+        if not known:
+            return None
+        bill = min(known, key=lambda b: b["labels"]["due_date"])
+        return {k: bill["labels"][k] for k in ("vendor", "service_type", "amount_cents", "due_date")}
+
+    def checkpoint(self, day: int) -> dict:
+        month = self.date(day).isoformat()[:7]
+        start, end = month_bounds(month)
+        visible = self.visible(day)
+        return {
+            "date": self.date(day).isoformat(), "bank_synced_through": self.cutoff[day].isoformat(),
+            "bank_data_stale": day in self.outages, "balance_cents": self.balance(day), "month": month,
+            "month_to_date": summarize(visible, start, end),
+            "cash_spent_month_cents": -sum(r["amount_cents"] for r in visible
+                                           if r.get("source") in ("csv", "json") and in_period(r, start, end)),
+            "budget": self.budget(day), "next_bill_due": self.next_bill_due(day),
+        }
+
+    def threshold_events(self, schedule: dict[int, dict]) -> tuple[list[dict], list[dict]]:
+        """Thresholds offered as candidates (first day), and thresholds reached only while
+        proactive messages were paused for a month that ended before the resume (never offered)."""
+        first: dict[str, int] = {}
+        paused: dict[str, int] = {}
+        for day in range(1, self.days + 1):
+            if day in self.outages:
+                continue
+            month = self.date(day).isoformat()[:7]
+            for category, entry in self.budget(day).items():
+                for threshold in entry["thresholds_reached"]:
+                    key = event_key(self.profile_id, month, category, threshold)
+                    if schedule[day]["enabled"]:
+                        first.setdefault(key, day)
+                    else:
+                        paused.setdefault(key, day)
+        offered = [{"event_key": key, "first_candidate_day": day, "date": self.date(day).isoformat()}
+                   for key, day in sorted(first.items(), key=lambda item: (item[1], item[0]))]
+        missed = [{"event_key": key, "reached_on_day": day, "date": self.date(day).isoformat(),
+                   "reason": "reached while proactive messages were paused; the month ended before the resume"}
+                  for key, day in sorted(paused.items(), key=lambda item: (item[1], item[0])) if key not in first]
+        return offered, missed
+
+    def months(self) -> dict:
+        everything = self.timeline + self.cash
+        result = {}
+        end_date = (self.start + timedelta(days=self.days)).isoformat()
+        for month in _months(self.start.isoformat(), end_date):
+            start, end = month_bounds(month)
+            summary = summarize(everything, start, end)
+            cash_rows = [r for r in self.cash if in_period(r, start, end)]
+            summary["cash_spent_cents"] = -sum(r["amount_cents"] for r in cash_rows)
+            summary["refunds_cents"] = sum(r["amount_cents"] for r in self.timeline
+                                           if r["kind"] == "refund" and in_period(r, start, end))
+            summary["budget_status"] = {
+                category: budget_entry(summary["spent_by_category"].get(category, 0), limit,
+                                       self.warning, self.critical)
+                for category, limit in sorted(self.limits[month].items())}
+            seen = summarize(self.visible(self.days), start, end)
+            summary["as_seen_on_last_day"] = {k: seen[k] for k in ("income_cents", "withdrawals_cents",
+                                                                   "spent_by_category")}
+            result[month] = summary
+        return result
+
+
+def proactive_schedule(profile_id: str, config: dict, plan: dict) -> dict[int, dict]:
+    """Wakes per day and whether delivery is enabled, after that day's commands."""
+    wakes = config["autonomy"]["wakes_per_day"]
+    enabled = bool(config["autonomy"]["enabled"])
+    commands = {c["day"]: [t.lower() for t in c["texts"]] for c in plan["profiles"][profile_id]["commands"]}
+    schedule = {}
+    for day in range(1, plan["duration_days"] + 1):
+        texts = commands.get(day, [])
+        if texts[:2] == ["/proactive", "pause"]:
+            enabled = False
+        elif texts[:2] == ["/proactive", "enable"]:
+            enabled = True
+        elif texts[:2] == ["/proactive", "wakes"]:
+            wakes = int(texts[2])
+        schedule[day] = {"wakes_per_day": wakes, "enabled": enabled}
+    return schedule
+
+
+def expected_reminders(profile_id: str, questions: list[dict], schedule: dict[int, dict], start: date) -> list[dict]:
+    result = []
+    for question in questions:
+        tool = question.get("simulated_tool") or {}
+        if question["profile"] != profile_id or tool.get("tool") != "create_financial_reminder":
+            continue
+        due_text = tool["args"]["due_at"]
+        due = datetime.fromisoformat(due_text) if "T" in due_text else datetime.combine(date.fromisoformat(due_text), time())
+        delivery = None
+        for day in range(question["day"], max(schedule) + 1):
+            if not schedule[day]["enabled"]:
+                continue
+            current = start + timedelta(days=day - 1)
+            slot = next((t for t in wake_times(schedule[day]["wakes_per_day"])
+                         if datetime.combine(current, t) >= due), None)
+            if slot is not None:
+                delivery = {"day": day, "date": current.isoformat(), "time": slot.strftime("%H:%M")}
+                break
+        result.append({"question_id": question["id"], "created_day": question["day"],
+                       "description": tool["args"]["description"], "due_at": due.isoformat(),
+                       "delivery": delivery})
+    return result
+
+
+def timeline_results(profile_id: str, config: dict, history: list[dict], timeline: list[dict],
+                     uploads: list[dict], bills: list[dict], plan: dict, questions: list[dict]) -> dict:
+    cash, outcomes = cash_imports(profile_id, uploads)
+    view = Timeline(profile_id, config, history, timeline, cash, bills, plan)
+    days = set(plan["extra_checkpoint_days"]) | set(plan["profiles"][profile_id]["balance_check_days"])
+    days |= {u["day"] for u in uploads if u["profile_id"] == profile_id}
+    days |= {q["day"] for q in questions if q["profile"] == profile_id and q.get("day")}
+    schedule = proactive_schedule(profile_id, config, plan)
+    offered, missed = view.threshold_events(schedule)
+    return {
+        "start_date": view.start.isoformat(), "last_date": view.date(view.days).isoformat(),
+        "days": view.days,
+        "bank_outage_days": sorted(view.outages),
+        "daily_balance_cents": {str(day): view.balance(day) for day in range(1, view.days + 1)},
+        "checkpoints": {str(day): view.checkpoint(day) for day in sorted(days)},
+        "months": view.months(),
+        "cash_uploads": outcomes,
+        "threshold_events": offered,
+        "threshold_events_missed_while_paused": missed,
+        "proactive": {
+            "wakes_total": sum(s["wakes_per_day"] for s in schedule.values()),
+            "paused_days": [day for day, s in schedule.items() if not s["enabled"]],
+            "wakes_per_day_changes": [{"day": day, "wakes_per_day": s["wakes_per_day"]}
+                                      for day, s in schedule.items()
+                                      if day == 1 or s["wakes_per_day"] != schedule[day - 1]["wakes_per_day"]],
+        },
+        "reminders": expected_reminders(profile_id, questions, schedule, view.start),
+        "bills": [{"file": b["file"], "upload_day": b["upload_day"], "route": b["route"], "case": b["case"],
+                   "due_date": b["labels"]["due_date"], "amount_cents": b["labels"]["amount_cents"]}
+                  for b in bills],
+        "final_balance_cents": view.balance(view.days),
+    }
+
+
+# --------------------------------------------------------------------------- all profiles
+
+def expected_results(data_dir: Path = DATASET_DIR, questions: list[dict] | None = None,
+                     plan: dict | None = None) -> dict:
     manifest = json.loads((data_dir / "profiles_manifest.json").read_text(encoding="utf-8"))
     documents = json.loads((data_dir / "document_candidates.json").read_text(encoding="utf-8"))
+    bills = json.loads((data_dir / "documents_manifest.json").read_text(encoding="utf-8"))["documents"]
+    uploads = json.loads((data_dir / "cash_uploads.json").read_text(encoding="utf-8"))
+    if questions is None:
+        questions = json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
+    if plan is None:
+        plan = json.loads(PLAN_FILE.read_text(encoding="utf-8"))
     profiles = {}
     for profile_id in sorted(manifest["profiles"]):
         config = json.loads((data_dir / f"profile_{profile_id}_config.json").read_text(encoding="utf-8"))
         history = load_transactions_csv(data_dir / f"profile_{profile_id}.csv")
-        demo = load_transactions_csv(data_dir / f"demo_events_{profile_id}.csv")
-        profiles[profile_id] = profile_results(profile_id, config, history, demo, documents)
+        timeline = load_transactions_csv(data_dir / f"timeline_{profile_id}.csv")
+        own_bills = [b for b in bills if b["profile_id"] == profile_id]
+        profiles[profile_id] = {
+            **history_results(profile_id, config, history, documents),
+            "timeline": timeline_results(profile_id, config, history, timeline, uploads, own_bills, plan,
+                                         questions),
+        }
     return {
         "generated_by": "simulation/reference_outputs.py",
         "source_seed": manifest["seed"],
@@ -279,15 +532,16 @@ def main() -> None:
     parser.add_argument("--questions", type=Path, default=QUESTIONS_FILE)
     args = parser.parse_args()
 
-    results = expected_results(args.data)
-    (args.data / "expected_results.json").write_text(json_text(results), encoding="utf-8", newline="\n")
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
+    results = expected_results(args.data, questions)
+    (args.data / "expected_results.json").write_text(json_text(results), encoding="utf-8", newline="\n")
     (args.data / "llm_questions_expected.json").write_text(
         json_text(resolve_questions(results, questions)), encoding="utf-8", newline="\n")
     for pid, p in results["profiles"].items():
-        print(f"Profile {pid}: closing balance {p['closing_balance_cents'] / 100:.2f} EUR, "
-              f"lowest balance {p['min_daily_balance']['balance_cents'] / 100:.2f} EUR, "
-              f"months with a critical budget {p['derived']['months_with_critical_budget']}")
+        t = p["timeline"]
+        print(f"Profile {pid}: balance {p['closing_balance_cents'] / 100:.2f} EUR on day 1, "
+              f"{t['final_balance_cents'] / 100:.2f} EUR on day {t['days']}; "
+              f"threshold events {[e['event_key'] + '@' + str(e['first_candidate_day']) for e in t['threshold_events']]}")
 
 
 if __name__ == "__main__":

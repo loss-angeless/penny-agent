@@ -1,0 +1,30 @@
+\section{Architecture and harness}
+
+\begin{figure}[!htb]
+  \centering
+  \resizebox{\textwidth}{!}{\input{\figdir/diagrams/architecture}}
+  \caption{Penny's components. Telegram and the simulator call the same service,
+  so simulations exercise the production code path.}
+  \label{fig:architecture}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Interface.} A Telegram bot with an onboarding wizard (bank or CSV,
+  budgets, proactive preferences). The simulator replays scripted days through the
+  same \texttt{PennyService}.
+  \item \textbf{Model.} An instruct model run locally with Ollama, temperature 0:
+  \texttt{qwen3.5:9b-q4\_K\_M} (9B parameters, 4-bit), context 8192 tokens \toconfirm{final model used in the runs}.
+  \item \textbf{Agent loop.} A LangGraph graph: input guardrail $\to$ model $\leftrightarrow$
+  tools $\to$ output guardrail. Only an allow-list of 16 tools is bound
+  to the model (Fig.~\ref{fig:architecture}): 11 read-only tools, four for reminders
+  and one for the reply preference.
+  \item \textbf{Data access.} One MCP server, the fictional bank \emph{Revoloot}, over
+  stdio. Penny synchronises its own SQLite ledger from it before reading.
+  \item \textbf{Two ingestion paths.} Transactions (MCP sync, or CSV/JSON import with
+  deduplication on \texttt{(account\_id, external\_id)}) and documents (bill PDF or
+  photo $\to$ text or OCR $\to$ fields $\to$ user confirmation). A bill never changes the balance.
+  \item \textbf{Proactive messages.} A daily scheduler asks three providers (report,
+  budget, documents) for events; code checks preferences, weekly limit and duplicates,
+  the model writes the message, a grounding check rejects unsupported facts.
+  \item \textbf{Memory.} \toconfirm{Giuseppe's Markdown memory and multi-check schedule: one line on what is stored and when it is read}.
+\end{itemize}

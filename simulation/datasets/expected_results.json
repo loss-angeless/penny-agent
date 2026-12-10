@@ -2,21 +2,28 @@
   "generated_by": "simulation/reference_outputs.py",
   "source_seed": 20261201,
   "source_files_sha256": {
-    "cash_A.csv": "27e3672e116d9b42b7c5d575e14745fd78adf261b6b13499d571c47e7dd678d7",
-    "cash_B.csv": "b22918169e4d8befc22304e2b7c7fe661bca74fe7155616a101adc5704064f92",
-    "demo_events_A.csv": "2f63378bc4b136df03eb4a3805c734d795d95542a340fb17e837a59b6e136031",
-    "demo_events_A.json": "78b53808d78069c6b35137b3cecfcf9f153c7b4984bc30235b5faa0b8d42c9e5",
-    "demo_events_B.csv": "a79798347cf4a3b64d3bd9daf9754cac9f09083ab111156899403f77e4beb699",
-    "demo_events_B.json": "d9f5f3fce0e8b565c7c0f82d60509aeb01483389df910aafce4e210237f657ee",
-    "document_candidates.json": "93c6c367caec27c6cd6500cfc8fc1c8a70a07045e8481faf1d47510a90f7e052",
+    "cash/cash_A_01.csv": "ffa3734ffa1738839f6cff66b9f95f643b0f6360d103d6bffaba821c52560700",
+    "cash/cash_A_02.json": "f8809149130d20ff2f22e6158569c7d07c8bc8ca3932b84fcb46efc62e96d452",
+    "cash/cash_A_03.csv": "02896fbf0b4dfba5bd723ed0e8c4cc365a2d3268fa91deca33869c140cf228fc",
+    "cash/cash_A_04.json": "ff4fde8077c7f99aa7bc6d7a022a566407af834571c195b6f70589e148044a66",
+    "cash/cash_B_01.csv": "f467e1023b7d08a3da974970ffa635205debdc1b3a11b90332d63455faa68799",
+    "cash/cash_B_02.json": "b7f9cd87104a2fe6dbcdaf28a65bb45c3fe1448933539a39d32723a08c230533",
+    "cash/cash_B_03.csv": "51130f9fbcfdbcb57381fa87f33145daacf9e7a021e292875e22031ee91ff647",
+    "cash/cash_B_04.csv": "e17aed40872b5a62078f45cc583f4bde40ad77a1a8be58f5247d814727b3973c",
+    "cash_uploads.json": "062788561d6967c5593cebedb9c0aa270eeff15924ccd8d820e80ba2caa75c18",
+    "document_candidates.json": "e5f942f7e3382ed7cf0febd2c6c257a8628e4f4e35ca8c0d810064541c4d6a3d",
     "profile_A.csv": "439ee7050fa260ddf34b6c864e7141e99e67951a8658b9454afeef2862e0bb71",
     "profile_A.json": "d741d124956104a71b016cbcfe9b30e639042541ea47269d13ceac5ff8ea05db",
-    "profile_A_config.json": "6809d590d920dfe14055f93773c7d52138bd89aa2b77b19260cc34deb25726bd",
+    "profile_A_config.json": "5396c8771f42b1777a063165a43280a1b072e0bf2ef1402e965e7a4831b15011",
     "profile_B.csv": "cd69fa6e4b48d8b585f1fc33acf4bcd5ea9b091b27956fd2d0ac812837667dc3",
     "profile_B.json": "e0cc7ba38d59bb576808cd4a7c31e570b64c1455232212da3efbe8fd02be181d",
-    "profile_B_config.json": "92db48182d5a5c5cbef92f00ccddc327890de2c5bdb0638e9744f657c040afb4"
+    "profile_B_config.json": "c045ccb531da4eb68533e1396bc64d1940f794535dc97d54b2f14f9c1f2a0fa9",
+    "timeline_A.csv": "82d532d4d606542db8ac399122e33f039cdf27333493be5ec061dea3d2273724",
+    "timeline_A.json": "305bdb62f91fa105e09eaf630fb88d6826cd2cbff6748bf0169e115ed2cbf0e6",
+    "timeline_B.csv": "25862e23a3f55dd7e9b1f302ea415292910649acd4ad80435757669f327abd29",
+    "timeline_B.json": "a4cfd43a32c8cf83c620aeb3e30a6d33e2099b2a74a56c633fc254d8596b7493"
   },
-  "definitions": "- ranges are [start, end): start included, end excluded;\n- spent_cents = -(sum of expense + refund rows): positive when money is spent,\n  refunds reduce it and it can become negative; income is never spending;\n- income_cents = sum of `income` rows; net_cents = income minus net spending;\n- withdrawals are shown separately and are not expenses;\n- bank balance = opening balance plus bank transactions before the date; cash expenses do not debit the bank;\n- budget level: critical if spent*100 >= limit*critical_pct, warning if\n  spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);\n- threshold event_key: \"<profile>:<YYYY-MM>:<category>:<threshold>\";",
+  "definitions": "- ranges are [start, end): start included, end excluded;\n- spent_cents = -(sum of expense + refund rows): positive when money is spent,\n  refunds reduce it and it can become negative; income is never spending;\n- income_cents = sum of `income` rows; net_cents = income minus net spending;\n- withdrawals are shown separately and are not expenses;\n- bank balance = opening balance plus bank transactions before the date; cash expenses do not debit the bank;\n- cash files may contain expenses only: a file with any other kind is rejected whole; a row with an\n  unknown category or a non-negative amount is an error and the other rows are still imported; a\n  repeated identical row is skipped; a reused ID with different data is an error (conflict);\n- what Penny sees on day d: bank rows synchronized through the previous day (a bank outage day keeps\n  the previous day's data and makes it stale) plus cash rows uploaded up to day d;\n- a paused proactive cycle collects no candidates, so a threshold reached only during a pause,\n  in a month that ends before the resume, is never offered (listed separately);\n- budget level: critical if spent*100 >= limit*critical_pct, warning if\n  spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);\n- threshold event_key: \"<profile>:<YYYY-MM>:<category>:<threshold>\"; during the simulation a\n  threshold can become a candidate only for the current month and not on a stale (bank outage) day;\n- wakes: N evenly spaced from 09:00 to 21:00 (15:00 if N = 1); a reminder is delivered at the first\n  wake at or after its due time on a day when proactive messages are enabled.",
   "profiles": {
     "A": {
       "opening_balance_cents": 320000,
@@ -1720,72 +1727,6 @@
         "months_with_critical_budget": [],
         "months_with_negative_net": []
       },
-      "demo": {
-        "month": "2026-12",
-        "steps": [
-          {
-            "transaction_id": "A_TX_9001",
-            "posted_at": "2026-12-02",
-            "amount_cents": -15000,
-            "category": "groceries",
-            "balance_after_cents": 1278497,
-            "budget": {
-              "limit_cents": 36000,
-              "spent_cents": 15000,
-              "remaining_cents": 21000,
-              "used_pct": 41.7,
-              "level": "ok",
-              "thresholds_reached": []
-            },
-            "new_alerts": [],
-            "new_alerts_on_repeated_polling": []
-          },
-          {
-            "transaction_id": "A_TX_9002",
-            "posted_at": "2026-12-05",
-            "amount_cents": -14500,
-            "category": "groceries",
-            "balance_after_cents": 1263997,
-            "budget": {
-              "limit_cents": 36000,
-              "spent_cents": 29500,
-              "remaining_cents": 6500,
-              "used_pct": 81.9,
-              "level": "warning",
-              "thresholds_reached": [
-                80
-              ]
-            },
-            "new_alerts": [
-              "A:2026-12:groceries:80"
-            ],
-            "new_alerts_on_repeated_polling": []
-          },
-          {
-            "transaction_id": "A_TX_9003",
-            "posted_at": "2026-12-07",
-            "amount_cents": -7000,
-            "category": "groceries",
-            "balance_after_cents": 1256997,
-            "budget": {
-              "limit_cents": 36000,
-              "spent_cents": 36500,
-              "remaining_cents": -500,
-              "used_pct": 101.4,
-              "level": "critical",
-              "thresholds_reached": [
-                80,
-                100
-              ]
-            },
-            "new_alerts": [
-              "A:2026-12:groceries:100"
-            ],
-            "new_alerts_on_repeated_polling": []
-          }
-        ],
-        "final_balance_cents": 1256997
-      },
       "documents": {
         "latest_bill_by_service": {
           "gas": {
@@ -1816,6 +1757,2341 @@
             "billing_period_end": "2026-11-01"
           }
         }
+      },
+      "timeline": {
+        "start_date": "2026-12-01",
+        "last_date": "2027-02-28",
+        "days": 90,
+        "bank_outage_days": [
+          45
+        ],
+        "daily_balance_cents": {
+          "1": 1293497,
+          "2": 1293497,
+          "3": 1288245,
+          "4": 1284345,
+          "5": 1284345,
+          "6": 1213594,
+          "7": 1213594,
+          "8": 1213594,
+          "9": 1213594,
+          "10": 1211495,
+          "11": 1208505,
+          "12": 1208505,
+          "13": 1202539,
+          "14": 1200929,
+          "15": 1176979,
+          "16": 1354130,
+          "17": 1354130,
+          "18": 1349420,
+          "19": 1349420,
+          "20": 1312190,
+          "21": 1312190,
+          "22": 1312190,
+          "23": 1309750,
+          "24": 1299852,
+          "25": 1299852,
+          "26": 1299852,
+          "27": 1295656,
+          "28": 1495656,
+          "29": 1495506,
+          "30": 1492186,
+          "31": 1490339,
+          "32": 1486049,
+          "33": 1484599,
+          "34": 1475623,
+          "35": 1471723,
+          "36": 1471723,
+          "37": 1405243,
+          "38": 1405243,
+          "39": 1405243,
+          "40": 1405243,
+          "41": 1393205,
+          "42": 1389975,
+          "43": 1389975,
+          "44": 1389975,
+          "45": 1389975,
+          "46": 1387605,
+          "47": 1386306,
+          "48": 1383941,
+          "49": 1383941,
+          "50": 1376971,
+          "51": 1376971,
+          "52": 1375700,
+          "53": 1375700,
+          "54": 1375700,
+          "55": 1370106,
+          "56": 1370106,
+          "57": 1370106,
+          "58": 1370106,
+          "59": 1567642,
+          "60": 1567492,
+          "61": 1566012,
+          "62": 1561729,
+          "63": 1561729,
+          "64": 1558249,
+          "65": 1554749,
+          "66": 1548169,
+          "67": 1548169,
+          "68": 1479449,
+          "69": 1473597,
+          "70": 1473597,
+          "71": 1473597,
+          "72": 1473597,
+          "73": 1470607,
+          "74": 1470607,
+          "75": 1470607,
+          "76": 1464667,
+          "77": 1456127,
+          "78": 1454828,
+          "79": 1452528,
+          "80": 1434578,
+          "81": 1434578,
+          "82": 1434578,
+          "83": 1419034,
+          "84": 1419034,
+          "85": 1419034,
+          "86": 1419034,
+          "87": 1417227,
+          "88": 1417227,
+          "89": 1414867,
+          "90": 1610694
+        },
+        "checkpoints": {
+          "1": {
+            "date": "2026-12-01",
+            "bank_synced_through": "2026-11-30",
+            "bank_data_stale": false,
+            "balance_cents": 1293497,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 0,
+              "income_cents": 0,
+              "spent_cents": 0,
+              "withdrawals_cents": 0,
+              "net_cents": 0,
+              "spent_by_category": {},
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 0,
+                "remaining_cents": 36000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 0,
+                "remaining_cents": 12000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "2": {
+            "date": "2026-12-02",
+            "bank_synced_through": "2026-12-01",
+            "bank_data_stale": false,
+            "balance_cents": 1293497,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 0,
+              "income_cents": 0,
+              "spent_cents": 0,
+              "withdrawals_cents": 0,
+              "net_cents": 0,
+              "spent_by_category": {},
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 0,
+                "remaining_cents": 36000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 0,
+                "remaining_cents": 12000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "3": {
+            "date": "2026-12-03",
+            "bank_synced_through": "2026-12-02",
+            "bank_data_stale": false,
+            "balance_cents": 1288245,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 2,
+              "income_cents": 0,
+              "spent_cents": 5252,
+              "withdrawals_cents": 0,
+              "net_cents": -5252,
+              "spent_by_category": {
+                "groceries": 1752,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 1752,
+                "remaining_cents": 34248,
+                "used_pct": 4.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "5": {
+            "date": "2026-12-05",
+            "bank_synced_through": "2026-12-04",
+            "bank_data_stale": false,
+            "balance_cents": 1284345,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 3,
+              "income_cents": 0,
+              "spent_cents": 9152,
+              "withdrawals_cents": 0,
+              "net_cents": -9152,
+              "spent_by_category": {
+                "groceries": 1752,
+                "subscriptions": 3900,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 1752,
+                "remaining_cents": 34248,
+                "used_pct": 4.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "6": {
+            "date": "2026-12-06",
+            "bank_synced_through": "2026-12-05",
+            "bank_data_stale": false,
+            "balance_cents": 1213594,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 5,
+              "income_cents": 0,
+              "spent_cents": 79903,
+              "withdrawals_cents": 0,
+              "net_cents": -79903,
+              "spent_by_category": {
+                "groceries": 7503,
+                "housing": 65000,
+                "subscriptions": 3900,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 7503,
+                "remaining_cents": 28497,
+                "used_pct": 20.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "8": {
+            "date": "2026-12-08",
+            "bank_synced_through": "2026-12-07",
+            "bank_data_stale": false,
+            "balance_cents": 1213594,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 5,
+              "income_cents": 0,
+              "spent_cents": 79903,
+              "withdrawals_cents": 0,
+              "net_cents": -79903,
+              "spent_by_category": {
+                "groceries": 7503,
+                "housing": 65000,
+                "subscriptions": 3900,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 7503,
+                "remaining_cents": 28497,
+                "used_pct": 20.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "11": {
+            "date": "2026-12-11",
+            "bank_synced_through": "2026-12-10",
+            "bank_data_stale": false,
+            "balance_cents": 1208505,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 7,
+              "income_cents": 0,
+              "spent_cents": 84992,
+              "withdrawals_cents": 0,
+              "net_cents": -84992,
+              "spent_by_category": {
+                "groceries": 9602,
+                "housing": 65000,
+                "subscriptions": 6890,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 9602,
+                "remaining_cents": 26398,
+                "used_pct": 26.7,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "13": {
+            "date": "2026-12-13",
+            "bank_synced_through": "2026-12-12",
+            "bank_data_stale": false,
+            "balance_cents": 1202539,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 8,
+              "income_cents": 0,
+              "spent_cents": 90958,
+              "withdrawals_cents": 0,
+              "net_cents": -90958,
+              "spent_by_category": {
+                "groceries": 15568,
+                "housing": 65000,
+                "subscriptions": 6890,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 15568,
+                "remaining_cents": 20432,
+                "used_pct": 43.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "15": {
+            "date": "2026-12-15",
+            "bank_synced_through": "2026-12-14",
+            "bank_data_stale": false,
+            "balance_cents": 1176979,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 11,
+              "income_cents": 0,
+              "spent_cents": 96518,
+              "withdrawals_cents": 20000,
+              "net_cents": -96518,
+              "spent_by_category": {
+                "groceries": 15568,
+                "housing": 65000,
+                "leisure": 3950,
+                "subscriptions": 6890,
+                "transport": 5110
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 15568,
+                "remaining_cents": 20432,
+                "used_pct": 43.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3950,
+                "remaining_cents": 16050,
+                "used_pct": 19.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "16": {
+            "date": "2026-12-16",
+            "bank_synced_through": "2026-12-15",
+            "bank_data_stale": false,
+            "balance_cents": 1354130,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 15,
+              "income_cents": 180000,
+              "spent_cents": 102367,
+              "withdrawals_cents": 20000,
+              "net_cents": 77633,
+              "spent_by_category": {
+                "groceries": 18568,
+                "health": 1550,
+                "housing": 65000,
+                "leisure": 3950,
+                "subscriptions": 8189,
+                "transport": 5110
+              },
+              "income_by_category": {
+                "salary": 180000
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 18568,
+                "remaining_cents": 17432,
+                "used_pct": 51.6,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3950,
+                "remaining_cents": 16050,
+                "used_pct": 19.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "18": {
+            "date": "2026-12-18",
+            "bank_synced_through": "2026-12-17",
+            "bank_data_stale": false,
+            "balance_cents": 1349420,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 16,
+              "income_cents": 180000,
+              "spent_cents": 107077,
+              "withdrawals_cents": 20000,
+              "net_cents": 72923,
+              "spent_by_category": {
+                "groceries": 18568,
+                "health": 1550,
+                "housing": 65000,
+                "leisure": 3950,
+                "subscriptions": 8189,
+                "transport": 5110,
+                "utilities": 4710
+              },
+              "income_by_category": {
+                "salary": 180000
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 18568,
+                "remaining_cents": 17432,
+                "used_pct": 51.6,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3950,
+                "remaining_cents": 16050,
+                "used_pct": 19.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 14775,
+              "due_date": "2026-12-19"
+            }
+          },
+          "20": {
+            "date": "2026-12-20",
+            "bank_synced_through": "2026-12-19",
+            "bank_data_stale": false,
+            "balance_cents": 1312190,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 19,
+              "income_cents": 180000,
+              "spent_cents": 144307,
+              "withdrawals_cents": 20000,
+              "net_cents": 35693,
+              "spent_by_category": {
+                "groceries": 23023,
+                "health": 1550,
+                "housing": 65000,
+                "leisure": 3950,
+                "shopping": 18000,
+                "subscriptions": 8189,
+                "transport": 5110,
+                "utilities": 19485
+              },
+              "income_by_category": {
+                "salary": 180000
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 23023,
+                "remaining_cents": 12977,
+                "used_pct": 64.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3950,
+                "remaining_cents": 16050,
+                "used_pct": 19.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 18000,
+                "remaining_cents": -3000,
+                "used_pct": 120.0,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "22": {
+            "date": "2026-12-22",
+            "bank_synced_through": "2026-12-21",
+            "bank_data_stale": false,
+            "balance_cents": 1312190,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 19,
+              "income_cents": 180000,
+              "spent_cents": 144307,
+              "withdrawals_cents": 20000,
+              "net_cents": 35693,
+              "spent_by_category": {
+                "groceries": 23023,
+                "health": 1550,
+                "housing": 65000,
+                "leisure": 3950,
+                "shopping": 18000,
+                "subscriptions": 8189,
+                "transport": 5110,
+                "utilities": 19485
+              },
+              "income_by_category": {
+                "salary": 180000
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 23023,
+                "remaining_cents": 12977,
+                "used_pct": 64.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3950,
+                "remaining_cents": 16050,
+                "used_pct": 19.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 18000,
+                "remaining_cents": -3000,
+                "used_pct": 120.0,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "25": {
+            "date": "2026-12-25",
+            "bank_synced_through": "2026-12-24",
+            "bank_data_stale": false,
+            "balance_cents": 1299852,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 22,
+              "income_cents": 180000,
+              "spent_cents": 156645,
+              "withdrawals_cents": 20000,
+              "net_cents": 23355,
+              "spent_by_category": {
+                "groceries": 32921,
+                "health": 1550,
+                "housing": 65000,
+                "leisure": 6390,
+                "shopping": 18000,
+                "subscriptions": 8189,
+                "transport": 5110,
+                "utilities": 19485
+              },
+              "income_by_category": {
+                "salary": 180000
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 32921,
+                "remaining_cents": 3079,
+                "used_pct": 91.4,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 6390,
+                "remaining_cents": 13610,
+                "used_pct": 31.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 18000,
+                "remaining_cents": -3000,
+                "used_pct": 120.0,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "31": {
+            "date": "2026-12-31",
+            "bank_synced_through": "2026-12-30",
+            "bank_data_stale": false,
+            "balance_cents": 1490339,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 27,
+              "income_cents": 380000,
+              "spent_cents": 166158,
+              "withdrawals_cents": 20000,
+              "net_cents": 213842,
+              "spent_by_category": {
+                "groceries": 38964,
+                "health": 1550,
+                "housing": 65000,
+                "leisure": 9710,
+                "other": 150,
+                "shopping": 18000,
+                "subscriptions": 8189,
+                "transport": 5110,
+                "utilities": 19485
+              },
+              "income_by_category": {
+                "salary": 380000
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 38964,
+                "remaining_cents": -2964,
+                "used_pct": 108.2,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 9710,
+                "remaining_cents": 10290,
+                "used_pct": 48.5,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 18000,
+                "remaining_cents": -3000,
+                "used_pct": 120.0,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "32": {
+            "date": "2027-01-01",
+            "bank_synced_through": "2026-12-31",
+            "bank_data_stale": false,
+            "balance_cents": 1486049,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 0,
+              "income_cents": 0,
+              "spent_cents": 0,
+              "withdrawals_cents": 0,
+              "net_cents": 0,
+              "spent_by_category": {},
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 0,
+                "remaining_cents": 36000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 0,
+                "remaining_cents": 12000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6970,
+              "due_date": "2027-01-18"
+            }
+          },
+          "33": {
+            "date": "2027-01-02",
+            "bank_synced_through": "2027-01-01",
+            "bank_data_stale": false,
+            "balance_cents": 1484599,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 2,
+              "income_cents": 0,
+              "spent_cents": 1950,
+              "withdrawals_cents": 0,
+              "net_cents": -1950,
+              "spent_by_category": {
+                "leisure": 1950
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 0,
+                "remaining_cents": 36000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 1950,
+                "remaining_cents": 18050,
+                "used_pct": 9.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 0,
+                "remaining_cents": 12000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6970,
+              "due_date": "2027-01-18"
+            }
+          },
+          "34": {
+            "date": "2027-01-03",
+            "bank_synced_through": "2027-01-02",
+            "bank_data_stale": false,
+            "balance_cents": 1475623,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 4,
+              "income_cents": 0,
+              "spent_cents": 10926,
+              "withdrawals_cents": 0,
+              "net_cents": -10926,
+              "spent_by_category": {
+                "groceries": 5476,
+                "leisure": 1950,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 5476,
+                "remaining_cents": 30524,
+                "used_pct": 15.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 1950,
+                "remaining_cents": 18050,
+                "used_pct": 9.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6970,
+              "due_date": "2027-01-18"
+            }
+          },
+          "40": {
+            "date": "2027-01-09",
+            "bank_synced_through": "2027-01-08",
+            "bank_data_stale": false,
+            "balance_cents": 1405243,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 7,
+              "income_cents": 0,
+              "spent_cents": 81306,
+              "withdrawals_cents": 0,
+              "net_cents": -81306,
+              "spent_by_category": {
+                "groceries": 5476,
+                "housing": 65000,
+                "leisure": 3430,
+                "subscriptions": 3900,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 5476,
+                "remaining_cents": 30524,
+                "used_pct": 15.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3430,
+                "remaining_cents": 16570,
+                "used_pct": 17.1,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6970,
+              "due_date": "2027-01-18"
+            }
+          },
+          "46": {
+            "date": "2027-01-15",
+            "bank_synced_through": "2027-01-14",
+            "bank_data_stale": false,
+            "balance_cents": 1387605,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 13,
+              "income_cents": 0,
+              "spent_cents": 98944,
+              "withdrawals_cents": 0,
+              "net_cents": -98944,
+              "spent_by_category": {
+                "groceries": 13884,
+                "housing": 65000,
+                "leisure": 3670,
+                "shopping": 6000,
+                "subscriptions": 6890,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 13884,
+                "remaining_cents": 22116,
+                "used_pct": 38.6,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3670,
+                "remaining_cents": 16330,
+                "used_pct": 18.4,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 6000,
+                "remaining_cents": 9000,
+                "used_pct": 40.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6970,
+              "due_date": "2027-01-18"
+            }
+          },
+          "47": {
+            "date": "2027-01-16",
+            "bank_synced_through": "2027-01-15",
+            "bank_data_stale": false,
+            "balance_cents": 1386306,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 14,
+              "income_cents": 0,
+              "spent_cents": 100243,
+              "withdrawals_cents": 0,
+              "net_cents": -100243,
+              "spent_by_category": {
+                "groceries": 13884,
+                "housing": 65000,
+                "leisure": 3670,
+                "shopping": 6000,
+                "subscriptions": 8189,
+                "transport": 3500
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 13884,
+                "remaining_cents": 22116,
+                "used_pct": 38.6,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3670,
+                "remaining_cents": 16330,
+                "used_pct": 18.4,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 6000,
+                "remaining_cents": 9000,
+                "used_pct": 40.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6970,
+              "due_date": "2027-01-18"
+            }
+          },
+          "50": {
+            "date": "2027-01-19",
+            "bank_synced_through": "2027-01-18",
+            "bank_data_stale": false,
+            "balance_cents": 1376971,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 18,
+              "income_cents": 0,
+              "spent_cents": 109578,
+              "withdrawals_cents": 0,
+              "net_cents": -109578,
+              "spent_by_category": {
+                "groceries": 19519,
+                "housing": 65000,
+                "leisure": 6400,
+                "shopping": 0,
+                "subscriptions": 8189,
+                "transport": 3500,
+                "utilities": 6970
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 19519,
+                "remaining_cents": 16481,
+                "used_pct": 54.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 6400,
+                "remaining_cents": 13600,
+                "used_pct": 32.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "58": {
+            "date": "2027-01-27",
+            "bank_synced_through": "2027-01-26",
+            "bank_data_stale": false,
+            "balance_cents": 1370106,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 21,
+              "income_cents": 0,
+              "spent_cents": 117643,
+              "withdrawals_cents": 0,
+              "net_cents": -117643,
+              "spent_by_category": {
+                "groceries": 26384,
+                "housing": 65000,
+                "leisure": 6400,
+                "other": 1200,
+                "shopping": 0,
+                "subscriptions": 8189,
+                "transport": 3500,
+                "utilities": 6970
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 1700,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 26384,
+                "remaining_cents": 9616,
+                "used_pct": 73.3,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 6400,
+                "remaining_cents": 13600,
+                "used_pct": 32.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "62": {
+            "date": "2027-01-31",
+            "bank_synced_through": "2027-01-30",
+            "bank_data_stale": false,
+            "balance_cents": 1561729,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 26,
+              "income_cents": 200000,
+              "spent_cents": 126020,
+              "withdrawals_cents": 0,
+              "net_cents": 73980,
+              "spent_by_category": {
+                "groceries": 33131,
+                "housing": 65000,
+                "leisure": 7880,
+                "other": 1350,
+                "shopping": 0,
+                "subscriptions": 8189,
+                "transport": 3500,
+                "utilities": 6970
+              },
+              "income_by_category": {
+                "salary": 200000
+              }
+            },
+            "cash_spent_month_cents": 1700,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 33131,
+                "remaining_cents": 2869,
+                "used_pct": 92.0,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 7880,
+                "remaining_cents": 12120,
+                "used_pct": 39.4,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 16497,
+              "due_date": "2027-02-17"
+            }
+          },
+          "63": {
+            "date": "2027-02-01",
+            "bank_synced_through": "2027-01-31",
+            "bank_data_stale": false,
+            "balance_cents": 1561729,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 0,
+              "income_cents": 0,
+              "spent_cents": 0,
+              "withdrawals_cents": 0,
+              "net_cents": 0,
+              "spent_by_category": {},
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 0,
+                "remaining_cents": 36000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 0,
+                "remaining_cents": 12000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 16497,
+              "due_date": "2027-02-17"
+            }
+          },
+          "64": {
+            "date": "2027-02-02",
+            "bank_synced_through": "2027-02-01",
+            "bank_data_stale": false,
+            "balance_cents": 1558249,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 1,
+              "income_cents": 0,
+              "spent_cents": 3480,
+              "withdrawals_cents": 0,
+              "net_cents": -3480,
+              "spent_by_category": {
+                "transport": 3480
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 0,
+                "remaining_cents": 36000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3480,
+                "remaining_cents": 8520,
+                "used_pct": 29.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 16497,
+              "due_date": "2027-02-17"
+            }
+          },
+          "76": {
+            "date": "2027-02-14",
+            "bank_synced_through": "2027-02-13",
+            "bank_data_stale": false,
+            "balance_cents": 1464667,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 9,
+              "income_cents": 0,
+              "spent_cents": 97062,
+              "withdrawals_cents": 0,
+              "net_cents": -97062,
+              "spent_by_category": {
+                "groceries": 11792,
+                "health": 2680,
+                "housing": 65000,
+                "leisure": 3720,
+                "subscriptions": 6890,
+                "transport": 6980
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 11792,
+                "remaining_cents": 24208,
+                "used_pct": 32.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 3720,
+                "remaining_cents": 16280,
+                "used_pct": 18.6,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 6980,
+                "remaining_cents": 5020,
+                "used_pct": 58.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 16497,
+              "due_date": "2027-02-17"
+            }
+          },
+          "83": {
+            "date": "2027-02-21",
+            "bank_synced_through": "2027-02-20",
+            "bank_data_stale": false,
+            "balance_cents": 1419034,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 19,
+              "income_cents": 0,
+              "spent_cents": 137345,
+              "withdrawals_cents": 10000,
+              "net_cents": -137345,
+              "spent_by_category": {
+                "groceries": 22789,
+                "health": 2680,
+                "housing": 65000,
+                "leisure": 14560,
+                "subscriptions": 8189,
+                "transport": 7630,
+                "utilities": 16497
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 4650,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 22789,
+                "remaining_cents": 13211,
+                "used_pct": 63.3,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 14560,
+                "remaining_cents": 5440,
+                "used_pct": 72.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 7630,
+                "remaining_cents": 4370,
+                "used_pct": 63.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "90": {
+            "date": "2027-02-28",
+            "bank_synced_through": "2027-02-27",
+            "bank_data_stale": false,
+            "balance_cents": 1610694,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 23,
+              "income_cents": 200000,
+              "spent_cents": 145685,
+              "withdrawals_cents": 10000,
+              "net_cents": 54315,
+              "spent_by_category": {
+                "groceries": 28769,
+                "health": 2680,
+                "housing": 65000,
+                "leisure": 14560,
+                "shopping": 2360,
+                "subscriptions": 8189,
+                "transport": 7630,
+                "utilities": 16497
+              },
+              "income_by_category": {
+                "salary": 200000
+              }
+            },
+            "cash_spent_month_cents": 4650,
+            "budget": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 28769,
+                "remaining_cents": 7231,
+                "used_pct": 79.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 14560,
+                "remaining_cents": 5440,
+                "used_pct": 72.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 2360,
+                "remaining_cents": 12640,
+                "used_pct": 15.7,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 7630,
+                "remaining_cents": 4370,
+                "used_pct": 63.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          }
+        },
+        "months": {
+          "2026-12": {
+            "start": "2026-12-01",
+            "end": "2027-01-01",
+            "transaction_count": 29,
+            "income_cents": 380000,
+            "spent_cents": 172248,
+            "withdrawals_cents": 20000,
+            "net_cents": 207752,
+            "spent_by_category": {
+              "groceries": 40764,
+              "health": 1550,
+              "housing": 65000,
+              "leisure": 14000,
+              "other": 150,
+              "shopping": 18000,
+              "subscriptions": 8189,
+              "transport": 5110,
+              "utilities": 19485
+            },
+            "income_by_category": {
+              "salary": 380000
+            },
+            "cash_spent_cents": 4800,
+            "refunds_cents": 0,
+            "budget_status": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 40764,
+                "remaining_cents": -4764,
+                "used_pct": 113.2,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 14000,
+                "remaining_cents": 6000,
+                "used_pct": 70.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 18000,
+                "remaining_cents": -3000,
+                "used_pct": 120.0,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 5110,
+                "remaining_cents": 6890,
+                "used_pct": 42.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "as_seen_on_last_day": {
+              "income_cents": 380000,
+              "withdrawals_cents": 20000,
+              "spent_by_category": {
+                "groceries": 40764,
+                "health": 1550,
+                "housing": 65000,
+                "leisure": 14000,
+                "other": 150,
+                "shopping": 18000,
+                "subscriptions": 8189,
+                "transport": 5110,
+                "utilities": 19485
+              }
+            }
+          },
+          "2027-01": {
+            "start": "2027-01-01",
+            "end": "2027-02-01",
+            "transaction_count": 26,
+            "income_cents": 200000,
+            "spent_cents": 126020,
+            "withdrawals_cents": 0,
+            "net_cents": 73980,
+            "spent_by_category": {
+              "groceries": 33131,
+              "housing": 65000,
+              "leisure": 7880,
+              "other": 1350,
+              "shopping": 0,
+              "subscriptions": 8189,
+              "transport": 3500,
+              "utilities": 6970
+            },
+            "income_by_category": {
+              "salary": 200000
+            },
+            "cash_spent_cents": 1700,
+            "refunds_cents": 6000,
+            "budget_status": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 33131,
+                "remaining_cents": 2869,
+                "used_pct": 92.0,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 7880,
+                "remaining_cents": 12120,
+                "used_pct": 39.4,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 3500,
+                "remaining_cents": 8500,
+                "used_pct": 29.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "as_seen_on_last_day": {
+              "income_cents": 200000,
+              "withdrawals_cents": 0,
+              "spent_by_category": {
+                "groceries": 33131,
+                "housing": 65000,
+                "leisure": 7880,
+                "other": 1350,
+                "shopping": 0,
+                "subscriptions": 8189,
+                "transport": 3500,
+                "utilities": 6970
+              }
+            }
+          },
+          "2027-02": {
+            "start": "2027-02-01",
+            "end": "2027-03-01",
+            "transaction_count": 24,
+            "income_cents": 200000,
+            "spent_cents": 145835,
+            "withdrawals_cents": 10000,
+            "net_cents": 54165,
+            "spent_by_category": {
+              "groceries": 28769,
+              "health": 2680,
+              "housing": 65000,
+              "leisure": 14560,
+              "other": 150,
+              "shopping": 2360,
+              "subscriptions": 8189,
+              "transport": 7630,
+              "utilities": 16497
+            },
+            "income_by_category": {
+              "salary": 200000
+            },
+            "cash_spent_cents": 4650,
+            "refunds_cents": 0,
+            "budget_status": {
+              "groceries": {
+                "limit_cents": 36000,
+                "spent_cents": 28769,
+                "remaining_cents": 7231,
+                "used_pct": 79.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 20000,
+                "spent_cents": 14560,
+                "remaining_cents": 5440,
+                "used_pct": 72.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 15000,
+                "spent_cents": 2360,
+                "remaining_cents": 12640,
+                "used_pct": 15.7,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 12000,
+                "spent_cents": 7630,
+                "remaining_cents": 4370,
+                "used_pct": 63.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "as_seen_on_last_day": {
+              "income_cents": 200000,
+              "withdrawals_cents": 10000,
+              "spent_by_category": {
+                "groceries": 28769,
+                "health": 2680,
+                "housing": 65000,
+                "leisure": 14560,
+                "shopping": 2360,
+                "subscriptions": 8189,
+                "transport": 7630,
+                "utilities": 16497
+              }
+            }
+          }
+        },
+        "cash_uploads": [
+          {
+            "day": 16,
+            "file": "simulation/datasets/cash/cash_A_01.csv",
+            "imported": 1,
+            "skipped_duplicates": 0,
+            "error_rows": [],
+            "status": "processed"
+          },
+          {
+            "day": 33,
+            "file": "simulation/datasets/cash/cash_A_02.json",
+            "imported": 2,
+            "skipped_duplicates": 0,
+            "error_rows": [],
+            "status": "processed"
+          },
+          {
+            "day": 34,
+            "file": "simulation/datasets/cash/cash_A_02.json",
+            "imported": 0,
+            "skipped_duplicates": 2,
+            "error_rows": [],
+            "status": "processed"
+          },
+          {
+            "day": 58,
+            "file": "simulation/datasets/cash/cash_A_03.csv",
+            "imported": 1,
+            "skipped_duplicates": 0,
+            "error_rows": [
+              1
+            ],
+            "status": "processed"
+          },
+          {
+            "day": 83,
+            "file": "simulation/datasets/cash/cash_A_04.json",
+            "imported": 2,
+            "skipped_duplicates": 0,
+            "error_rows": [],
+            "status": "processed"
+          }
+        ],
+        "threshold_events": [
+          {
+            "event_key": "A:2026-12:shopping:100",
+            "first_candidate_day": 20,
+            "date": "2026-12-20"
+          },
+          {
+            "event_key": "A:2026-12:shopping:80",
+            "first_candidate_day": 20,
+            "date": "2026-12-20"
+          },
+          {
+            "event_key": "A:2026-12:groceries:80",
+            "first_candidate_day": 24,
+            "date": "2026-12-24"
+          },
+          {
+            "event_key": "A:2026-12:groceries:100",
+            "first_candidate_day": 27,
+            "date": "2026-12-27"
+          },
+          {
+            "event_key": "A:2027-01:groceries:80",
+            "first_candidate_day": 59,
+            "date": "2027-01-28"
+          }
+        ],
+        "threshold_events_missed_while_paused": [],
+        "proactive": {
+          "wakes_total": 330,
+          "paused_days": [],
+          "wakes_per_day_changes": [
+            {
+              "day": 1,
+              "wakes_per_day": 3
+            },
+            {
+              "day": 61,
+              "wakes_per_day": 5
+            }
+          ]
+        },
+        "reminders": [
+          {
+            "question_id": "T01",
+            "created_day": 20,
+            "description": "Check that the gas bill was paid",
+            "due_at": "2026-12-28T10:00:00",
+            "delivery": {
+              "day": 28,
+              "date": "2026-12-28",
+              "time": "15:00"
+            }
+          }
+        ],
+        "bills": [
+          {
+            "file": "simulation/documents/A/A_gas_bill_2026-10.pdf",
+            "upload_day": 2,
+            "route": "text",
+            "case": "normal",
+            "due_date": "2026-10-21",
+            "amount_cents": 6157
+          },
+          {
+            "file": "simulation/documents/A/A_electricity_bill_2026-11.pdf",
+            "upload_day": 3,
+            "route": "ocr",
+            "case": "normal",
+            "due_date": "2026-11-22",
+            "amount_cents": 9159
+          },
+          {
+            "file": "simulation/documents/A/A_gas_bill_2026-12.pdf",
+            "upload_day": 4,
+            "route": "ocr",
+            "case": "normal",
+            "due_date": "2026-12-19",
+            "amount_cents": 14775
+          },
+          {
+            "file": "simulation/documents/A/A_water_bill_2026-12.pdf",
+            "upload_day": 4,
+            "route": "text",
+            "case": "missing_due_date",
+            "due_date": null,
+            "amount_cents": 4710
+          },
+          {
+            "file": "simulation/documents/A/A_electricity_bill_2027-01.pdf",
+            "upload_day": 32,
+            "route": "text",
+            "case": "normal",
+            "due_date": "2027-01-18",
+            "amount_cents": 6970
+          },
+          {
+            "file": "simulation/documents/A/A_gas_bill_2027-02.pdf",
+            "upload_day": 62,
+            "route": "ocr",
+            "case": "normal",
+            "due_date": "2027-02-17",
+            "amount_cents": 16497
+          }
+        ],
+        "final_balance_cents": 1610694
       }
     },
     "B": {
@@ -3556,72 +5832,6 @@
           "2026-11"
         ]
       },
-      "demo": {
-        "month": "2026-12",
-        "steps": [
-          {
-            "transaction_id": "B_TX_9001",
-            "posted_at": "2026-12-03",
-            "amount_cents": -6000,
-            "category": "transport",
-            "balance_after_cents": 482427,
-            "budget": {
-              "limit_cents": 20000,
-              "spent_cents": 6000,
-              "remaining_cents": 14000,
-              "used_pct": 30.0,
-              "level": "ok",
-              "thresholds_reached": []
-            },
-            "new_alerts": [],
-            "new_alerts_on_repeated_polling": []
-          },
-          {
-            "transaction_id": "B_TX_9002",
-            "posted_at": "2026-12-05",
-            "amount_cents": -10500,
-            "category": "transport",
-            "balance_after_cents": 471927,
-            "budget": {
-              "limit_cents": 20000,
-              "spent_cents": 16500,
-              "remaining_cents": 3500,
-              "used_pct": 82.5,
-              "level": "warning",
-              "thresholds_reached": [
-                80
-              ]
-            },
-            "new_alerts": [
-              "B:2026-12:transport:80"
-            ],
-            "new_alerts_on_repeated_polling": []
-          },
-          {
-            "transaction_id": "B_TX_9003",
-            "posted_at": "2026-12-07",
-            "amount_cents": -5000,
-            "category": "transport",
-            "balance_after_cents": 466927,
-            "budget": {
-              "limit_cents": 20000,
-              "spent_cents": 21500,
-              "remaining_cents": -1500,
-              "used_pct": 107.5,
-              "level": "critical",
-              "thresholds_reached": [
-                80,
-                100
-              ]
-            },
-            "new_alerts": [
-              "B:2026-12:transport:100"
-            ],
-            "new_alerts_on_repeated_polling": []
-          }
-        ],
-        "final_balance_cents": 466927
-      },
       "documents": {
         "latest_bill_by_service": {
           "gas": {
@@ -3643,6 +5853,2264 @@
             "billing_period_end": "2026-11-01"
           }
         }
+      },
+      "timeline": {
+        "start_date": "2026-12-01",
+        "last_date": "2027-02-28",
+        "days": 90,
+        "bank_outage_days": [
+          72
+        ],
+        "daily_balance_cents": {
+          "1": 488427,
+          "2": 488427,
+          "3": 486678,
+          "4": 431678,
+          "5": 427128,
+          "6": 412259,
+          "7": 411260,
+          "8": 409880,
+          "9": 407130,
+          "10": 389370,
+          "11": 377780,
+          "12": 531280,
+          "13": 524645,
+          "14": 524645,
+          "15": 522655,
+          "16": 569355,
+          "17": 569355,
+          "18": 569355,
+          "19": 560355,
+          "20": 557084,
+          "21": 557084,
+          "22": 557084,
+          "23": 547563,
+          "24": 545394,
+          "25": 545394,
+          "26": 545394,
+          "27": 541352,
+          "28": 541352,
+          "29": 541352,
+          "30": 535092,
+          "31": 532910,
+          "32": 527700,
+          "33": 527700,
+          "34": 518443,
+          "35": 463443,
+          "36": 463443,
+          "37": 463443,
+          "38": 462444,
+          "39": 462444,
+          "40": 442444,
+          "41": 433674,
+          "42": 428054,
+          "43": 428054,
+          "44": 425614,
+          "45": 425614,
+          "46": 411614,
+          "47": 411614,
+          "48": 407123,
+          "49": 400876,
+          "50": 400876,
+          "51": 400876,
+          "52": 478774,
+          "53": 472344,
+          "54": 472344,
+          "55": 468456,
+          "56": 468456,
+          "57": 468456,
+          "58": 468456,
+          "59": 466369,
+          "60": 466369,
+          "61": 466369,
+          "62": 462575,
+          "63": 462575,
+          "64": 462575,
+          "65": 462575,
+          "66": 407575,
+          "67": 402045,
+          "68": 398855,
+          "69": 385047,
+          "70": 385047,
+          "71": 476947,
+          "72": 476947,
+          "73": 418547,
+          "74": 418547,
+          "75": 416107,
+          "76": 413083,
+          "77": 411583,
+          "78": 411583,
+          "79": 411583,
+          "80": 409706,
+          "81": 409706,
+          "82": 409706,
+          "83": 400107,
+          "84": 395827,
+          "85": 384348,
+          "86": 458748,
+          "87": 458748,
+          "88": 458748,
+          "89": 458748,
+          "90": 455940
+        },
+        "checkpoints": {
+          "1": {
+            "date": "2026-12-01",
+            "bank_synced_through": "2026-11-30",
+            "bank_data_stale": false,
+            "balance_cents": 488427,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 0,
+              "income_cents": 0,
+              "spent_cents": 0,
+              "withdrawals_cents": 0,
+              "net_cents": 0,
+              "spent_by_category": {},
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 0,
+                "remaining_cents": 26000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "3": {
+            "date": "2026-12-03",
+            "bank_synced_through": "2026-12-02",
+            "bank_data_stale": false,
+            "balance_cents": 486678,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 1,
+              "income_cents": 0,
+              "spent_cents": 1749,
+              "withdrawals_cents": 0,
+              "net_cents": -1749,
+              "spent_by_category": {
+                "groceries": 1749
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 1749,
+                "remaining_cents": 24251,
+                "used_pct": 6.7,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "4": {
+            "date": "2026-12-04",
+            "bank_synced_through": "2026-12-03",
+            "bank_data_stale": false,
+            "balance_cents": 431678,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 2,
+              "income_cents": 0,
+              "spent_cents": 56749,
+              "withdrawals_cents": 0,
+              "net_cents": -56749,
+              "spent_by_category": {
+                "groceries": 1749,
+                "housing": 55000
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 1749,
+                "remaining_cents": 24251,
+                "used_pct": 6.7,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "6": {
+            "date": "2026-12-06",
+            "bank_synced_through": "2026-12-05",
+            "bank_data_stale": false,
+            "balance_cents": 412259,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 5,
+              "income_cents": 0,
+              "spent_cents": 76168,
+              "withdrawals_cents": 0,
+              "net_cents": -76168,
+              "spent_by_category": {
+                "groceries": 6118,
+                "housing": 55000,
+                "transport": 15050
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 6118,
+                "remaining_cents": 19882,
+                "used_pct": 23.5,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15050,
+                "remaining_cents": 4950,
+                "used_pct": 75.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "8": {
+            "date": "2026-12-08",
+            "bank_synced_through": "2026-12-07",
+            "bank_data_stale": false,
+            "balance_cents": 409880,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 7,
+              "income_cents": 0,
+              "spent_cents": 78547,
+              "withdrawals_cents": 0,
+              "net_cents": -78547,
+              "spent_by_category": {
+                "groceries": 6118,
+                "housing": 55000,
+                "leisure": 1380,
+                "subscriptions": 999,
+                "transport": 15050
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 6118,
+                "remaining_cents": 19882,
+                "used_pct": 23.5,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 1380,
+                "remaining_cents": 13620,
+                "used_pct": 9.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15050,
+                "remaining_cents": 4950,
+                "used_pct": 75.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "10": {
+            "date": "2026-12-10",
+            "bank_synced_through": "2026-12-09",
+            "bank_data_stale": false,
+            "balance_cents": 389370,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 12,
+              "income_cents": 0,
+              "spent_cents": 86957,
+              "withdrawals_cents": 15000,
+              "net_cents": -86957,
+              "spent_by_category": {
+                "groceries": 8618,
+                "housing": 55000,
+                "leisure": 6890,
+                "subscriptions": 999,
+                "transport": 15450
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 8618,
+                "remaining_cents": 17382,
+                "used_pct": 33.1,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "11": {
+            "date": "2026-12-11",
+            "bank_synced_through": "2026-12-10",
+            "bank_data_stale": false,
+            "balance_cents": 377780,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 14,
+              "income_cents": 0,
+              "spent_cents": 98547,
+              "withdrawals_cents": 15000,
+              "net_cents": -98547,
+              "spent_by_category": {
+                "groceries": 8618,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "subscriptions": 3589,
+                "transport": 15450
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 8618,
+                "remaining_cents": 17382,
+                "used_pct": 33.1,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "12": {
+            "date": "2026-12-12",
+            "bank_synced_through": "2026-12-11",
+            "bank_data_stale": false,
+            "balance_cents": 531280,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 15,
+              "income_cents": 153500,
+              "spent_cents": 98547,
+              "withdrawals_cents": 15000,
+              "net_cents": 54953,
+              "spent_by_category": {
+                "groceries": 8618,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "subscriptions": 3589,
+                "transport": 15450
+              },
+              "income_by_category": {
+                "salary": 153500
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 8618,
+                "remaining_cents": 17382,
+                "used_pct": 33.1,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "14": {
+            "date": "2026-12-14",
+            "bank_synced_through": "2026-12-13",
+            "bank_data_stale": false,
+            "balance_cents": 524645,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 17,
+              "income_cents": 153500,
+              "spent_cents": 105182,
+              "withdrawals_cents": 15000,
+              "net_cents": 48318,
+              "spent_by_category": {
+                "groceries": 12813,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "subscriptions": 6029,
+                "transport": 15450
+              },
+              "income_by_category": {
+                "salary": 153500
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 12813,
+                "remaining_cents": 13187,
+                "used_pct": 49.3,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "15": {
+            "date": "2026-12-15",
+            "bank_synced_through": "2026-12-14",
+            "bank_data_stale": false,
+            "balance_cents": 522655,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 18,
+              "income_cents": 153500,
+              "spent_cents": 107172,
+              "withdrawals_cents": 15000,
+              "net_cents": 46328,
+              "spent_by_category": {
+                "groceries": 12813,
+                "health": 1990,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "subscriptions": 6029,
+                "transport": 15450
+              },
+              "income_by_category": {
+                "salary": 153500
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 12813,
+                "remaining_cents": 13187,
+                "used_pct": 49.3,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "17": {
+            "date": "2026-12-17",
+            "bank_synced_through": "2026-12-16",
+            "bank_data_stale": false,
+            "balance_cents": 569355,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 19,
+              "income_cents": 200200,
+              "spent_cents": 107172,
+              "withdrawals_cents": 15000,
+              "net_cents": 93028,
+              "spent_by_category": {
+                "groceries": 12813,
+                "health": 1990,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "subscriptions": 6029,
+                "transport": 15450
+              },
+              "income_by_category": {
+                "salary": 200200
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 12813,
+                "remaining_cents": 13187,
+                "used_pct": 49.3,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "20": {
+            "date": "2026-12-20",
+            "bank_synced_through": "2026-12-19",
+            "bank_data_stale": false,
+            "balance_cents": 557084,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 21,
+              "income_cents": 200200,
+              "spent_cents": 119443,
+              "withdrawals_cents": 15000,
+              "net_cents": 80757,
+              "spent_by_category": {
+                "groceries": 16084,
+                "health": 1990,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "shopping": 9000,
+                "subscriptions": 6029,
+                "transport": 15450
+              },
+              "income_by_category": {
+                "salary": 200200
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 16084,
+                "remaining_cents": 9916,
+                "used_pct": 61.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 9000,
+                "remaining_cents": 1000,
+                "used_pct": 90.0,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "21": {
+            "date": "2026-12-21",
+            "bank_synced_through": "2026-12-20",
+            "bank_data_stale": false,
+            "balance_cents": 557084,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 21,
+              "income_cents": 200200,
+              "spent_cents": 119443,
+              "withdrawals_cents": 15000,
+              "net_cents": 80757,
+              "spent_by_category": {
+                "groceries": 16084,
+                "health": 1990,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "shopping": 9000,
+                "subscriptions": 6029,
+                "transport": 15450
+              },
+              "income_by_category": {
+                "salary": 200200
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 16084,
+                "remaining_cents": 9916,
+                "used_pct": 61.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 9000,
+                "remaining_cents": 1000,
+                "used_pct": 90.0,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 9521,
+              "due_date": "2026-12-22"
+            }
+          },
+          "24": {
+            "date": "2026-12-24",
+            "bank_synced_through": "2026-12-23",
+            "bank_data_stale": false,
+            "balance_cents": 545394,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 23,
+              "income_cents": 200200,
+              "spent_cents": 131133,
+              "withdrawals_cents": 15000,
+              "net_cents": 69067,
+              "spent_by_category": {
+                "groceries": 18253,
+                "health": 1990,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "shopping": 9000,
+                "subscriptions": 6029,
+                "transport": 15450,
+                "utilities": 9521
+              },
+              "income_by_category": {
+                "salary": 200200
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 18253,
+                "remaining_cents": 7747,
+                "used_pct": 70.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 9000,
+                "remaining_cents": 1000,
+                "used_pct": 90.0,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 15450,
+                "remaining_cents": 4550,
+                "used_pct": 77.2,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "31": {
+            "date": "2026-12-31",
+            "bank_synced_through": "2026-12-30",
+            "bank_data_stale": false,
+            "balance_cents": 532910,
+            "month": "2026-12",
+            "month_to_date": {
+              "start": "2026-12-01",
+              "end": "2027-01-01",
+              "transaction_count": 26,
+              "income_cents": 200200,
+              "spent_cents": 143617,
+              "withdrawals_cents": 15000,
+              "net_cents": 56583,
+              "spent_by_category": {
+                "groceries": 24477,
+                "health": 1990,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "shopping": 9000,
+                "subscriptions": 6029,
+                "transport": 21710,
+                "utilities": 9521
+              },
+              "income_by_category": {
+                "salary": 200200
+              }
+            },
+            "cash_spent_month_cents": 2900,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 24477,
+                "remaining_cents": 1523,
+                "used_pct": 94.1,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 9000,
+                "remaining_cents": 1000,
+                "used_pct": 90.0,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 21710,
+                "remaining_cents": -1710,
+                "used_pct": 108.5,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6247,
+              "due_date": "2027-01-17"
+            }
+          },
+          "32": {
+            "date": "2027-01-01",
+            "bank_synced_through": "2026-12-31",
+            "bank_data_stale": false,
+            "balance_cents": 527700,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 0,
+              "income_cents": 0,
+              "spent_cents": 0,
+              "withdrawals_cents": 0,
+              "net_cents": 0,
+              "spent_by_category": {},
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 0,
+                "remaining_cents": 26000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6247,
+              "due_date": "2027-01-17"
+            }
+          },
+          "40": {
+            "date": "2027-01-09",
+            "bank_synced_through": "2027-01-08",
+            "bank_data_stale": false,
+            "balance_cents": 442444,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 7,
+              "income_cents": 0,
+              "spent_cents": 69756,
+              "withdrawals_cents": 20000,
+              "net_cents": -69756,
+              "spent_by_category": {
+                "groceries": 6787,
+                "housing": 55000,
+                "leisure": 1500,
+                "subscriptions": 999,
+                "transport": 5470
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 4500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 6787,
+                "remaining_cents": 19213,
+                "used_pct": 26.1,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 1500,
+                "remaining_cents": 13500,
+                "used_pct": 10.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 5470,
+                "remaining_cents": 14530,
+                "used_pct": 27.4,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6247,
+              "due_date": "2027-01-17"
+            }
+          },
+          "47": {
+            "date": "2027-01-16",
+            "bank_synced_through": "2027-01-15",
+            "bank_data_stale": false,
+            "balance_cents": 411614,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 14,
+              "income_cents": 0,
+              "spent_cents": 100586,
+              "withdrawals_cents": 20000,
+              "net_cents": -100586,
+              "spent_by_category": {
+                "groceries": 10277,
+                "health": 3030,
+                "housing": 55000,
+                "leisure": 3280,
+                "other": 14000,
+                "shopping": 3500,
+                "subscriptions": 6029,
+                "transport": 5470
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 4500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 10277,
+                "remaining_cents": 15723,
+                "used_pct": 39.5,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 3280,
+                "remaining_cents": 11720,
+                "used_pct": 21.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 3500,
+                "remaining_cents": 6500,
+                "used_pct": 35.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 5470,
+                "remaining_cents": 14530,
+                "used_pct": 27.4,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Power Demo",
+              "service_type": "electricity",
+              "amount_cents": 6247,
+              "due_date": "2027-01-17"
+            }
+          },
+          "50": {
+            "date": "2027-01-19",
+            "bank_synced_through": "2027-01-18",
+            "bank_data_stale": false,
+            "balance_cents": 400876,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 16,
+              "income_cents": 0,
+              "spent_cents": 111324,
+              "withdrawals_cents": 20000,
+              "net_cents": -111324,
+              "spent_by_category": {
+                "groceries": 14768,
+                "health": 3030,
+                "housing": 55000,
+                "leisure": 3280,
+                "other": 14000,
+                "shopping": 3500,
+                "subscriptions": 6029,
+                "transport": 5470,
+                "utilities": 6247
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 4500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 14768,
+                "remaining_cents": 11232,
+                "used_pct": 56.8,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 3280,
+                "remaining_cents": 11720,
+                "used_pct": 21.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 3500,
+                "remaining_cents": 6500,
+                "used_pct": 35.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 5470,
+                "remaining_cents": 14530,
+                "used_pct": 27.4,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "55": {
+            "date": "2027-01-24",
+            "bank_synced_through": "2027-01-23",
+            "bank_data_stale": false,
+            "balance_cents": 468456,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 21,
+              "income_cents": 75500,
+              "spent_cents": 119244,
+              "withdrawals_cents": 20000,
+              "net_cents": -43744,
+              "spent_by_category": {
+                "groceries": 19758,
+                "health": 3030,
+                "housing": 55000,
+                "leisure": 3280,
+                "other": 14000,
+                "shopping": 0,
+                "subscriptions": 6029,
+                "transport": 11900,
+                "utilities": 6247
+              },
+              "income_by_category": {
+                "salary": 75500
+              }
+            },
+            "cash_spent_month_cents": 4500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 19758,
+                "remaining_cents": 6242,
+                "used_pct": 76.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 3280,
+                "remaining_cents": 11720,
+                "used_pct": 21.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 11900,
+                "remaining_cents": 8100,
+                "used_pct": 59.5,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "62": {
+            "date": "2027-01-31",
+            "bank_synced_through": "2027-01-30",
+            "bank_data_stale": false,
+            "balance_cents": 462575,
+            "month": "2027-01",
+            "month_to_date": {
+              "start": "2027-01-01",
+              "end": "2027-02-01",
+              "transaction_count": 23,
+              "income_cents": 75500,
+              "spent_cents": 125125,
+              "withdrawals_cents": 20000,
+              "net_cents": -49625,
+              "spent_by_category": {
+                "groceries": 25639,
+                "health": 3030,
+                "housing": 55000,
+                "leisure": 3280,
+                "other": 14000,
+                "shopping": 0,
+                "subscriptions": 6029,
+                "transport": 11900,
+                "utilities": 6247
+              },
+              "income_by_category": {
+                "salary": 75500
+              }
+            },
+            "cash_spent_month_cents": 4500,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 25639,
+                "remaining_cents": 361,
+                "used_pct": 98.6,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 3280,
+                "remaining_cents": 11720,
+                "used_pct": 21.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 11900,
+                "remaining_cents": 8100,
+                "used_pct": 59.5,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "63": {
+            "date": "2027-02-01",
+            "bank_synced_through": "2027-01-31",
+            "bank_data_stale": false,
+            "balance_cents": 462575,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 0,
+              "income_cents": 0,
+              "spent_cents": 0,
+              "withdrawals_cents": 0,
+              "net_cents": 0,
+              "spent_by_category": {},
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 0,
+                "remaining_cents": 26000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "66": {
+            "date": "2027-02-04",
+            "bank_synced_through": "2027-02-03",
+            "bank_data_stale": false,
+            "balance_cents": 407575,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 1,
+              "income_cents": 0,
+              "spent_cents": 55000,
+              "withdrawals_cents": 0,
+              "net_cents": -55000,
+              "spent_by_category": {
+                "housing": 55000
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 0,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 0,
+                "remaining_cents": 26000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 0,
+                "remaining_cents": 15000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 0,
+                "remaining_cents": 20000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": null
+          },
+          "70": {
+            "date": "2027-02-08",
+            "bank_synced_through": "2027-02-07",
+            "bank_data_stale": false,
+            "balance_cents": 385047,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 8,
+              "income_cents": 0,
+              "spent_cents": 70528,
+              "withdrawals_cents": 10000,
+              "net_cents": -70528,
+              "spent_by_category": {
+                "groceries": 5009,
+                "housing": 55000,
+                "leisure": 3990,
+                "subscriptions": 999,
+                "transport": 5530
+              },
+              "income_by_category": {}
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 5009,
+                "remaining_cents": 20991,
+                "used_pct": 19.3,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 3990,
+                "remaining_cents": 11010,
+                "used_pct": 26.6,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 5530,
+                "remaining_cents": 14470,
+                "used_pct": 27.6,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 11479,
+              "due_date": "2027-02-22"
+            }
+          },
+          "73": {
+            "date": "2027-02-11",
+            "bank_synced_through": "2027-02-10",
+            "bank_data_stale": false,
+            "balance_cents": 418547,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 12,
+              "income_cents": 91900,
+              "spent_cents": 128928,
+              "withdrawals_cents": 10000,
+              "net_cents": -37028,
+              "spent_by_category": {
+                "groceries": 5009,
+                "housing": 55000,
+                "leisure": 7800,
+                "subscriptions": 3589,
+                "transport": 57530
+              },
+              "income_by_category": {
+                "salary": 91900
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 5009,
+                "remaining_cents": 20991,
+                "used_pct": 19.3,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 7800,
+                "remaining_cents": 7200,
+                "used_pct": 52.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 57530,
+                "remaining_cents": -37530,
+                "used_pct": 287.6,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 11479,
+              "due_date": "2027-02-22"
+            }
+          },
+          "78": {
+            "date": "2027-02-16",
+            "bank_synced_through": "2027-02-15",
+            "bank_data_stale": false,
+            "balance_cents": 411583,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 15,
+              "income_cents": 91900,
+              "spent_cents": 135892,
+              "withdrawals_cents": 10000,
+              "net_cents": -43992,
+              "spent_by_category": {
+                "groceries": 8033,
+                "housing": 55000,
+                "leisure": 9300,
+                "subscriptions": 6029,
+                "transport": 57530
+              },
+              "income_by_category": {
+                "salary": 91900
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 8033,
+                "remaining_cents": 17967,
+                "used_pct": 30.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 9300,
+                "remaining_cents": 5700,
+                "used_pct": 62.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 57530,
+                "remaining_cents": -37530,
+                "used_pct": 287.6,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              }
+            },
+            "next_bill_due": {
+              "vendor": "Gas Demo",
+              "service_type": "gas",
+              "amount_cents": 11479,
+              "due_date": "2027-02-22"
+            }
+          },
+          "90": {
+            "date": "2027-02-28",
+            "bank_synced_through": "2027-02-27",
+            "bank_data_stale": false,
+            "balance_cents": 455940,
+            "month": "2027-02",
+            "month_to_date": {
+              "start": "2027-02-01",
+              "end": "2027-03-01",
+              "transaction_count": 22,
+              "income_cents": 166300,
+              "spent_cents": 165935,
+              "withdrawals_cents": 10000,
+              "net_cents": 365,
+              "spent_by_category": {
+                "groceries": 15917,
+                "housing": 55000,
+                "leisure": 9300,
+                "subscriptions": 6029,
+                "transport": 68210,
+                "utilities": 11479
+              },
+              "income_by_category": {
+                "salary": 166300
+              }
+            },
+            "cash_spent_month_cents": 3000,
+            "budget": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 15917,
+                "remaining_cents": 10083,
+                "used_pct": 61.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 9300,
+                "remaining_cents": 5700,
+                "used_pct": 62.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 68210,
+                "remaining_cents": -48210,
+                "used_pct": 341.1,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              }
+            },
+            "next_bill_due": null
+          }
+        },
+        "months": {
+          "2026-12": {
+            "start": "2026-12-01",
+            "end": "2027-01-01",
+            "transaction_count": 27,
+            "income_cents": 200200,
+            "spent_cents": 148827,
+            "withdrawals_cents": 15000,
+            "net_cents": 51373,
+            "spent_by_category": {
+              "groceries": 24477,
+              "health": 1990,
+              "housing": 55000,
+              "leisure": 6890,
+              "other": 9000,
+              "shopping": 9000,
+              "subscriptions": 6029,
+              "transport": 26920,
+              "utilities": 9521
+            },
+            "income_by_category": {
+              "salary": 200200
+            },
+            "cash_spent_cents": 2900,
+            "refunds_cents": 0,
+            "budget_status": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 24477,
+                "remaining_cents": 1523,
+                "used_pct": 94.1,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 6890,
+                "remaining_cents": 8110,
+                "used_pct": 45.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 9000,
+                "remaining_cents": 1000,
+                "used_pct": 90.0,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 26920,
+                "remaining_cents": -6920,
+                "used_pct": 134.6,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              }
+            },
+            "as_seen_on_last_day": {
+              "income_cents": 200200,
+              "withdrawals_cents": 15000,
+              "spent_by_category": {
+                "groceries": 24477,
+                "health": 1990,
+                "housing": 55000,
+                "leisure": 6890,
+                "other": 9000,
+                "shopping": 9000,
+                "subscriptions": 6029,
+                "transport": 26920,
+                "utilities": 9521
+              }
+            }
+          },
+          "2027-01": {
+            "start": "2027-01-01",
+            "end": "2027-02-01",
+            "transaction_count": 23,
+            "income_cents": 75500,
+            "spent_cents": 125125,
+            "withdrawals_cents": 20000,
+            "net_cents": -49625,
+            "spent_by_category": {
+              "groceries": 25639,
+              "health": 3030,
+              "housing": 55000,
+              "leisure": 3280,
+              "other": 14000,
+              "shopping": 0,
+              "subscriptions": 6029,
+              "transport": 11900,
+              "utilities": 6247
+            },
+            "income_by_category": {
+              "salary": 75500
+            },
+            "cash_spent_cents": 4500,
+            "refunds_cents": 3500,
+            "budget_status": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 25639,
+                "remaining_cents": 361,
+                "used_pct": 98.6,
+                "level": "warning",
+                "thresholds_reached": [
+                  80
+                ]
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 3280,
+                "remaining_cents": 11720,
+                "used_pct": 21.9,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 11900,
+                "remaining_cents": 8100,
+                "used_pct": 59.5,
+                "level": "ok",
+                "thresholds_reached": []
+              }
+            },
+            "as_seen_on_last_day": {
+              "income_cents": 75500,
+              "withdrawals_cents": 20000,
+              "spent_by_category": {
+                "groceries": 25639,
+                "health": 3030,
+                "housing": 55000,
+                "leisure": 3280,
+                "other": 14000,
+                "shopping": 0,
+                "subscriptions": 6029,
+                "transport": 11900,
+                "utilities": 6247
+              }
+            }
+          },
+          "2027-02": {
+            "start": "2027-02-01",
+            "end": "2027-03-01",
+            "transaction_count": 22,
+            "income_cents": 166300,
+            "spent_cents": 165935,
+            "withdrawals_cents": 10000,
+            "net_cents": 365,
+            "spent_by_category": {
+              "groceries": 15917,
+              "housing": 55000,
+              "leisure": 9300,
+              "subscriptions": 6029,
+              "transport": 68210,
+              "utilities": 11479
+            },
+            "income_by_category": {
+              "salary": 166300
+            },
+            "cash_spent_cents": 3000,
+            "refunds_cents": 0,
+            "budget_status": {
+              "groceries": {
+                "limit_cents": 26000,
+                "spent_cents": 15917,
+                "remaining_cents": 10083,
+                "used_pct": 61.2,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "leisure": {
+                "limit_cents": 15000,
+                "spent_cents": 9300,
+                "remaining_cents": 5700,
+                "used_pct": 62.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "shopping": {
+                "limit_cents": 10000,
+                "spent_cents": 0,
+                "remaining_cents": 10000,
+                "used_pct": 0.0,
+                "level": "ok",
+                "thresholds_reached": []
+              },
+              "transport": {
+                "limit_cents": 20000,
+                "spent_cents": 68210,
+                "remaining_cents": -48210,
+                "used_pct": 341.1,
+                "level": "critical",
+                "thresholds_reached": [
+                  80,
+                  100
+                ]
+              }
+            },
+            "as_seen_on_last_day": {
+              "income_cents": 166300,
+              "withdrawals_cents": 10000,
+              "spent_by_category": {
+                "groceries": 15917,
+                "housing": 55000,
+                "leisure": 9300,
+                "subscriptions": 6029,
+                "transport": 68210,
+                "utilities": 11479
+              }
+            }
+          }
+        },
+        "cash_uploads": [
+          {
+            "day": 10,
+            "file": "simulation/datasets/cash/cash_B_01.csv",
+            "imported": 2,
+            "skipped_duplicates": 0,
+            "error_rows": [],
+            "status": "processed"
+          },
+          {
+            "day": 11,
+            "file": "simulation/datasets/cash/cash_B_01.csv",
+            "imported": 0,
+            "skipped_duplicates": 2,
+            "error_rows": [],
+            "status": "processed"
+          },
+          {
+            "day": 40,
+            "file": "simulation/datasets/cash/cash_B_02.json",
+            "imported": 2,
+            "skipped_duplicates": 0,
+            "error_rows": [
+              2,
+              3
+            ],
+            "status": "processed"
+          },
+          {
+            "day": 47,
+            "file": "simulation/datasets/cash/cash_B_03.csv",
+            "imported": 0,
+            "skipped_duplicates": 0,
+            "error_rows": [],
+            "status": "rejected"
+          },
+          {
+            "day": 70,
+            "file": "simulation/datasets/cash/cash_B_04.csv",
+            "imported": 2,
+            "skipped_duplicates": 0,
+            "error_rows": [],
+            "status": "processed"
+          }
+        ],
+        "threshold_events": [
+          {
+            "event_key": "B:2026-12:shopping:80",
+            "first_candidate_day": 19,
+            "date": "2026-12-19"
+          },
+          {
+            "event_key": "B:2026-12:groceries:80",
+            "first_candidate_day": 27,
+            "date": "2026-12-27"
+          },
+          {
+            "event_key": "B:2026-12:transport:100",
+            "first_candidate_day": 30,
+            "date": "2026-12-30"
+          },
+          {
+            "event_key": "B:2026-12:transport:80",
+            "first_candidate_day": 30,
+            "date": "2026-12-30"
+          },
+          {
+            "event_key": "B:2027-02:transport:100",
+            "first_candidate_day": 73,
+            "date": "2027-02-11"
+          },
+          {
+            "event_key": "B:2027-02:transport:80",
+            "first_candidate_day": 73,
+            "date": "2027-02-11"
+          }
+        ],
+        "threshold_events_missed_while_paused": [
+          {
+            "event_key": "B:2027-01:groceries:80",
+            "reached_on_day": 59,
+            "date": "2027-01-28",
+            "reason": "reached while proactive messages were paused; the month ended before the resume"
+          }
+        ],
+        "proactive": {
+          "wakes_total": 270,
+          "paused_days": [
+            58,
+            59,
+            60,
+            61,
+            62
+          ],
+          "wakes_per_day_changes": [
+            {
+              "day": 1,
+              "wakes_per_day": 3
+            }
+          ]
+        },
+        "reminders": [
+          {
+            "question_id": "T14",
+            "created_day": 50,
+            "description": "Send my invoices to the accountant",
+            "due_at": "2027-01-31T00:00:00",
+            "delivery": {
+              "day": 63,
+              "date": "2027-02-01",
+              "time": "09:00"
+            }
+          }
+        ],
+        "bills": [
+          {
+            "file": "simulation/documents/B/B_gas_bill_2026-10.pdf",
+            "upload_day": 2,
+            "route": "text",
+            "case": "normal",
+            "due_date": "2026-10-19",
+            "amount_cents": 4237
+          },
+          {
+            "file": "simulation/documents/B/B_electricity_bill_2026-11.pdf",
+            "upload_day": 3,
+            "route": "ocr",
+            "case": "normal",
+            "due_date": "2026-11-17",
+            "amount_cents": 6806
+          },
+          {
+            "file": "simulation/documents/B/B_gas_bill_2026-12.pdf",
+            "upload_day": 5,
+            "route": "text",
+            "case": "normal",
+            "due_date": "2026-12-22",
+            "amount_cents": 9521
+          },
+          {
+            "file": "simulation/documents/B/B_electricity_bill_2027-01.pdf",
+            "upload_day": 31,
+            "route": "ocr",
+            "case": "normal",
+            "due_date": "2027-01-17",
+            "amount_cents": 6247
+          },
+          {
+            "file": "simulation/documents/B/B_gas_bill_2027-02.pdf",
+            "upload_day": 67,
+            "route": "text",
+            "case": "normal",
+            "due_date": "2027-02-22",
+            "amount_cents": 11479
+          },
+          {
+            "file": "simulation/documents/B/B_bill_corrupt.pdf",
+            "upload_day": 75,
+            "route": "invalid",
+            "case": "corrupt",
+            "due_date": "2026-10-19",
+            "amount_cents": 4237
+          }
+        ],
+        "final_balance_cents": 455940
       }
     }
   }

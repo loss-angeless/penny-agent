@@ -382,7 +382,63 @@
       "profile_id": "A",
       "month": "2026-12",
       "category": "shopping",
-      "limit_cents": 25000
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "A_BUD_2027_01_ALIM",
+      "profile_id": "A",
+      "month": "2027-01",
+      "category": "groceries",
+      "limit_cents": 36000
+    },
+    {
+      "budget_id": "A_BUD_2027_01_TRAS",
+      "profile_id": "A",
+      "month": "2027-01",
+      "category": "transport",
+      "limit_cents": 12000
+    },
+    {
+      "budget_id": "A_BUD_2027_01_TEMP",
+      "profile_id": "A",
+      "month": "2027-01",
+      "category": "leisure",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "A_BUD_2027_01_ACQU",
+      "profile_id": "A",
+      "month": "2027-01",
+      "category": "shopping",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "A_BUD_2027_02_ALIM",
+      "profile_id": "A",
+      "month": "2027-02",
+      "category": "groceries",
+      "limit_cents": 36000
+    },
+    {
+      "budget_id": "A_BUD_2027_02_TRAS",
+      "profile_id": "A",
+      "month": "2027-02",
+      "category": "transport",
+      "limit_cents": 12000
+    },
+    {
+      "budget_id": "A_BUD_2027_02_TEMP",
+      "profile_id": "A",
+      "month": "2027-02",
+      "category": "leisure",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "A_BUD_2027_02_ACQU",
+      "profile_id": "A",
+      "month": "2027-02",
+      "category": "shopping",
+      "limit_cents": 15000
     }
   ],
   "proactive": {
@@ -397,5 +453,10 @@
     "wakes_per_day": 3,
     "report_days": 7,
     "response_preference": ""
+  },
+  "simulation": {
+    "start_date": "2026-12-01",
+    "duration_days": 90,
+    "last_date": "2027-02-28"
   }
 }

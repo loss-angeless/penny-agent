@@ -1,0 +1,30 @@
+% Penny slides: 10-minute slot, little text per slide (details are said aloud).
+% Red [TO MEASURE] / [TO CONFIRM] / FIGURE TO MAKE marks are filled after the
+% frozen-version runs (December 11). Build: latexmk -pdf main.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title[Penny]{Penny}
+\subtitle{A local personal finance agent on Telegram}
+\author[Loss AngeLess]{\texorpdfstring{%
+  Giuseppe Rudi \quad Lorenzo Bernardini\\
+  Luca Scanga \quad Eugenio Ielpa%
+}{Giuseppe Rudi, Lorenzo Bernardini, Luca Scanga, Eugenio Ielpa}}
+\institute{\toconfirm{course name} -- 2026--2027}
+\date{}
+
+\begin{document}
+\input{sections/01_title}
+\input{sections/02_penny}
+\input{sections/03_architecture}
+\input{sections/04_agent_loop}
+\input{sections/05_tools}
+\input{sections/06_documents}
+\input{sections/07_proactive}
+\input{sections/08_data}
+\input{sections/09_evaluation}
+\input{sections/10_demo}
+\input{sections/11_results}
+\input{sections/12_errors}
+\input{sections/13_conclusions}
+\input{sections/14_thanks}
+\end{document}

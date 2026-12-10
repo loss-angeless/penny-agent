@@ -1,0 +1,20 @@
+% Document ingestion. Source of truth: penny/documents/{extract,parse,pipeline,review}.py.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[ui box, text width=16mm] (up) at (0,0) {Bill\\\scriptsize PDF or photo};
+  \node[code box, text width=20mm] (txt) at (29,8) {PDF text};
+  \node[code box, text width=20mm] (ocr) at (29,-8) {OCR\\\scriptsize Tesseract};
+  \node[code box, text width=22mm] (parse) at (60,0) {Rule parser\\\scriptsize vendor, amount,\\dates, category};
+  \node[data box, text width=17mm] (pend) at (89,0) {Pending\\proposal};
+  \node[ui box, text width=19mm] (rev) at (115,0) {User review\\\scriptsize confirm / edit};
+  \node[data box, text width=17mm] (conf) at (141,0) {Confirmed\\bill};
+
+  \draw[flow arrow] (up) -- (txt.west);
+  \draw[flow arrow] (up) -- (ocr.west);
+  \draw[flow arrow] (txt.east) -- (parse);
+  \draw[flow arrow] (ocr.east) -- (parse);
+  \draw[flow arrow] (parse) -- (pend);
+  \draw[flow arrow] (pend) -- (rev);
+  \draw[flow arrow] (rev) -- (conf);
+  \node[font=\scriptsize, text=PennyGray, align=center, anchor=north] at (141,-8)
+    {balance unchanged:\\a bill is not a transaction};
+\end{tikzpicture}

@@ -1,0 +1,40 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{tikz}
+
+\input{../figures/penny_style}
+\newcommand{\figdir}{../figures}
+
+\setbeamercolor{structure}{fg=PennyTeal}
+\setbeamercolor{title}{fg=PennyNavy}
+\setbeamercolor{frametitle}{fg=PennyNavy}
+\setbeamercolor{normal text}{fg=PennyNavy,bg=white}
+\setbeamercolor{block title}{fg=PennyNavy,bg=PennyTeal!12}
+\setbeamercolor{block body}{fg=PennyGray,bg=PennyTeal!4}
+\setbeamerfont{title}{series=\bfseries,size=\LARGE}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamercolor[fg]{structure}\scriptsize
+  Penny\hspace{1em}\insertframenumber/\inserttotalframenumber
+  \hspace{1.5em}\vspace{0.8em}}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+
+% Short placeholder for table cells on slides.
+\newcommand{\tmcell}{\textcolor{TodoRed}{\textbf{--\,/\,--}}}
+
+% A big number with a short label under it (for stat rows).
+\newcommand{\statnum}[2]{%
+  \begin{minipage}[t]{0.3\textwidth}\centering
+    {\Huge\bfseries\color{PennyTeal}#1\par}\vspace{1mm}
+    {\small\color{PennyGray}#2\par}
+  \end{minipage}}
+
+\newcommand{\projectrepo}{loss-angeless/penny-agent}
+\newcommand{\projectrepourl}{https://github.com/loss-angeless/penny-agent}

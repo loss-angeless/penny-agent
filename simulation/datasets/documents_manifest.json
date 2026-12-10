@@ -1,14 +1,16 @@
 {
   "generated_by": "simulation/generate_documents.py",
   "documents_dir": "simulation/documents",
-  "note": "Labels come from the ledger (document_candidates.json and profile_<X>.json), not from OCR. PNG files are renders of a PDF without a text layer; their bytes depend on the PyMuPDF version.",
+  "note": "Bills only. Labels come from the ledger (document_candidates.json), not from extraction. route=text: selectable text layer; route=ocr: image-only scan; route=invalid: corrupt file. Scan bytes depend on the PyMuPDF version.",
   "documents": [
     {
-      "file": "simulation/documents/A/A_gas_bill_latest.pdf",
-      "labels_file": "simulation/documents/A/A_gas_bill_latest.labels.json",
+      "file": "simulation/documents/A/A_gas_bill_2026-10.pdf",
+      "labels_file": "simulation/documents/A/A_gas_bill_2026-10.labels.json",
       "profile_id": "A",
-      "format": "pdf",
-      "review": false,
+      "route": "text",
+      "case": "normal",
+      "upload_day": 2,
+      "review": true,
       "linked_transaction_id": "A_TX_0234",
       "labels": {
         "document_type": "bill",
@@ -19,14 +21,16 @@
         "due_date": "2026-10-21",
         "category": "utilities"
       },
-      "pdf_sha256": "3c18cf342964c5ee4037a3fc0f634d335ef08c371625b66efe549698e1d55d01"
+      "sha256": "3c18cf342964c5ee4037a3fc0f634d335ef08c371625b66efe549698e1d55d01"
     },
     {
-      "file": "simulation/documents/A/A_electricity_bill_latest.pdf",
-      "labels_file": "simulation/documents/A/A_electricity_bill_latest.labels.json",
+      "file": "simulation/documents/A/A_electricity_bill_2026-11.pdf",
+      "labels_file": "simulation/documents/A/A_electricity_bill_2026-11.labels.json",
       "profile_id": "A",
-      "format": "pdf",
-      "review": false,
+      "route": "ocr",
+      "case": "normal",
+      "upload_day": 3,
+      "review": true,
       "linked_transaction_id": "A_TX_0256",
       "labels": {
         "document_type": "bill",
@@ -37,50 +41,116 @@
         "due_date": "2026-11-22",
         "category": "utilities"
       },
-      "pdf_sha256": "abb0a9f09ea8de46e2991b8109b6da01a1f8eacfc33cf526f881db4c4438c3f3"
+      "sha256": null
     },
     {
-      "file": "simulation/documents/A/A_gas_bill_previous_scan.png",
-      "labels_file": "simulation/documents/A/A_gas_bill_previous_scan.labels.json",
+      "file": "simulation/documents/A/A_gas_bill_2026-12.pdf",
+      "labels_file": "simulation/documents/A/A_gas_bill_2026-12.labels.json",
       "profile_id": "A",
-      "format": "png",
+      "route": "ocr",
+      "case": "normal",
+      "upload_day": 4,
       "review": true,
-      "linked_transaction_id": "A_TX_0192",
+      "linked_transaction_id": "A_TX_9016",
       "labels": {
         "document_type": "bill",
         "service_type": "gas",
         "vendor": "Gas Demo",
-        "amount_cents": 3916,
-        "issue_date": "2026-07-31",
-        "due_date": "2026-08-20",
+        "amount_cents": 14775,
+        "issue_date": "2026-11-29",
+        "due_date": "2026-12-19",
         "category": "utilities"
       },
-      "pdf_sha256": null
+      "sha256": null
     },
     {
-      "file": "simulation/documents/A/A_grocery_receipt.pdf",
-      "labels_file": "simulation/documents/A/A_grocery_receipt.labels.json",
+      "file": "simulation/documents/A/A_water_bill_2026-12.pdf",
+      "labels_file": "simulation/documents/A/A_water_bill_2026-12.labels.json",
       "profile_id": "A",
-      "format": "pdf",
-      "review": false,
-      "linked_transaction_id": "A_TX_0262",
+      "route": "text",
+      "case": "missing_due_date",
+      "upload_day": 4,
+      "review": true,
+      "linked_transaction_id": "A_TX_9015",
       "labels": {
-        "document_type": "receipt",
-        "service_type": null,
-        "vendor": "Coop",
-        "amount_cents": 5449,
-        "issue_date": "2026-11-28",
+        "document_type": "bill",
+        "service_type": "water",
+        "vendor": "Water Demo",
+        "amount_cents": 4710,
+        "issue_date": "2026-11-27",
         "due_date": null,
-        "category": "groceries"
+        "category": "utilities"
       },
-      "pdf_sha256": "dd1d765d9ff41a7f00f9ae6ec23bffe5cd125a1b216f01d37192c4ac5a58ffb4"
+      "sha256": "58ec7e9b4e4e174a8d7811bd8842415038befe123046537b50b214589cb56cce"
     },
     {
-      "file": "simulation/documents/B/B_electricity_bill_latest.pdf",
-      "labels_file": "simulation/documents/B/B_electricity_bill_latest.labels.json",
+      "file": "simulation/documents/A/A_electricity_bill_2027-01.pdf",
+      "labels_file": "simulation/documents/A/A_electricity_bill_2027-01.labels.json",
+      "profile_id": "A",
+      "route": "text",
+      "case": "normal",
+      "upload_day": 32,
+      "review": true,
+      "linked_transaction_id": "A_TX_9044",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "electricity",
+        "vendor": "Power Demo",
+        "amount_cents": 6970,
+        "issue_date": "2026-12-29",
+        "due_date": "2027-01-18",
+        "category": "utilities"
+      },
+      "sha256": "7c669a58679a0a1e478ffc002889cc5d2d70af33fc7e12cec9a78fd90d692ba3"
+    },
+    {
+      "file": "simulation/documents/A/A_gas_bill_2027-02.pdf",
+      "labels_file": "simulation/documents/A/A_gas_bill_2027-02.labels.json",
+      "profile_id": "A",
+      "route": "ocr",
+      "case": "normal",
+      "upload_day": 62,
+      "review": true,
+      "linked_transaction_id": "A_TX_9065",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "gas",
+        "vendor": "Gas Demo",
+        "amount_cents": 16497,
+        "issue_date": "2027-01-28",
+        "due_date": "2027-02-17",
+        "category": "utilities"
+      },
+      "sha256": null
+    },
+    {
+      "file": "simulation/documents/B/B_gas_bill_2026-10.pdf",
+      "labels_file": "simulation/documents/B/B_gas_bill_2026-10.labels.json",
       "profile_id": "B",
-      "format": "pdf",
-      "review": false,
+      "route": "text",
+      "case": "normal",
+      "upload_day": 2,
+      "review": true,
+      "linked_transaction_id": "B_TX_0226",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "gas",
+        "vendor": "Gas Demo",
+        "amount_cents": 4237,
+        "issue_date": "2026-09-29",
+        "due_date": "2026-10-19",
+        "category": "utilities"
+      },
+      "sha256": "d442f869a8b4a2f13c7d0878d010d8b9c91dbbe28fa52960a54ba5639e249ca1"
+    },
+    {
+      "file": "simulation/documents/B/B_electricity_bill_2026-11.pdf",
+      "labels_file": "simulation/documents/B/B_electricity_bill_2026-11.labels.json",
+      "profile_id": "B",
+      "route": "ocr",
+      "case": "normal",
+      "upload_day": 3,
+      "review": true,
       "linked_transaction_id": "B_TX_0246",
       "labels": {
         "document_type": "bill",
@@ -91,13 +161,75 @@
         "due_date": "2026-11-17",
         "category": "utilities"
       },
-      "pdf_sha256": "b5304cd65386b038b0657d579bb92a173a83e469cff97b4461b5da7d5be850c5"
+      "sha256": null
     },
     {
-      "file": "simulation/documents/B/B_gas_bill_latest.pdf",
-      "labels_file": "simulation/documents/B/B_gas_bill_latest.labels.json",
+      "file": "simulation/documents/B/B_gas_bill_2026-12.pdf",
+      "labels_file": "simulation/documents/B/B_gas_bill_2026-12.labels.json",
       "profile_id": "B",
-      "format": "pdf",
+      "route": "text",
+      "case": "normal",
+      "upload_day": 5,
+      "review": true,
+      "linked_transaction_id": "B_TX_9020",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "gas",
+        "vendor": "Gas Demo",
+        "amount_cents": 9521,
+        "issue_date": "2026-12-02",
+        "due_date": "2026-12-22",
+        "category": "utilities"
+      },
+      "sha256": "3d654bb8bc1f759ef73b0dd2e70f381868fd8755f5809b088c25f569b6d54562"
+    },
+    {
+      "file": "simulation/documents/B/B_electricity_bill_2027-01.pdf",
+      "labels_file": "simulation/documents/B/B_electricity_bill_2027-01.labels.json",
+      "profile_id": "B",
+      "route": "ocr",
+      "case": "normal",
+      "upload_day": 31,
+      "review": true,
+      "linked_transaction_id": "B_TX_9039",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "electricity",
+        "vendor": "Power Demo",
+        "amount_cents": 6247,
+        "issue_date": "2026-12-28",
+        "due_date": "2027-01-17",
+        "category": "utilities"
+      },
+      "sha256": null
+    },
+    {
+      "file": "simulation/documents/B/B_gas_bill_2027-02.pdf",
+      "labels_file": "simulation/documents/B/B_gas_bill_2027-02.labels.json",
+      "profile_id": "B",
+      "route": "text",
+      "case": "normal",
+      "upload_day": 67,
+      "review": true,
+      "linked_transaction_id": "B_TX_9064",
+      "labels": {
+        "document_type": "bill",
+        "service_type": "gas",
+        "vendor": "Gas Demo",
+        "amount_cents": 11479,
+        "issue_date": "2027-02-02",
+        "due_date": "2027-02-22",
+        "category": "utilities"
+      },
+      "sha256": "8fe3b022d61ce809bd47ad43c905be43f952095e711c2a63c860cc11ed7159f2"
+    },
+    {
+      "file": "simulation/documents/B/B_bill_corrupt.pdf",
+      "labels_file": "simulation/documents/B/B_bill_corrupt.labels.json",
+      "profile_id": "B",
+      "route": "invalid",
+      "case": "corrupt",
+      "upload_day": 75,
       "review": false,
       "linked_transaction_id": "B_TX_0226",
       "labels": {
@@ -109,25 +241,7 @@
         "due_date": "2026-10-19",
         "category": "utilities"
       },
-      "pdf_sha256": "d442f869a8b4a2f13c7d0878d010d8b9c91dbbe28fa52960a54ba5639e249ca1"
-    },
-    {
-      "file": "simulation/documents/B/B_software_invoice.pdf",
-      "labels_file": "simulation/documents/B/B_software_invoice.labels.json",
-      "profile_id": "B",
-      "format": "pdf",
-      "review": true,
-      "linked_transaction_id": "B_TX_0243",
-      "labels": {
-        "document_type": "invoice",
-        "service_type": null,
-        "vendor": "Cloud Software Demo",
-        "amount_cents": 2440,
-        "issue_date": "2026-11-12",
-        "due_date": "2026-11-12",
-        "category": "subscriptions"
-      },
-      "pdf_sha256": "b111b7cb99610661608e333eddfd1ec5619dd5617732f8e08b8cf92ee643b3e6"
+      "sha256": "350332999fde520bb360e95988f4481d44cd42dd7e9b3c899ae6caa092c0827d"
     }
   ]
 }

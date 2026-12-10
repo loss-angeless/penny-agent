@@ -1,4 +1,4 @@
-"""One command for the whole A/B check: documents, both simulations, scoring and a short summary.
+"""One command for the whole A/B model check: documents, both 90-day simulations, checks, scoring and a short summary.
 
 Run from the project root, with Ollama running:
 
@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 
 from simulation import generate_documents
+from simulation.check_run import check_run
 from simulation.evaluate_questions import QUESTIONS, TRUTH, evaluate, run_profile, summary
 from simulation.runner import run
 
@@ -29,22 +30,24 @@ def load_events(run_dir):
     return events if isinstance(events, list) else events.get("events", [])
 
 
-def run_lines(run_dir):
+def run_lines(run_dir, truth):
     events = load_events(run_dir)
-    balances = [e for e in events if "expected_balance_cents" in e]
-    uploads = Counter((e.get("document_evaluation") or {}).get("status", "?")
-                      for e in events if e["type"] == "upload_document")
-    checkins = [(e["day"], e.get("feature", "unknown"), e["response"].get("status")) for e in events if e["type"] == "checkin"]
-    sent = [(e["day"], e.get("feature", "unknown")) for e in events if e["type"] == "checkin" and e["response"].get("status") == "recorded"]
-    errors = [e for e in events if "error" in e]
+    report = check_run(Path(run_dir), truth)
+    uploads = Counter(e.get("extraction_route", "?") for e in events if e["type"] == "upload_document")
+    wakes = [e for e in events if e["type"] == "proactive_wake"]
+    decisions = Counter((e.get("response") or {}).get("decision") or (e.get("response") or {}).get("status", "?")
+                        for e in wakes)
+    sent = sum(len(e.get("messages") or []) for e in wakes)
+    checks = report["checks"]
+    failed = [c["check"] for c in checks if c["status"] == "FAIL"]
     return [
-        f"### Profile {run_profile(Path(run_dir))} — `{Path(run_dir).name}`",
-        f"- Balance checks passed: **{sum(bool(e.get('passed')) for e in balances)}/{len(balances)}**",
-        f"- Documents uploaded: {sum(uploads.values())} ({', '.join(f'{k}: {v}' for k, v in uploads.items())})",
-        "- Check-in by day and category: " + ", ".join(f"{day}/{feature}={status}" for day, feature, status in sorted(checkins)
-                                         if status != "no_candidate") + " (other days: no_candidate)",
-        f"- Check-in messages sent on days: {sent}",
-        f"- Events with errors: {len(errors)}",
+        f"### Profile {report['profile']} — `{Path(run_dir).name}` (days 1-{report['last_day']})",
+        f"- Checks against the ground truth: **{sum(c['status'] == 'PASS' for c in checks)}/"
+        f"{sum(c['status'] != 'SKIP' for c in checks)} passed**" + (f"; failed: {', '.join(failed)}" if failed else ""),
+        f"- Bills uploaded by route: {', '.join(f'{k}: {v}' for k, v in sorted(uploads.items())) or 'none'}",
+        f"- Proactive wakes: {len(wakes)} ({', '.join(f'{k}: {v}' for k, v in decisions.most_common())}); "
+        f"messages delivered: {sent}",
+        f"- Events with errors: {sum('error' in e for e in events)}",
     ]
 
 
@@ -55,9 +58,9 @@ def write_summary(run_dirs, output_dir):
     totals = summary(rows)
     lines = ["# Penny simulation summary", ""]
     for run_dir in run_dirs:
-        lines += run_lines(run_dir) + [""]
+        lines += run_lines(run_dir, truth) + [""]
     lines += [
-        "### Standard questions",
+        "### Questions",
         f"- Expected tool called: **{totals['tool_ok']}/{totals['questions']}**",
         f"- Answers with every expected fact: **{totals['all_facts_found']}/{totals['with_facts']}**",
         f"- Guardrail decision as expected: **{totals['guardrail_ok']}/{totals['questions']}**; "
@@ -90,7 +93,7 @@ def main(argv=None):
         generate_documents.generate()
         run_dirs = []
         for profile_id, config in CONFIGS.items():
-            print(f"Running profile {profile_id} (a few minutes with the model)...")
+            print(f"Running profile {profile_id} (90 days with the model, see the README for the time)...")
             run_dirs.append(Path(run(config)))
     print(write_summary(run_dirs, run_dirs[0].parent))
     print(f"Saved: {run_dirs[0].parent / 'summary.md'}")

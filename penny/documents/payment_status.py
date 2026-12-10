@@ -1,4 +1,5 @@
 """Explicit payment-status updates for confirmed bills."""
+from datetime import date
 import re
 
 
@@ -7,6 +8,52 @@ SERVICE_TERMS = {
     "gas": re.compile(r"(?i)\b(?:gas|metano)\b"),
     "water": re.compile(r"(?i)\b(?:water|acqua)\b"),
 }
+MONTHS = {
+    "january": 1, "jan": 1, "gennaio": 1, "gen": 1,
+    "february": 2, "feb": 2, "febbraio": 2,
+    "march": 3, "mar": 3, "marzo": 3,
+    "april": 4, "apr": 4, "aprile": 4,
+    "may": 5, "maggio": 5,
+    "june": 6, "jun": 6, "giugno": 6,
+    "july": 7, "jul": 7, "luglio": 7, "lug": 7,
+    "august": 8, "aug": 8, "agosto": 8,
+    "september": 9, "sep": 9, "sept": 9, "settembre": 9, "set": 9,
+    "october": 10, "oct": 10, "ottobre": 10, "ott": 10,
+    "november": 11, "nov": 11, "novembre": 11,
+    "december": 12, "dec": 12, "dicembre": 12, "dic": 12,
+}
+MONTH_PATTERN = "|".join(sorted(MONTHS, key=len, reverse=True))
+DEADLINE_DATE = re.compile(
+    rf"(?i)\b(?:scadenza(?:\s+(?:il|del|al))?|due\s+date(?:\s+(?:is|of|on))?|"
+    rf"due(?:\s+on)?)\s*(?:the\s+)?"
+    rf"(?:(?P<day_first>\d{{1,2}})[/\-.](?P<month_num>\d{{1,2}})"
+    rf"(?:[/\-.](?P<year_num>\d{{4}}))?|"
+    rf"(?:(?P<day>\d{{1,2}})\s+(?P<month>{MONTH_PATTERN})|"
+    rf"(?P<month_first>{MONTH_PATTERN})\s+(?P<day_after>\d{{1,2}}))"
+    rf"(?:,?\s+(?P<year>\d{{4}}))?)\b"
+)
+
+
+def _referenced_due_date(text):
+    match = DEADLINE_DATE.search(text)
+    if not match:
+        return None
+
+    if match.group("day_first"):
+        day = int(match.group("day_first"))
+        month = int(match.group("month_num"))
+        year = int(match.group("year_num")) if match.group("year_num") else None
+    else:
+        day = int(match.group("day") or match.group("day_after"))
+        month_name = match.group("month") or match.group("month_first")
+        month = MONTHS[month_name.casefold()]
+        year = int(match.group("year")) if match.group("year") else None
+
+    try:
+        date(year or 2000, month, day)
+    except ValueError:
+        return None
+    return month, day, year
 
 
 def record_bill_payment_status(db, profile_id, document_id, payment_status):
@@ -42,6 +89,7 @@ def record_bill_payment_status_by_reference(db, profile_id, reference, payment_s
         return {"error": "invalid_payment_status"}
 
     text = " ".join(reference.casefold().split())
+    due_date = _referenced_due_date(text)
     services = {
         service for service, pattern in SERVICE_TERMS.items() if pattern.search(text)
     }
@@ -62,6 +110,15 @@ def record_bill_payment_status_by_reference(db, profile_id, reference, payment_s
         row for row in rows
         if (not services or row["service_type"] in services)
         and (not vendors or " ".join((row["vendor"] or "").casefold().split()) in vendors)
+        and (
+            due_date is None
+            or (
+                row["due_date"] is not None
+                and (stored_date := date.fromisoformat(row["due_date"])).month == due_date[0]
+                and stored_date.day == due_date[1]
+                and (due_date[2] is None or stored_date.year == due_date[2])
+            )
+        )
     ]
     if not matches:
         return {"error": "bill_not_found"}

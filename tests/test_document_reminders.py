@@ -79,11 +79,36 @@ class DocumentReminderTests(unittest.TestCase):
             ["due-today", "unpaid", "due-soon"],
         )
         self.assertEqual(events[0]["source"], "documents")
-        self.assertEqual(events[0]["event_id"], "deadline:due-today:2026-12-05")
+        self.assertEqual(events[0]["event_id"], "deadline:due-today:2026-12-05:stage-1")
         self.assertEqual(events[1]["facts"]["days_until_due"], 2)
+        self.assertEqual(events[1]["facts"]["reminder_stage_days"], 3)
         self.assertEqual(events[0]["facts"]["payment_status"], "unknown")
         self.assertEqual(events[1]["facts"]["payment_status"], "unpaid")
         self.assertEqual(events[2]["facts"]["days_until_due"], 7)
+        self.assertEqual(events[2]["facts"]["reminder_stage_days"], 7)
+
+    def test_selects_first_due_milestone_and_catches_up_to_latest_missed_stage(self):
+        self.add_document("seven-days", "2026-12-12")
+        self.add_document("six-days", "2026-12-11")
+        self.add_document("three-days", "2026-12-08")
+        self.add_document("two-days", "2026-12-07")
+        self.add_document("one-day", "2026-12-06")
+        self.add_document("due-today", "2026-12-05")
+
+        events = asyncio.run(DocumentReminderProvider().collect(self.context()))
+
+        stages = {
+            event["facts"]["document_id"]: event["facts"]["reminder_stage_days"]
+            for event in events
+        }
+        self.assertEqual(stages, {
+            "seven-days": 7,
+            "six-days": 7,
+            "three-days": 3,
+            "two-days": 3,
+            "one-day": 1,
+            "due-today": 1,
+        })
 
     def test_event_ids_are_stable_across_collections(self):
         self.add_document("same-doc", "2026-12-07")

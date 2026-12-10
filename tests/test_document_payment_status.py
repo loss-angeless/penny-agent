@@ -10,24 +10,28 @@ from penny.agent import evidence
 from penny.agent.graph import Conversation, build_graph
 from penny.agent.guardrails import Guardrail, explicit_bill_payment_status
 from penny.agent.tools.document_tools import document_tools
-from penny.documents.payment_status import record_bill_payment_status
+from penny.documents.payment_status import (
+    record_bill_payment_status,
+    record_bill_payment_status_by_reference,
+)
 from penny.storage.db import PennyDB
 from tests.test_finance_graph import FakeGuard, FakeModel
 from tests.test_finance_repository import db
 
 
-def save_bill(db, tmp_path, profile_id, document_id, status='confirmed', vendor='Power Demo'):
+def save_bill(db, tmp_path, profile_id, document_id, status='confirmed', vendor='Power Demo',
+              service_type='electricity', due_date='2026-11-22'):
     path = tmp_path / f'{document_id}.pdf'
     path.write_bytes(b'%PDF')
     db.save_document({
         'document_id': document_id,
         'profile_id': profile_id,
         'document_type': 'bill',
-        'service_type': 'electricity',
+        'service_type': service_type,
         'vendor': vendor,
         'amount_cents': 9159,
         'issue_date': '2026-11-02',
-        'due_date': '2026-11-22',
+        'due_date': due_date,
         'category': 'utilities',
         'file_path': str(path),
         'file_sha256': hashlib.sha256(document_id.encode()).hexdigest(),
@@ -190,6 +194,53 @@ def test_ambiguous_explicit_payment_statement_asks_for_a_specific_bill(db, tmp_p
     assert result['tool_trace'][0]['name'] == 'set_bill_payment_status'
     assert db.get_document('bill-a')['payment_status'] == 'unknown'
     assert db.get_document('bill-b')['payment_status'] == 'unknown'
+
+
+@pytest.mark.parametrize("deadline", [
+    "21 novembre",
+    "21 novembre 2026",
+    "21/11/2026",
+    "November 21, 2026",
+])
+def test_due_date_in_payment_statement_disambiguates_same_vendor_bills(db, tmp_path, deadline):
+    save_bill(db, tmp_path, 'A', 'october-gas', vendor='Gas Demo',
+              service_type='gas', due_date='2026-10-21')
+    save_bill(db, tmp_path, 'A', 'november-gas', vendor='Gas Demo',
+              service_type='gas', due_date='2026-11-21')
+
+    result = record_bill_payment_status_by_reference(
+        db, 'A',
+        f'Ho pagato la bolletta del gas di Gas Demo con scadenza il {deadline}.',
+        'paid',
+    )
+
+    assert result == {'payment_status': 'paid', 'changed': True}
+    assert db.get_document('october-gas')['payment_status'] == 'unknown'
+    assert db.get_document('november-gas')['payment_status'] == 'paid'
+
+
+def test_agent_records_payment_for_bill_selected_by_due_date(db, tmp_path):
+    save_bill(db, tmp_path, 'A', 'october-gas', vendor='Gas Demo',
+              service_type='gas', due_date='2026-10-21')
+    save_bill(db, tmp_path, 'A', 'november-gas', vendor='Gas Demo',
+              service_type='gas', due_date='2026-11-21')
+    tools = document_tools(
+        db, 'A', {'date': date(2026, 12, 1)}, allow_payment_updates=True
+    )
+    graph = build_graph(
+        {}, tools, model=FakeModel('get_document_info', {}),
+        guard_model=FakeGuard(),
+    )
+
+    result = asyncio.run(Conversation(graph).ask(
+        'Ho pagato la bolletta del gas di Gas Demo con scadenza il 21 novembre 2026.',
+        date(2026, 12, 1),
+    ))
+
+    assert result['text'] == 'Ho registrato la bolletta come pagata.'
+    assert result['tool_trace'][0]['name'] == 'set_bill_payment_status'
+    assert db.get_document('october-gas')['payment_status'] == 'unknown'
+    assert db.get_document('november-gas')['payment_status'] == 'paid'
 
 
 def test_utility_document_type_alias_finds_bills_and_invalid_type_is_explicit(db, tmp_path):

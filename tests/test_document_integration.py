@@ -107,9 +107,14 @@ def test_document_provider_is_registered_and_uses_its_own_category(db, tmp_path)
     assert events[0]['facts']['amount_display'] == '96.00 EUR'
 
 
-def test_document_deadline_uses_shared_outbox_once_per_day(db, tmp_path):
+def test_document_deadline_sends_at_seven_three_and_one_days(db, tmp_path):
     proposal, _ = create_document(db, tmp_path)
     DocumentPipeline(db, 'A').confirm(proposal['document_id'], {})
+    with db.connection:
+        db.connection.execute(
+            'UPDATE documents SET due_date=? WHERE document_id=?',
+            ('2026-12-08', proposal['document_id']),
+        )
     path = tmp_path / 'state.db'
     target = PennyDB(path)
     db.connection.backup(target.connection)
@@ -125,7 +130,8 @@ def test_document_deadline_uses_shared_outbox_once_per_day(db, tmp_path):
     engine = CentralProactive(db, 'A', path, SelectDeadline(), providers=providers)
     first = asyncio.run(engine.wake(now))
     assert first['decision'] == 'ready'
-    assert first['candidates'][0]['facts']['due_date'] == '2026-12-05'
+    assert first['candidates'][0]['facts']['due_date'] == '2026-12-08'
+    assert first['candidates'][0]['facts']['reminder_stage_days'] == 7
     assert first['selected_ids'] == [first['candidate_ids'][0]]
     repeated = asyncio.run(engine.wake(now.replace(hour=10)))
     assert first['outbox_id']
@@ -142,6 +148,75 @@ def test_document_deadline_uses_shared_outbox_once_per_day(db, tmp_path):
     assert after_restart['outbox_id'] is None
     assert asyncio.run(resumed.deliver(now.replace(hour=11), send)) == []
     assert messages == ['Synthetic bill deadline']
+
+    missed_repeat = asyncio.run(resumed.wake(now.replace(day=2)))
+    assert missed_repeat['candidate_ids'] == []
+    three_days_before = asyncio.run(resumed.wake(now.replace(day=5)))
+    assert three_days_before['decision'] == 'ready'
+    assert three_days_before['candidates'][0]['facts']['reminder_stage_days'] == 3
+    assert three_days_before['candidate_ids'][0] != first['candidate_ids'][0]
+    assert asyncio.run(resumed.deliver(now.replace(day=5), send))[0]['status'] == 'sent'
+
+    missed_repeat = asyncio.run(resumed.wake(now.replace(day=6)))
+    assert missed_repeat['candidate_ids'] == []
+    one_day_before = asyncio.run(resumed.wake(now.replace(day=7)))
+    assert one_day_before['decision'] == 'ready'
+    assert one_day_before['candidates'][0]['facts']['reminder_stage_days'] == 1
+    assert one_day_before['candidate_ids'][0] != three_days_before['candidate_ids'][0]
+    assert asyncio.run(resumed.deliver(now.replace(day=7), send))[0]['status'] == 'sent'
+    assert messages == [
+        'Synthetic bill deadline',
+        'Synthetic bill deadline',
+        'Synthetic bill deadline',
+    ]
+
+
+def test_legacy_daily_delivery_counts_as_seven_day_stage(db, tmp_path):
+    proposal, _ = create_document(db, tmp_path)
+    DocumentPipeline(db, 'A').confirm(proposal['document_id'], {})
+    due_date = '2026-12-12'
+    with db.connection:
+        db.connection.execute(
+            'UPDATE documents SET due_date=? WHERE document_id=?',
+            (due_date, proposal['document_id']),
+        )
+    path = tmp_path / 'state.db'
+    target = PennyDB(path)
+    db.connection.backup(target.connection)
+    target.close()
+
+    class SelectDeadline:
+        async def choose(self, candidates, day, stale, last_sync):
+            return {'status': 'ready', 'event_id': candidates[0]['event_id'],
+                    'message': 'Synthetic bill deadline'}
+
+    engine_db = PennyDB(path)
+    try:
+        engine = CentralProactive(
+            engine_db, 'A', path, SelectDeadline(),
+            providers=[DocumentReminderProvider()],
+        )
+        legacy_event = (
+            f'documents:deadline:{proposal["document_id"]}:{due_date}:2026-12-06'
+        )
+        with engine_db.connection:
+            engine_db.connection.execute(
+                'INSERT INTO central_handled(account_id,event_id,status) VALUES (?,?,?)',
+                ('A', legacy_event, 'sent'),
+            )
+
+        after_legacy_delivery = asyncio.run(engine.wake(
+            datetime(2026, 12, 7, 9, tzinfo=ZoneInfo('Europe/Rome'))
+        ))
+        assert after_legacy_delivery['candidate_ids'] == []
+
+        three_day_stage = asyncio.run(engine.wake(
+            datetime(2026, 12, 9, 9, tzinfo=ZoneInfo('Europe/Rome'))
+        ))
+        assert three_day_stage['decision'] == 'ready'
+        assert three_day_stage['candidates'][0]['facts']['reminder_stage_days'] == 3
+    finally:
+        engine_db.close()
 
 
 def test_paid_before_delivery_suppresses_alert_and_requeues_other_items(db, tmp_path):

@@ -1,3 +1,5 @@
 # Generated datasets must keep their bytes for the manifest hashes.
 simulation/datasets/*.csv text eol=lf
 simulation/datasets/*.json text eol=lf
+simulation/datasets/**/*.csv text eol=lf
+simulation/datasets/**/*.json text eol=lf

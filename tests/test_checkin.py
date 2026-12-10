@@ -83,7 +83,7 @@ class CheckinTests(unittest.TestCase):
             wakes = [x['response'] for x in events if x['type'] == 'proactive_wake']
             selected = [ident for wake in wakes for ident in wake['selected_ids']]
             self.assertIn('finance:same', selected)
-            self.assertIn('documents:same:2026-12-01', selected)
+            self.assertIn('documents:same', selected)
 
 
 if __name__ == '__main__':

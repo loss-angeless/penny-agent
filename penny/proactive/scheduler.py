@@ -64,8 +64,6 @@ class CentralProactive:
             try:
                 item = normalize_candidate(value, allow_legacy=True)
 
-                if item.get('source') == 'documents':
-                    item['event_id'] += ':' + now.date().isoformat()
 
                 if not self.known(item['event_id']):
                     items.append(item)

@@ -408,3 +408,83 @@ def test_budget_alert_survives_model_silence(tmp_path, model_failure):
     assert repeated['outbox_id'] is None
 
     db.close()
+
+def test_document_deadline_deduplication_across_days(tmp_path):
+    class Select:
+        async def choose(self, candidates, day, stale, last_sync):
+            return {
+                'status': 'ready',
+                'event_id': candidates[0]['event_id'],
+                'message': 'Gas bill deadline.'
+            }
+
+    db = make_db()
+
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Select(), providers=[]
+    )
+
+    event = {
+        'source': 'documents',
+        'feature': 'documents',
+        'event_id': 'deadline:gas:2026-12-19',
+        'facts': {
+            'document_id': 'gas',
+            'due_date': '2026-12-19',
+            'amount_display': '147.75 EUR',
+            'days_until_due': 7
+        }
+    }
+
+    now = datetime(
+        2026, 12, 12, 9,
+        tzinfo=ZoneInfo('Europe/Rome')
+    )
+
+    result = finish(engine.wake(
+        now, manual_candidates=[event]
+    ))
+
+    assert result['outbox_id']
+    assert result['selected_ids'] == [
+        'documents:deadline:gas:2026-12-19'
+    ]
+
+    messages = []
+
+    async def send(text):
+        messages.append(text)
+
+    assert finish(engine.deliver(now, send))[0]['status'] == 'sent'
+
+    # Restart the scheduler and check the following six days.
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Select(), providers=[]
+    )
+
+    for day in range(1, 7):
+        event['facts']['days_until_due'] = 7 - day
+
+        repeated = finish(engine.wake(
+            now + timedelta(days=day),
+            manual_candidates=[event]
+        ))
+
+        assert repeated['outbox_id'] is None
+
+    assert len(messages) == 1
+
+    # A different bill deadline must remain eligible.
+    event['event_id'] = 'deadline:gas:2026-12-20'
+    event['facts']['due_date'] = '2026-12-20'
+
+    result = finish(engine.wake(
+        now + timedelta(days=6),
+        manual_candidates=[event]
+    ))
+
+    assert result['outbox_id']
+
+    db.close()

@@ -262,3 +262,78 @@ def test_bank_sync_uses_previous_day_and_recovers(tmp_path, monkeypatch):
     assert calls == ['2026-12-04', '2026-12-04']
     assert Autonomy(db, 'A').state()['last_sync_day'] == '2026-12-04'
     db.close()
+
+@pytest.mark.parametrize('model_failure', [False, True])
+def test_budget_alert_survives_model_silence(tmp_path, model_failure):
+    class Decider:
+        async def choose(self, candidates, day, stale, last_sync):
+            if model_failure:
+                raise RuntimeError('Model unavailable')
+
+            return {'status': 'skipped'}
+
+    db = make_db()
+
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Decider(), providers=[]
+    )
+
+    event = {
+        'source': 'finance',
+        'feature': 'budget',
+        'event_id': 'A:2026-12:shopping:80',
+        'facts': {
+            'type': 'budget_alert',
+            'category': 'shopping',
+            'month': '2026-12',
+            'threshold_pct': 80,
+            'spent_display': '85.00 EUR',
+            'limit_display': '100.00 EUR',
+            'remaining_display': '15.00 EUR'
+        }
+    }
+
+    optional = {
+        'source': 'observation',
+        'event_id': 'optional',
+        'facts': {'value': 1}
+    }
+
+    now = datetime(
+        2026, 12, 20, 9,
+        tzinfo=ZoneInfo('Europe/Rome')
+    )
+
+    result = finish(engine.wake(
+        now, manual_candidates=[event, optional]
+    ))
+
+    assert result['outbox_id']
+    assert result['selected_ids'] == [
+        'finance:A:2026-12:shopping:80'
+    ]
+
+    messages = []
+
+    async def send(text):
+        messages.append(text)
+
+    delivery = finish(engine.deliver(now, send))
+
+    assert delivery[0]['status'] == 'sent'
+    assert len(messages) == 1
+    assert 'shopping' in messages[0]
+    assert '80%' in messages[0]
+    assert '85.00 EUR' in messages[0]
+    assert '100.00 EUR' in messages[0]
+    assert '15.00 EUR' in messages[0]
+
+    repeated = finish(engine.wake(
+        now + timedelta(days=1),
+        manual_candidates=[event, optional]
+    ))
+
+    assert repeated['outbox_id'] is None
+
+    db.close()

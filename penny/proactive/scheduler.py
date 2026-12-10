@@ -40,91 +40,274 @@ class CentralProactive:
         settings = self.store.state()
         if not settings['enabled']:
             return {'status': 'paused'}
-        context = CheckContext(self.account_id, now.date(), self.database, stale, last_sync, stale)
+
+        context = CheckContext(
+            self.account_id, now.date(), self.database,
+            stale, last_sync, stale
+        )
+
         candidates, errors = [], []
+
         for provider in self.providers:
             try:
                 candidates.extend(await provider.collect(context))
             except Exception as exc:
-                errors.append(f'{type(provider).__name__}: {type(exc).__name__}')
+                errors.append(
+                    f'{type(provider).__name__}: {type(exc).__name__}'
+                )
+
         candidates.extend(manual_candidates)
+
         items = []
+
         for value in candidates:
             try:
                 item = normalize_candidate(value, allow_legacy=True)
+
                 if item.get('source') == 'documents':
                     item['event_id'] += ':' + now.date().isoformat()
+
                 if not self.known(item['event_id']):
                     items.append(item)
+
             except ValueError:
                 errors.append('invalid_candidate')
-        reminders = [r for r in self.store.due(now) if not self.known('reminder:' + r['reminder_id'])]
+
+        # Budget alerts are mandatory and use verified provider facts.
+        budget_messages = {}
+
+        for item in items:
+            facts = item['facts']
+
+            if (
+                item.get('source') == 'finance'
+                and item.get('feature') == 'budget'
+                and facts.get('type') == 'budget_alert'
+            ):
+                budget_messages[item['event_id']] = (
+                    f"Budget alert: {facts['category']} "
+                    f"({facts['month']}) has reached the "
+                    f"{facts['threshold_pct']}% threshold.\n"
+                    f"Spent: {facts['spent_display']}\n"
+                    f"Limit: {facts['limit_display']}\n"
+                    f"Remaining: {facts['remaining_display']}"
+                )
+
+        optional_items = [
+            item for item in items
+            if item['event_id'] not in budget_messages
+        ]
+
+        reminders = [
+            r for r in self.store.due(now)
+            if not self.known('reminder:' + r['reminder_id'])
+        ]
+
         decision = {'status': 'no_candidate'}
-        if items or hasattr(self.decider, 'model'):
+
+        if optional_items or hasattr(self.decider, 'model'):
             try:
                 from penny.proactive.decision import ProactiveDecision
+
                 if isinstance(self.decider, ProactiveDecision):
                     from penny.agent.tools.finance_tools import finance_tools
                     from penny.agent.tools.document_tools import document_tools
                     from penny.agent.tools.skills_tools import read_skill
                     from penny.core.preferences import Preferences
-                    budget = Preferences(self.db, self.account_id).state('budget')['enabled']
+
+                    budget = Preferences(
+                        self.db, self.account_id
+                    ).state('budget')['enabled']
+
                     history = self.store.history()
+
                     delivered = self.db.connection.execute(
-                        "SELECT message FROM central_outbox WHERE account_id=? AND status='sent' ORDER BY rowid DESC LIMIT 15",
-                        (self.account_id,)).fetchall()
+                        "SELECT message FROM central_outbox "
+                        "WHERE account_id=? AND status='sent' "
+                        "ORDER BY rowid DESC LIMIT 15",
+                        (self.account_id,)
+                    ).fetchall()
+
                     self.decider.known = self.known
+
                     self.decider.wake_context = {
-                        'local_time': now.isoformat(), 'report_days': settings['report_days'],
-                        'budget_enabled': bool(budget), 'style': settings['response_preference'],
-                        'recent_checks': [{'time': row['occurred_at'], 'decision': row['details']['decision'],
-                                           'tools': row['details'].get('tool_trace', []),
-                                           'facts': row['details'].get('selected_facts', [])[:3]} for row in history],
+                        'local_time': now.isoformat(),
+                        'report_days': settings['report_days'],
+                        'budget_enabled': bool(budget),
+                        'style': settings['response_preference'],
+                        'recent_checks': [
+                            {
+                                'time': row['occurred_at'],
+                                'decision': row['details']['decision'],
+                                'tools': row['details'].get('tool_trace', []),
+                                'facts': row['details'].get(
+                                    'selected_facts', []
+                                )[:3]
+                            }
+                            for row in history
+                        ],
                         'delivered': [row[0][:240] for row in delivered],
                     }
+
                     clock = {'date': now.date()}
-                    self.decider.wake_tools = finance_tools(self.db, None, self.account_id, clock) + document_tools(self.db, self.account_id, clock) + [read_skill]
+
+                    self.decider.wake_tools = (
+                        finance_tools(
+                            self.db, None, self.account_id, clock
+                        )
+                        + document_tools(
+                            self.db, self.account_id, clock
+                        )
+                        + [read_skill]
+                    )
+
                     if not budget:
-                        self.decider.wake_tools = [t for t in self.decider.wake_tools if t.name != 'get_budget_status']
+                        self.decider.wake_tools = [
+                            t for t in self.decider.wake_tools
+                            if t.name != 'get_budget_status'
+                        ]
+
                 if hasattr(self.decider, 'choose'):
-                    decision = await self.decider.choose(items, now.date(), stale, last_sync)
+                    decision = await self.decider.choose(
+                        optional_items, now.date(), stale, last_sync
+                    )
+
                     if isinstance(self.decider, ProactiveDecision):
                         items.extend(decision.get('discoveries', []))
+
                 else:
-                    decision = await self.decider.decide(items[0], now.date())
+                    decision = await self.decider.decide(
+                        optional_items[0], now.date()
+                    )
+
                     if decision.get('status') == 'ready':
-                        decision = {**decision, 'event_id': items[0]['event_id']}
+                        decision = {
+                            **decision,
+                            'event_id': optional_items[0]['event_id']
+                        }
+
             except Exception as exc:
-                decision = {'status': 'error', 'reason': 'decision_unavailable'}
+                decision = {
+                    'status': 'error',
+                    'reason': 'decision_unavailable'
+                }
                 errors.append(type(exc).__name__)
-        selected_ids = decision.get('event_ids') or ([decision.get('event_id')] if decision.get('event_id') else []) if decision.get('status') == 'ready' else []
-        if not isinstance(selected_ids, list) or any(ident not in {item['event_id'] for item in items} for ident in selected_ids):
+
+        selected_ids = (
+            decision.get('event_ids')
+            or ([decision.get('event_id')] if decision.get('event_id') else [])
+            if decision.get('status') == 'ready'
+            else []
+        )
+
+        valid_ids = {
+            item['event_id'] for item in items
+            if item['event_id'] not in budget_messages
+        }
+
+        if (
+            not isinstance(selected_ids, list)
+            or any(ident not in valid_ids for ident in selected_ids)
+        ):
             selected_ids = []
-        text = decision.get('message', '').strip() if selected_ids and isinstance(decision.get('message'), str) else ''
+
+        text = (
+            decision.get('message', '').strip()
+            if selected_ids and isinstance(decision.get('message'), str)
+            else ''
+        )
+
         if not text:
             selected_ids = []
+
+        # Mandatory alerts survive model silence or failure.
+        parts = list(budget_messages.values())
+
+        if text:
+            parts.append(text)
+
+        text = '\n\n'.join(parts)
+        selected_ids = list(budget_messages) + selected_ids
+
         parts = [text] if text else []
+
         if reminders:
-            parts.append('Financial reminders:\n' + '\n'.join('- ' + item['description'] + ' (' + item['due_at'].replace('T', ' ') + ')' for item in reminders))
-        ids = selected_ids + ['reminder:' + r['reminder_id'] for r in reminders]
+            parts.append(
+                'Financial reminders:\n'
+                + '\n'.join(
+                    '- ' + item['description']
+                    + ' (' + item['due_at'].replace('T', ' ') + ')'
+                    for item in reminders
+                )
+            )
+
+        ids = selected_ids + [
+            'reminder:' + r['reminder_id']
+            for r in reminders
+        ]
+
         with self.db.connection:
-            # A report that the model intentionally declined is not offered again.
+            # Existing report behavior is addressed in the next step.
             if decision.get('status') in ('ready', 'skipped'):
                 for item in items:
-                    if item.get('feature') == 'report' and item['event_id'] not in selected_ids:
-                        self.db.connection.execute("INSERT OR IGNORE INTO central_handled VALUES (?,?,'skipped')", (self.account_id, item['event_id']))
+                    if (
+                        item.get('feature') == 'report'
+                        and item['event_id'] not in selected_ids
+                    ):
+                        self.db.connection.execute(
+                            "INSERT OR IGNORE INTO central_handled "
+                            "VALUES (?,?,'skipped')",
+                            (self.account_id, item['event_id'])
+                        )
+
             if parts:
                 outbox_id = uuid4().hex
-                self.db.connection.execute('INSERT INTO central_outbox(id,account_id,message,event_ids,reminder_ids,status,base_message) VALUES (?,?,?,?,?,?,?)',
-                    (outbox_id, self.account_id, '\n\n'.join(parts), json.dumps(ids), json.dumps([r['reminder_id'] for r in reminders]), 'pending', text))
+
+                self.db.connection.execute(
+                    'INSERT INTO central_outbox'
+                    '(id,account_id,message,event_ids,reminder_ids,status,base_message) '
+                    'VALUES (?,?,?,?,?,?,?)',
+                    (
+                        outbox_id,
+                        self.account_id,
+                        '\n\n'.join(parts),
+                        json.dumps(ids),
+                        json.dumps([r['reminder_id'] for r in reminders]),
+                        'pending',
+                        text
+                    )
+                )
+
                 for ident in ids:
-                    self.db.connection.execute("INSERT OR IGNORE INTO central_handled VALUES (?,?,'reserved')", (self.account_id, ident))
+                    self.db.connection.execute(
+                        "INSERT OR IGNORE INTO central_handled "
+                        "VALUES (?,?,'reserved')",
+                        (self.account_id, ident)
+                    )
+
             else:
                 outbox_id = None
-        result = {'status': 'checked', 'candidates': items, 'candidate_ids': [i['event_id'] for i in items], 'decision': decision.get('status'),
-                  'selected': selected_ids[0] if selected_ids else None, 'selected_ids': selected_ids, 'reminders': [r['reminder_id'] for r in reminders], 'outbox_id': outbox_id, 'errors': errors}
-        result.update({k: decision[k] for k in ('reason', 'tool_trace', 'checks', 'selected_facts') if k in decision})
+
+        result = {
+            'status': 'checked',
+            'candidates': items,
+            'candidate_ids': [i['event_id'] for i in items],
+            'decision': decision.get('status'),
+            'selected': selected_ids[0] if selected_ids else None,
+            'selected_ids': selected_ids,
+            'reminders': [r['reminder_id'] for r in reminders],
+            'outbox_id': outbox_id,
+            'errors': errors
+        }
+
+        result.update({
+            k: decision[k]
+            for k in ('reason', 'tool_trace', 'checks', 'selected_facts')
+            if k in decision
+        })
+
         self.store.record(now, result)
+
         return result
 
     async def deliver(self, now, send):

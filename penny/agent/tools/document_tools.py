@@ -32,8 +32,9 @@ def document_tools(db, account_id, clock, *, allow_payment_updates=False):
 
     @tool
     async def get_document_info(document_id: str | None = None, document_type: str | None = None,
-                                service_type: str | None = None, latest_only: bool = False) -> dict:
-        """Find confirmed documents. document_type must be bill, receipt, invoice, contract, or unknown. Bill results include payment_status."""
+                                service_type: str | None = None, vendor: str | None = None,
+                                latest_only: bool = False) -> dict:
+        """Find confirmed documents. document_type must be bill, receipt, invoice, contract, or unknown. vendor is a case-insensitive partial match. Bill results include payment_status."""
         rows = documents()
         if document_id:
             rows = [row for row in rows if row['document_id'] == document_id]
@@ -44,6 +45,14 @@ def document_tools(db, account_id, clock, *, allow_payment_updates=False):
             if document_type not in {'bill', 'receipt', 'invoice', 'contract', 'unknown'}:
                 return {'error': 'invalid_document_type'}
             rows = [row for row in rows if row['document_type'] == document_type]
+        if vendor is not None:
+            vendor_filter = ' '.join(vendor.casefold().split())
+            if not vendor_filter:
+                return {'error': 'invalid_vendor'}
+            rows = [
+                row for row in rows
+                if vendor_filter in ' '.join((row['vendor'] or '').casefold().split())
+            ]
         if service_type:
             service = service_type.strip().lower()
             if latest_only and not document_id and (not document_type or document_type.strip().lower() == 'bill'):

@@ -96,6 +96,8 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
         if error == 'invalid_document_type':
             return localized(state, 'Tipo documento non valido. Usa bill, receipt, invoice, contract o unknown.',
                              'Invalid document type. Use bill, receipt, invoice, contract, or unknown.')
+        if error == 'invalid_vendor':
+            return localized(state, 'Specifica un fornitore valido.', 'Specify a valid vendor.')
         if error == 'invalid_payment_status':
             return localized(state, 'Lo stato deve essere paid oppure unpaid.',
                              'Payment status must be paid or unpaid.')
@@ -242,6 +244,10 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             "Use get_monthly_income to compare income across completed months and identify the lowest-income months. "
             "Use get_document_info to answer questions about confirmed documents and utility bills; "
             "for the latest gas bill use service_type gas and latest_only true. "
+            "When the user names a vendor, pass its name in the vendor argument; vendor matching is case-insensitive and supports partial names. "
+            "Keep vendor and service_type separate: never treat a word from a vendor name (for example, 'Power' in 'Power Demo') as a service. "
+            "Set service_type only when the user identifies the utility. Use latest_only only when the user asks for the latest document; "
+            "otherwise return all matching documents and resolve the named vendor from their records, asking for clarification if needed. "
             "Bill results include payment_status. Only after the user clearly states that a specific bill was paid or unpaid, "
             "call set_bill_payment_status with the original statement as reference; it resolves only a unique confirmed bill. "
             "Ask which bill they mean if the reference matches multiple bills. A question asking whether a bill was paid "

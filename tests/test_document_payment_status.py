@@ -16,7 +16,7 @@ from tests.test_finance_graph import FakeGuard, FakeModel
 from tests.test_finance_repository import db
 
 
-def save_bill(db, tmp_path, profile_id, document_id, status='confirmed'):
+def save_bill(db, tmp_path, profile_id, document_id, status='confirmed', vendor='Power Demo'):
     path = tmp_path / f'{document_id}.pdf'
     path.write_bytes(b'%PDF')
     db.save_document({
@@ -24,7 +24,7 @@ def save_bill(db, tmp_path, profile_id, document_id, status='confirmed'):
         'profile_id': profile_id,
         'document_type': 'bill',
         'service_type': 'electricity',
-        'vendor': 'Power Demo',
+        'vendor': vendor,
         'amount_cents': 9159,
         'issue_date': '2026-11-02',
         'due_date': '2026-11-22',
@@ -206,6 +206,35 @@ def test_utility_document_type_alias_finds_bills_and_invalid_type_is_explicit(db
 
     assert utility['documents'][0]['document_id'] == 'bill-a'
     assert invalid == {'error': 'invalid_document_type'}
+
+
+def test_document_info_filters_by_vendor_without_confusing_vendor_and_service(db, tmp_path):
+    save_bill(db, tmp_path, 'A', 'bill-a', vendor='Power Demo Test A')
+    save_bill(db, tmp_path, 'A', 'bill-b', vendor='Power Demo Test B')
+    tools = {item.name: item for item in document_tools(
+        db, 'A', {'date': date(2026, 12, 1)})}
+
+    exact = asyncio.run(tools['get_document_info'].ainvoke({
+        'document_type': 'bill',
+        'vendor': ' power demo test a ',
+    }))
+    partial = asyncio.run(tools['get_document_info'].ainvoke({
+        'document_type': 'bill',
+        'vendor': 'POWER DEMO TEST',
+    }))
+    latest = asyncio.run(tools['get_document_info'].ainvoke({
+        'document_type': 'bill',
+        'vendor': 'Power Demo Test A',
+        'latest_only': True,
+    }))
+    invalid = asyncio.run(tools['get_document_info'].ainvoke({'vendor': '  '}))
+
+    assert [row['vendor'] for row in exact['documents']] == ['Power Demo Test A']
+    assert {row['vendor'] for row in partial['documents']} == {
+        'Power Demo Test A', 'Power Demo Test B',
+    }
+    assert [row['vendor'] for row in latest['documents']] == ['Power Demo Test A']
+    assert invalid == {'error': 'invalid_vendor'}
 
 
 def test_payment_write_guard_requires_an_explicit_statement():

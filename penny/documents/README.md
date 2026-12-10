@@ -29,7 +29,7 @@ Classification and parsing resolve category codes against the active shared voca
 
 The Telegram user can reply `confirm`, `cancel`, or correct a field using `field=value`; for `amount_cents`, enter an amount in EUR such as `amount_cents=96.50`. The draft and review survive session restarts. Confirmed documents are available through the agent's tools. Original files and uncertain or missing values are retained. A document does not create a bank transaction or change the balance.
 
-Confirmed bills have a separate `payment_status` (`unknown`, `unpaid` or `paid`), defaulting to `unknown`. `get_document_info` returns the stored value. The agent updates it only after a clear, non-question user statement; the original statement is matched against confirmed bills in the active profile, and multiple matches require clarification. The update does not affect transactions or balance. Existing databases receive the column when opened.
+Confirmed bills have a separate `payment_status` (`unknown`, `unpaid` or `paid`), defaulting to `unknown`. `get_document_info` returns the stored value and can filter by vendor using a case-insensitive partial match. The agent keeps vendor names separate from service types when querying documents. It updates payment status only after a clear, non-question user statement; the original statement is matched against confirmed bills in the active profile, and multiple matches require clarification. The update does not affect transactions or balance. Existing databases receive the column when opened.
 
 The simulation evaluator records extraction errors before review and only passes label values as simulated user corrections when `review: true`. OCR accuracy still requires a separate test with Tesseract and language data installed.
 

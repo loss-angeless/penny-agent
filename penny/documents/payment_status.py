@@ -26,20 +26,29 @@ MONTH_PATTERN = "|".join(sorted(MONTHS, key=len, reverse=True))
 DEADLINE_DATE = re.compile(
     rf"(?i)\b(?:scadenza(?:\s+(?:il|del|al))?|due\s+date(?:\s+(?:is|of|on))?|"
     rf"due(?:\s+on)?)\s*(?:the\s+)?"
-    rf"(?:(?P<day_first>\d{{1,2}})[/\-.](?P<month_num>\d{{1,2}})"
+    rf"(?:(?P<year_iso>\d{{4}})-(?P<month_iso>\d{{2}})-(?P<day_iso>\d{{2}})|"
+    rf"(?P<day_first>\d{{1,2}})[/\-.](?P<month_num>\d{{1,2}})"
     rf"(?:[/\-.](?P<year_num>\d{{4}}))?|"
     rf"(?:(?P<day>\d{{1,2}})\s+(?P<month>{MONTH_PATTERN})|"
     rf"(?P<month_first>{MONTH_PATTERN})\s+(?P<day_after>\d{{1,2}}))"
-    rf"(?:,?\s+(?P<year>\d{{4}}))?)\b"
+    rf"(?:,?\s+(?P<year>\d{{4}}))?)(?![\w/-]|\.\d)"
 )
+DEADLINE_MARKER = re.compile(r"(?i)\b(?:scadenza|scade|due(?:\s+date)?|expires?)\b")
+DATE_LIKE = re.compile(r"\b\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}\b")
 
 
 def _referenced_due_date(text):
     match = DEADLINE_DATE.search(text)
     if not match:
+        if DEADLINE_MARKER.search(text) or DATE_LIKE.search(text):
+            raise ValueError("invalid_due_date")
         return None
 
-    if match.group("day_first"):
+    if match.group("year_iso"):
+        day = int(match.group("day_iso"))
+        month = int(match.group("month_iso"))
+        year = int(match.group("year_iso"))
+    elif match.group("day_first"):
         day = int(match.group("day_first"))
         month = int(match.group("month_num"))
         year = int(match.group("year_num")) if match.group("year_num") else None
@@ -51,8 +60,8 @@ def _referenced_due_date(text):
 
     try:
         date(year or 2000, month, day)
-    except ValueError:
-        return None
+    except ValueError as exc:
+        raise ValueError("invalid_due_date") from exc
     return month, day, year
 
 
@@ -89,7 +98,10 @@ def record_bill_payment_status_by_reference(db, profile_id, reference, payment_s
         return {"error": "invalid_payment_status"}
 
     text = " ".join(reference.casefold().split())
-    due_date = _referenced_due_date(text)
+    try:
+        due_date = _referenced_due_date(text)
+    except ValueError:
+        return {"error": "invalid_due_date"}
     services = {
         service for service, pattern in SERVICE_TERMS.items() if pattern.search(text)
     }

@@ -190,7 +190,8 @@ def test_ambiguous_explicit_payment_statement_asks_for_a_specific_bill(db, tmp_p
         Conversation(graph).ask('Ho pagato la bolletta elettrica.', date(2026, 12, 1))
     )
 
-    assert result['text'] == 'Ho trovato più bollette compatibili. Specifica il fornitore o la scadenza.'
+    assert 'Ho trovato più bollette compatibili.' in result['text']
+    assert 'GG/MM/AAAA' in result['text']
     assert result['tool_trace'][0]['name'] == 'set_bill_payment_status'
     assert db.get_document('bill-a')['payment_status'] == 'unknown'
     assert db.get_document('bill-b')['payment_status'] == 'unknown'
@@ -200,6 +201,7 @@ def test_ambiguous_explicit_payment_statement_asks_for_a_specific_bill(db, tmp_p
     "21 novembre",
     "21 novembre 2026",
     "21/11/2026",
+    "2026-11-21",
     "November 21, 2026",
 ])
 def test_due_date_in_payment_statement_disambiguates_same_vendor_bills(db, tmp_path, deadline):
@@ -215,6 +217,54 @@ def test_due_date_in_payment_statement_disambiguates_same_vendor_bills(db, tmp_p
     )
 
     assert result == {'payment_status': 'paid', 'changed': True}
+    assert db.get_document('october-gas')['payment_status'] == 'unknown'
+    assert db.get_document('november-gas')['payment_status'] == 'paid'
+
+
+@pytest.mark.parametrize("deadline", ["30/02/2026", "2026-13-21", "domani", "21/11/26", "21-11-2026-99"])
+def test_invalid_due_date_never_updates_single_bill(db, tmp_path, deadline):
+    save_bill(db, tmp_path, 'A', 'bill-a', vendor='Gas Demo', service_type='gas', due_date='2026-11-21')
+    result = record_bill_payment_status_by_reference(
+        db, 'A', f'Ho pagato la bolletta gas Gas Demo con scadenza {deadline}.', 'paid')
+    assert result == {'error': 'invalid_due_date'}
+    assert db.get_document('bill-a')['payment_status'] == 'unknown'
+
+
+def test_explicit_mismatching_due_date_does_not_update(db, tmp_path):
+    save_bill(db, tmp_path, 'A', 'bill-a', vendor='Gas Demo', service_type='gas', due_date='2026-11-21')
+    result = record_bill_payment_status_by_reference(
+        db, 'A', 'Ho pagato la bolletta gas Gas Demo con scadenza 2027-11-21.', 'paid')
+    assert result == {'error': 'bill_not_found'}
+    assert db.get_document('bill-a')['payment_status'] == 'unknown'
+
+
+def test_same_due_date_stays_ambiguous(db, tmp_path):
+    save_bill(db, tmp_path, 'A', 'bill-a', vendor='Gas Demo', service_type='gas', due_date='2026-11-21')
+    save_bill(db, tmp_path, 'A', 'bill-b', vendor='Gas Demo', service_type='gas', due_date='2026-11-21')
+    result = record_bill_payment_status_by_reference(
+        db, 'A', 'Ho pagato la bolletta gas Gas Demo con scadenza 21/11/2026.', 'paid')
+    assert result['error'] == 'ambiguous_bill'
+    assert db.get_document('bill-a')['payment_status'] == 'unknown'
+    assert db.get_document('bill-b')['payment_status'] == 'unknown'
+
+
+def test_date_only_followup_completes_pending_payment_after_history_roundtrip(db, tmp_path):
+    from langchain_core.messages import messages_to_dict, messages_from_dict
+    save_bill(db, tmp_path, 'A', 'october-gas', vendor='Gas Demo', service_type='gas', due_date='2026-10-21')
+    save_bill(db, tmp_path, 'A', 'november-gas', vendor='Gas Demo', service_type='gas', due_date='2026-11-21')
+    tools = document_tools(db, 'A', {'date': date(2026, 12, 1)}, allow_payment_updates=True)
+    graph = build_graph({}, tools, model=FakeModel('get_document_info', {}), guard_model=FakeGuard())
+    conversation = Conversation(graph)
+    first = asyncio.run(conversation.ask('Ho pagato la bolletta del gas di Gas Demo.', date(2026, 12, 1)))
+    assert 'GG/MM/AAAA' in first['text']
+    assert db.get_document('november-gas')['payment_status'] == 'unknown'
+    restored = Conversation(graph)
+    restored.history = messages_from_dict(messages_to_dict(conversation.history))
+    invalid = asyncio.run(restored.ask('30/02/2026', date(2026, 12, 1)))
+    assert 'GG/MM/AAAA' in invalid['text']
+    assert db.get_document('november-gas')['payment_status'] == 'unknown'
+    result = asyncio.run(restored.ask('2026-11-21', date(2026, 12, 1)))
+    assert result['text'] == 'Ho registrato la bolletta come pagata.'
     assert db.get_document('october-gas')['payment_status'] == 'unknown'
     assert db.get_document('november-gas')['payment_status'] == 'paid'
 

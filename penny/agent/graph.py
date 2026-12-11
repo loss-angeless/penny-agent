@@ -91,8 +91,11 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             return localized(state, 'Indica il servizio o il fornitore della bolletta.',
                              'Specify the bill service or vendor.')
         if error == 'ambiguous_bill':
-            return localized(state, 'Ho trovato più bollette compatibili. Specifica il fornitore o la scadenza.',
-                             'I found multiple matching bills. Specify the vendor or due date.')
+            return localized(state, 'Ho trovato più bollette compatibili. Scrivi la scadenza nel formato GG/MM/AAAA, ad esempio 21/11/2026.',
+                             'I found multiple matching bills. Enter the due date as DD/MM/YYYY, for example 21/11/2026.')
+        if error == 'invalid_due_date':
+            return localized(state, 'Non riconosco la scadenza. Scrivila nel formato GG/MM/AAAA, ad esempio 21/11/2026.',
+                             'I could not recognize the due date. Enter it as DD/MM/YYYY, for example 21/11/2026.')
         if error == 'invalid_document_type':
             return localized(state, 'Tipo documento non valido. Usa bill, receipt, invoice, contract o unknown.',
                              'Invalid document type. Use bill, receipt, invoice, contract, or unknown.')
@@ -403,8 +406,15 @@ class Conversation:
         self.history = []
 
     async def ask(self, text, current_date):
-        message = HumanMessage(content=f"Current date: {current_date.isoformat()}\nUser message: {text}")
         previous = self.history[-20:]
+        # A date-only reply completes the immediately preceding explicit payment request.
+        # No other message, including a new payment request or instruction, inherits it.
+        pending = previous[-1].additional_kwargs.get('pending_bill_request') if previous and isinstance(previous[-1], AIMessage) else None
+        reply = text.strip()
+        date_reply = re.fullmatch(r'(?i)(?:(?:scadenza(?:\s+il)?|quella\s+(?:con\s+scadenza\s+)?(?:del|il)|due(?:\s+on)?)\s+)?(\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4})[.!]?', reply)
+        if pending and date_reply and explicit_bill_payment_status(pending):
+            text = pending + ' con scadenza ' + date_reply.group(1)
+        message = HumanMessage(content=f"Current date: {current_date.isoformat()}\nUser message: {text}")
         state = await self.graph.ainvoke({"messages": [*previous, message]}, {"recursion_limit": 20})
         new_messages = state["messages"][len(previous) + 1:]
         trace = []
@@ -417,6 +427,18 @@ class Conversation:
         final = new_messages[-1] if new_messages else None
         if final is None or getattr(final, "tool_calls", None) or not isinstance(final.content, str) or not final.content.strip():
             raise ValueError("The model did not produce a final answer")
+        for item in reversed(new_messages):
+            if isinstance(item, ToolMessage) and item.name == 'set_bill_payment_status':
+                try:
+                    error = json.loads(item.content).get('error')
+                except (ValueError, TypeError, AttributeError):
+                    error = None
+                if error in ('ambiguous_bill', 'invalid_due_date') and explicit_bill_payment_status(text):
+                    from penny.documents.payment_status import DEADLINE_MARKER, DATE_LIKE
+                    marker = DEADLINE_MARKER.search(text) or DATE_LIKE.search(text)
+                    original = text[:marker.start()].rstrip(' ,.-') if marker else text
+                    final.additional_kwargs['pending_bill_request'] = original
+                break
         self.history.extend([message, final])
         return {"type": "agent_response", "text": final.content, "tool_trace": trace,
                 "guardrails": state.get("guardrail_trace", [])}

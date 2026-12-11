@@ -15,6 +15,11 @@ import json
 
 
 class ScriptedDecision:
+    async def suggest_savings(self, db, account_id, day):
+        """Fixed synthetic proposal for scheduler tests; never a model decision."""
+        available = db.get_balance(account_id)['balance_cents']
+        return min(500, available) if available > 0 else None
+
     async def choose(self, candidates, day, stale=False, last_sync=None):
         if not candidates:
             return {"status": "skipped"}

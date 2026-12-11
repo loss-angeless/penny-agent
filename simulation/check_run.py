@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -60,6 +61,32 @@ def check_cash(events):
     failed = [{"day": e["day"], **e["import_evaluation"]} for e in imports if not e["import_evaluation"]["passed"]]
     # SKIP when no cash file falls in the days that were run (a short run).
     return result("cash_imports", None if not imports else not failed, {"files": len(imports), "failed": failed})
+
+
+def check_savings(run_dir, events, truth, last_day):
+    expected = [item for item in truth['timeline'].get('savings_actions', []) if item['day'] <= last_day]
+    if not expected:
+        return result('savings', None, 'no savings actions scheduled in this run')
+    actual = [event for event in events if 'expected_savings' in event]
+    failures = [{'day': event['day'], 'expected': event.get('expected_savings'),
+                 'actual': event.get('actual_savings'), 'response': event.get('response'),
+                 'error': event.get('error')} for event in actual if not event.get('savings_passed')]
+    if [event['day'] for event in actual] != [item['day'] for item in expected]:
+        failures.append({'problem': 'missing or unexpected savings actions',
+                         'expected_days': [item['day'] for item in expected],
+                         'actual_days': [event['day'] for event in actual]})
+    for event, item in zip(actual, expected):
+        wanted = {key: item[key] for key in ('balance_cents', 'transfer_count', 'account_balance_cents', 'response_contains')}
+        if event.get('expected_savings') != wanted:
+            failures.append({'day': event['day'], 'problem': 'scenario expectation differs from independent truth'})
+    with closing(sqlite3.connect(run_dir / 'bank.db')) as bank, closing(sqlite3.connect(run_dir / 'state.db')) as local:
+        bank_rows = bank.execute('SELECT transfer_id, account_id, posted_at, amount_cents FROM savings_transfers ORDER BY transfer_id').fetchall()
+        local_rows = local.execute('SELECT transfer_id, account_id, posted_at, amount_cents FROM savings_transfers ORDER BY transfer_id').fetchall()
+    if bank_rows != local_rows or len(bank_rows) != expected[-1]['transfer_count']:
+        failures.append({'problem': 'bank/local transfer histories differ or contain unexpected transfers',
+                         'bank_count': len(bank_rows), 'local_count': len(local_rows),
+                         'expected_count': expected[-1]['transfer_count']})
+    return result('savings', not failures, {'actions': len(actual), 'failures': failures})
 
 
 def check_totals(run_dir: Path, profile: str, truth: dict, last_day: int):
@@ -256,7 +283,7 @@ def check_run(run_dir: Path, truth: dict) -> dict:
     last_day = max(e["day"] for e in events)
     scripted = any(w.get("decider") == "ScriptedDecision" for w in wakes_of(events))
     checks = [
-        check_balances(events), check_cash(events), check_totals(run_dir, profile, profile_truth, last_day),
+        check_balances(events), check_cash(events), check_savings(run_dir, events, profile_truth, last_day), check_totals(run_dir, profile, profile_truth, last_day),
         check_documents(events), check_wakes(events, profile_truth, last_day),
         check_stale(events, profile_truth, last_day), check_thresholds(events, profile, profile_truth, last_day, scripted),
         check_no_duplicates(events), check_reminders(events, profile_truth, last_day), check_deliveries(events),

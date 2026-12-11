@@ -10,6 +10,7 @@ import sys
 from penny.core.config import load_config, resolve
 from penny.storage.db import PennyDB
 from penny.core.services import PennyService
+from penny.core.savings import Savings
 from penny.bank.client import connect_bank
 from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
@@ -150,7 +151,16 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
     try:
         if kind == "message":
             result["input"] = event["text"]
-            if checkin.handles(event["text"]):
+            savings = Savings(db, account_id)
+            if savings.handles(event['text']):
+                try:
+                    if bank_down and event['text'].strip().lower() != 'cancel':
+                        raise ConnectionError('bank_unavailable')
+                    response = await savings.handle(event['text'], session, current_date)
+                except (OSError, RuntimeError, ValueError, ExceptionGroup):
+                    response = 'Savings operation could not be completed. Check the balance and try again, or cancel.'
+                result['response'] = {'type': 'savings', 'text': response}
+            elif checkin.handles(event["text"]):
                 result["response"] = {"type": "checkin_setup", "text": checkin.handle(event["text"], current_date)}
             elif agent is None and "simulated_tool" in event:
                 result["response"] = _simulated_tool(event, db, account_id)
@@ -179,6 +189,16 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
             actual_balance = db.get_balance(account_id)["balance_cents"]
             result["actual_balance_cents"] = actual_balance
             result["passed"] = actual_balance == event["expected_balance_cents"]
+
+        if 'expected_savings' in event:
+            expected = event['expected_savings']
+            result['expected_savings'] = expected
+            pot = bank.get_savings(account_id)
+            result['actual_savings'] = {'balance_cents': pot['balance_cents'],
+                'transfer_count': len(pot['transfers']),
+                'account_balance_cents': db.get_balance(account_id)['balance_cents']}
+            result['savings_passed'] = (result['actual_savings'] == {key: expected[key] for key in result['actual_savings']}
+                and expected['response_contains'] in (result.get('response') or {}).get('text', ''))
 
     except Exception as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"

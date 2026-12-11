@@ -304,6 +304,7 @@ class Timeline:
         self.start = date.fromisoformat(plan["start_date"])
         self.days = plan["duration_days"]
         profile_plan = plan["profiles"][profile_id]
+        self.savings_actions = profile_plan.get('savings_actions', [])
         self.outages = set(profile_plan["bank_outage_days"])
         self.limits = budget_limits(config)
         self.warning = config["settings"]["warning_threshold_pct"]
@@ -323,8 +324,17 @@ class Timeline:
         bank = self.history + [tx for tx in self.timeline if tx["posted_at"] <= limit]
         return bank + [row for row in self.cash if row["visible_day"] <= day]
 
-    def balance(self, day: int) -> int:
-        return balance(self.config["account"]["opening_balance_cents"], self.visible(day))
+    def savings(self, day: int, include_today: bool = True) -> tuple[int, int]:
+        completed = [a for a in self.savings_actions if a['outcome'] == 'confirmed'
+                     and (a['day'] <= day if include_today else a['day'] < day)]
+        total = sum(a['amount_cents'] if a['direction'] == 'deposit' else -a['amount_cents'] for a in completed)
+        if total < 0:
+            raise ValueError('Savings scenario withdraws more than the pot contains')
+        return total, len(completed)
+
+    def balance(self, day: int, include_today: bool = False) -> int:
+        saved, _ = self.savings(day, include_today)
+        return balance(self.config["account"]["opening_balance_cents"], self.visible(day)) - saved
 
     def budget(self, day: int) -> dict:
         month = self.date(day).isoformat()[:7]
@@ -459,6 +469,13 @@ def timeline_results(profile_id: str, config: dict, history: list[dict], timelin
         "checkpoints": {str(day): view.checkpoint(day) for day in sorted(days)},
         "months": view.months(),
         "cash_uploads": outcomes,
+        "savings_actions": [{**action, 'balance_cents': view.savings(action['day'])[0],
+                             'transfer_count': view.savings(action['day'])[1],
+                             'account_balance_cents': view.balance(action['day'], include_today=True),
+                             'response_contains': {'confirmed': 'Transfer completed.',
+                                                   'cancelled': 'Savings action cancelled.',
+                                                   'insufficient': 'Savings operation could not be completed.'}[action['outcome']]}
+                            for action in view.savings_actions],
         "threshold_events": offered,
         "threshold_events_missed_while_paused": missed,
         "proactive": {

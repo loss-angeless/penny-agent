@@ -7,7 +7,10 @@ import re
 from uuid import uuid4
 from langchain_ollama import ChatOllama
 from penny.agent import evidence
-from penny.agent.guardrails import WRITES, STYLE, LANGUAGE, local_model, error_code, structured, simple_math, italian
+from penny.agent.guardrails import (
+    WRITES, STYLE, LANGUAGE, local_model, error_code, structured, simple_math, italian,
+    explicit_bill_payment_status,
+)
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -40,6 +43,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
     "get_period_comparison",
     "get_monthly_income",
     "get_document_info",
+    "set_bill_payment_status",
     "get_upcoming_document_deadlines",
     "create_financial_reminder",
     "list_financial_reminders",
@@ -80,6 +84,26 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
         if error == 'invalid_or_future_period':
             return localized(state, 'Il periodo richiesto non è valido o non è ancora trascorso.',
                              'The requested period is invalid or has not yet occurred.')
+        if error == 'bill_not_found':
+            return localized(state, 'Non ho trovato una bolletta confermata nel tuo profilo.',
+                             'I could not find a confirmed bill in your profile.')
+        if error == 'bill_reference_required':
+            return localized(state, 'Indica il servizio o il fornitore della bolletta.',
+                             'Specify the bill service or vendor.')
+        if error == 'ambiguous_bill':
+            return localized(state, 'Ho trovato più bollette compatibili. Scrivi la scadenza nel formato GG/MM/AAAA, ad esempio 21/11/2026.',
+                             'I found multiple matching bills. Enter the due date as DD/MM/YYYY, for example 21/11/2026.')
+        if error == 'invalid_due_date':
+            return localized(state, 'Non riconosco la scadenza. Scrivila nel formato GG/MM/AAAA, ad esempio 21/11/2026.',
+                             'I could not recognize the due date. Enter it as DD/MM/YYYY, for example 21/11/2026.')
+        if error == 'invalid_document_type':
+            return localized(state, 'Tipo documento non valido. Usa bill, receipt, invoice, contract o unknown.',
+                             'Invalid document type. Use bill, receipt, invoice, contract, or unknown.')
+        if error == 'invalid_vendor':
+            return localized(state, 'Specifica un fornitore valido.', 'Specify a valid vendor.')
+        if error == 'invalid_payment_status':
+            return localized(state, 'Lo stato deve essere paid oppure unpaid.',
+                             'Payment status must be paid or unpaid.')
         return localized(state, 'Non sono riuscita a completare la ricerca dei dati. Riprova.',
                          'I could not complete the data lookup. Please try again.')
 
@@ -162,6 +186,10 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             if preference_request(question) and 'set_response_preference' in names:
                 action = 'set_response_preference'
                 args = {'preference': question}
+            elif ((payment_status := explicit_bill_payment_status(question)) is not None
+                  and 'set_bill_payment_status' in names):
+                action = 'set_bill_payment_status'
+                args = {'payment_status': payment_status, 'reference': question}
             elif (isinstance(model, ChatOllama) and 'create_financial_reminder' in names
                   and re.match(r'(?i)^(?:please )?(?:remind me|ricordami)\b', question)):
                 parser = structured(model, {'description': {'type': 'string'}, 'due_at': {'type': 'string'}})
@@ -219,8 +247,18 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             "Use get_monthly_income to compare income across completed months and identify the lowest-income months. "
             "Use get_document_info to answer questions about confirmed documents and utility bills; "
             "for the latest gas bill use service_type gas and latest_only true. "
+            "When the user names a vendor, pass its name in the vendor argument; vendor matching is case-insensitive and supports partial names. "
+            "Keep vendor and service_type separate: never treat a word from a vendor name (for example, 'Power' in 'Power Demo') as a service. "
+            "Set service_type only when the user identifies the utility. Use latest_only only when the user asks for the latest document; "
+            "otherwise return all matching documents and resolve the named vendor from their records, asking for clarification if needed. "
+            "Bill results include payment_status. Only after the user clearly states that a specific bill was paid or unpaid, "
+            "call set_bill_payment_status with the original statement as reference; it resolves only a unique confirmed bill. "
+            "Ask which bill they mean if the reference matches multiple bills. A question asking whether a bill was paid "
+            "is read-only; never change status based on a due date, bank transaction, or inference. "
+            "For document_type filters use only bill, receipt, invoice, contract, or unknown. Utilities is a category, not a document_type. "
             "use get_upcoming_document_deadlines for upcoming document due dates. "
             "An absent document or date is unknown, not evidence that a bill was paid. "
+            "An overdue due date alone does not establish that a bill was paid. "
             "A lowest-income result applies only to the months actually compared, never to an entire year unless all its months were included. "
             "Budget proposals require explicit user approval and are not saved by this tool. "
             "Never modify approved budgets. "
@@ -278,6 +316,11 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             text = evidence.write_receipt(last) or failed_tool_reply(state, last)
             if last.name == 'set_response_preference' and evidence.write_receipt(last):
                 text = localized(state, 'Ho salvato la tua preferenza di risposta.', 'Your response preference has been saved.')
+            if last.name == 'set_bill_payment_status' and evidence.write_receipt(last):
+                payment_status = evidence.result_data(last)['payment_status']
+                label = {'paid': ('pagata', 'paid'), 'unpaid': ('non pagata', 'unpaid')}[payment_status]
+                text = localized(state, f'Ho registrato la bolletta come {label[0]}.',
+                                 f'I recorded the bill as {label[1]}.')
             if trace[-1]['reason'] == 'guardrail_unavailable':
                 text = 'Penny could not check this request right now. Please try again.'
             elif trace[-1]['reason'] == 'nonfinancial':
@@ -363,8 +406,15 @@ class Conversation:
         self.history = []
 
     async def ask(self, text, current_date):
-        message = HumanMessage(content=f"Current date: {current_date.isoformat()}\nUser message: {text}")
         previous = self.history[-20:]
+        # A date-only reply completes the immediately preceding explicit payment request.
+        # No other message, including a new payment request or instruction, inherits it.
+        pending = previous[-1].additional_kwargs.get('pending_bill_request') if previous and isinstance(previous[-1], AIMessage) else None
+        reply = text.strip()
+        date_reply = re.fullmatch(r'(?i)(?:(?:scadenza(?:\s+il)?|quella\s+(?:con\s+scadenza\s+)?(?:del|il)|due(?:\s+on)?)\s+)?(\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4})[.!]?', reply)
+        if pending and date_reply and explicit_bill_payment_status(pending):
+            text = pending + ' con scadenza ' + date_reply.group(1)
+        message = HumanMessage(content=f"Current date: {current_date.isoformat()}\nUser message: {text}")
         state = await self.graph.ainvoke({"messages": [*previous, message]}, {"recursion_limit": 20})
         new_messages = state["messages"][len(previous) + 1:]
         trace = []
@@ -377,6 +427,18 @@ class Conversation:
         final = new_messages[-1] if new_messages else None
         if final is None or getattr(final, "tool_calls", None) or not isinstance(final.content, str) or not final.content.strip():
             raise ValueError("The model did not produce a final answer")
+        for item in reversed(new_messages):
+            if isinstance(item, ToolMessage) and item.name == 'set_bill_payment_status':
+                try:
+                    error = json.loads(item.content).get('error')
+                except (ValueError, TypeError, AttributeError):
+                    error = None
+                if error in ('ambiguous_bill', 'invalid_due_date') and explicit_bill_payment_status(text):
+                    from penny.documents.payment_status import DEADLINE_MARKER, DATE_LIKE
+                    marker = DEADLINE_MARKER.search(text) or DATE_LIKE.search(text)
+                    original = text[:marker.start()].rstrip(' ,.-') if marker else text
+                    final.additional_kwargs['pending_bill_request'] = original
+                break
         self.history.extend([message, final])
         return {"type": "agent_response", "text": final.content, "tool_trace": trace,
                 "guardrails": state.get("guardrail_trace", [])}

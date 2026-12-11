@@ -17,6 +17,7 @@ Kind = Literal["income", "expense", "refund", "withdrawal"]
 Source = Literal["mock_bank", "csv", "json", "manual"]
 DocumentType = Literal["bill", "receipt", "invoice", "contract", "unknown"]
 DocumentStatus = Literal["pending_review", "confirmed", "rejected"]
+DocumentPaymentStatus = Literal["unknown", "unpaid", "paid"]
 
 
 class Transaction(TypedDict):
@@ -78,6 +79,7 @@ class Document(TypedDict):
     file_sha256: str
     linked_transaction_id: str | None
     status: DocumentStatus
+    payment_status: DocumentPaymentStatus
 
 
 def load_categories() -> list[dict[str, str]]:
@@ -150,6 +152,8 @@ def validate_transaction(value: Mapping[str, Any]) -> Transaction:
 
 def validate_document(value: Mapping[str, Any]) -> Document:
     """Validate one extracted-document record (file existence checked by ingestion)."""
+    value = dict(value)
+    value.setdefault("payment_status", "unknown")
     _require_keys(value, Document.__required_keys__, "document")
     for key in ("document_id", "profile_id", "file_path"):
         if not isinstance(value[key], str) or not value[key].strip():
@@ -158,6 +162,8 @@ def validate_document(value: Mapping[str, Any]) -> Document:
         raise ValueError("invalid document type")
     if value["status"] not in ("pending_review", "confirmed", "rejected"):
         raise ValueError("invalid document status")
+    if value["payment_status"] not in ("unknown", "unpaid", "paid"):
+        raise ValueError("invalid document payment status")
     if not isinstance(value["file_sha256"], str) or not re.fullmatch(r"[a-f0-9]{64}", value["file_sha256"]):
         raise ValueError("file_sha256: expected 64 lowercase hexadecimal characters")
     for key in ("service_type", "vendor", "linked_transaction_id"):

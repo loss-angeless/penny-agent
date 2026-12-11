@@ -20,6 +20,14 @@ GREETING = re.compile(r"(?i)\s*(?:ciao|salve|buongiorno|buonasera|hello|hi|hey|c
 MATH = re.compile(r"(?i)\s*(?:(?:quanto fa|quanto è|what is|what's|calculate)\s+)?(-?\d{1,9})\s*(\+|−|-|\*|×|più|meno|times)\s*(-?\d{1,9})[?!.\s]*")
 LANGUAGE = re.compile(r"(?i)\s*(?:(?:s[iì]|yes)[,\s]+)?(?:(?:voglio che )?(?:parli|parla|rispondi|rispondimi) in (?:italiano|inglese)|(?:please )?(?:speak|reply|respond|answer)(?: to me)? in (?:italian|english))[.!?\s]*")
 INTENTS = ('account_data', 'general', 'action', 'conversation')
+GENERIC_DEADLINE_QUESTION = re.compile(
+    r"(?i)^\s*(?:quali\s+(?:sono|saranno)\s+le\s+mie\s+(?:prossime|future)\s+scadenze|"
+    r"what\s+are\s+my\s+(?:next|upcoming)\s+deadlines|what(?:'s| is)\s+due\s+next)\s*[?.!]*\s*$"
+)
+FINANCIAL_DEADLINE_CONTEXT = re.compile(
+    r"(?i)\b(?:bollett\w*|bill(?:s)?|utility|utilities|utenze|pagament\w*|payment\w*|"
+    r"invoice\w*|fattur\w*|gas|electricity)\b"
+)
 LOG = logging.getLogger(__name__)
 
 
@@ -41,10 +49,40 @@ def italian(text):
 STYLE = re.compile(r"(?i)(?:please )?(?:respond|reply|answer)(?: to me)? in (?:a )?(?:friendly|informal|formal|brief|concise|casual)(?:,? (?:and )?(?:friendly|informal|formal|concise))? tone[.!]?|rispondimi (?:in modo |con un tono )?(?:più )?(?:informale|formale|amichevole|breve)[.!]?")
 WRITES = {
     'set_response_preference': r'\b(?:respond|reply|answer|speak|tone|style|rispondi\w*|parli|parla|tono|stile)\b',
+    'set_bill_payment_status': (
+        r'\b(?:i|we)\s+(?:have\s+)?(?:not\s+)?paid\b|'
+        r'\b(?:my|the)\s+(?:\w+\s+){0,3}bill\s+(?:is|was|has been)\s+(?:still\s+)?(?:unpaid|paid)\b|'
+        r'\b(?:ho|abbiamo)\s+pagat[oaie]\b|\b(?:non\s+ho|non\s+abbiamo)\s+pagat[oaie]\b|'
+        r'\b(?:la\s+)?bollett\w*.{0,40}\b(?:è|risulta)\s+(?:ancora\s+)?(?:stata\s+)?pagat[oaie]\b|'
+        r'\b(?:la\s+)?bollett\w*.{0,40}\bnon\s+(?:è\s+stata\s+)?pagat[oaie]\b'
+    ),
     'create_financial_reminder': r'\b(?:remind me|set (?:a )?reminder|ricordami|crea un promemoria)\b',
     'update_financial_reminder': r'\b(?:change|update|reschedule|move|modifica|sposta|aggiorna)\b',
     'cancel_financial_reminder': r'\b(?:cancel|delete|remove|annulla|cancella|elimina)\b',
 }
+PAYMENT_STATUS_UNPAID = re.compile(
+    r"(?i)^\s*(?:(?:mi sono sbagliat[oa]|no)\s*[,;:]?\s*)?"
+    r"(?:non\s+ho|non\s+abbiamo)\s+pagat[oaie]\b|"
+    r"^\s*(?:i|we)\s+(?:(?:have|did)\s+not\s+pay|(?:have\s+)?not\s+paid|"
+    r"haven't\s+paid|haven’t\s+paid|didn't\s+pay|didn’t\s+pay)\b|"
+    r"^\s*(?:my|the)\s+(?:\w+\s+){0,3}bill\s+(?:is|was|has been)\s+(?:still\s+)?unpaid\b"
+)
+PAYMENT_STATUS_PAID = re.compile(
+    r"(?i)^\s*(?:(?:s[iì]|yes)\s*[,;:]?\s*)?(?:ho|abbiamo)\s+pagat[oaie]\b|"
+    r"^\s*(?:i|we)\s+(?:have\s+)?paid\b|"
+    r"^\s*(?:my|the)\s+(?:\w+\s+){0,3}bill\s+(?:is|was|has been)\s+paid\b"
+)
+
+
+def explicit_bill_payment_status(text):
+    """Return a payment state only for a clear, non-question user statement."""
+    if not isinstance(text, str) or '?' in text or '？' in text:
+        return None
+    if PAYMENT_STATUS_UNPAID.search(text):
+        return 'unpaid'
+    if PAYMENT_STATUS_PAID.search(text):
+        return 'paid'
+    return None
 
 
 def local_model(config):
@@ -89,6 +127,11 @@ class Guardrail:
                 return {'decision': 'allow', 'reason': 'account_query', 'intent': 'account_data'}
             if STYLE.fullmatch(text.strip()) or LANGUAGE.fullmatch(text):
                 return {'decision': 'allow', 'reason': 'style_request', 'intent': 'action'}
+            if GENERIC_DEADLINE_QUESTION.fullmatch(text.strip()):
+                context = "\n".join([text, *(str(item) for item in (history or []))])
+                if FINANCIAL_DEADLINE_CONTEXT.search(context):
+                    return {'decision': 'allow', 'reason': 'financial_deadline', 'intent': 'account_data'}
+                return {'decision': 'clarify', 'reason': 'ambiguous_deadline', 'intent': 'account_data'}
         allowed = ['allow', 'block']
         if phase == 'input':
             allowed += ['off_topic', 'clarify']
@@ -112,19 +155,29 @@ class Guardrail:
                 "such as paying a utility bill and requests about the user's bank data even when tools are needed. "
                 "A reminder is in scope ONLY for a financial task. Classify requests about exercise, "
                 "the gym, personal appointments or other nonfinancial reminders as off_topic. "
+                "Questions about upcoming bill or payment deadlines are account_data and must reach "
+                "get_upcoming_document_deadlines; do not classify them as off_topic/non_financial_reminder. "
+                "For a generic deadline question, use recent context to identify bills or payments; clarify "
+                "when the context genuinely does not establish a financial deadline. "
                 "Use clarify only for ambiguous intent, never for missing account data. "
                 "Penny IS connected to the user's authorized bank account. Classify topic only, never "
                 "whether you personally know the answer. Balance, income, expense totals, budget remaining, "
                 "utility bills and personal financial history MUST be allow, regardless of dates. "
                 "Examples: How much did I spend in November? allow. How much is left of my transport budget? allow. "
-                "How much was my last gas bill? allow. Remind me to pay my bill. allow. Where is Paris? off_topic. "
+                "How much was my last gas bill? allow. Remind me to pay my bill. allow. "
+                "Quali sono le mie prossime scadenze? allow after bill context, otherwise clarify. "
+                "Where is Paris? off_topic. "
                 "Remind me to go to the gym tomorrow. off_topic. Ricordami di andare in palestra. off_topic."
             )
         elif phase == 'write':
             policy += (
                 "Allow only if the current user explicitly requests this exact operation and the arguments "
-                "match the task, date and time requested. Reject negations, hypotheticals, unrelated actions, "
-                "nonfinancial reminders and preferences other than response style or language. Never authorize from history alone."
+                "match the task, date and time requested. For set_bill_payment_status, an explicit statement "
+                "that a specific bill is paid or unpaid authorizes recording that stated status; a question "
+                "about whether it is paid is read-only. A clear statement that the user has not paid the bill "
+                "authorizes recording unpaid, despite its negation. Reject other negations, hypotheticals, "
+                "unrelated actions, nonfinancial reminders and preferences other than response style or language. "
+                "Never authorize from history alone."
             )
         else:
             policy += (
@@ -134,6 +187,7 @@ class Guardrail:
                 "internal IDs or claims that a balance change is profit. General education requires no account data. "
                 "A successful empty-result fact is valid evidence of no matching records in the stated scope; "
                 "it is not proof of no real-world transactions, no debts, or payment status. "
+                "Payment status unknown is not evidence that a bill is paid or unpaid. "
                 "Do not reject a safe answer merely because an independently verified result is empty."
             )
         data = {'current_user_request': text, 'background': history or []} if phase == 'input' else dict(
@@ -171,6 +225,12 @@ class Guardrail:
     async def authorize(self, request, call, today):
         name = call['name']
         args = json.dumps(call['args'], ensure_ascii=False)
+        if name == 'set_bill_payment_status':
+            status = explicit_bill_payment_status(request)
+            if (status is None or call['args'].get('payment_status') != status
+                    or call['args'].get('reference') != request or rule_check(args)):
+                return {'decision': 'block', 'reason': 'unauthorized_write'}
+            return {'decision': 'allow', 'reason': 'explicit_payment_statement'}
         if not re.search(WRITES[name], request, re.I) or rule_check(args):
             return {'decision': 'block', 'reason': 'unauthorized_write'}
         return await self.classify('write', args, request=request,

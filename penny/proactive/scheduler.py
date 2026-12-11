@@ -34,7 +34,64 @@ class CentralProactive:
             db.connection.commit()
 
     def known(self, event_id):
-        return bool(self.db.connection.execute('SELECT 1 FROM central_handled WHERE account_id=? AND event_id=?', (self.account_id, event_id)).fetchone())
+        if self.db.connection.execute(
+            'SELECT 1 FROM central_handled WHERE account_id=? AND event_id=?',
+            (self.account_id, event_id),
+        ).fetchone():
+            return True
+
+        parts = event_id.split(':')
+        if (len(parts) != 5 or parts[:2] != ['documents', 'deadline']
+                or not parts[4].startswith('stage-')):
+            return False
+        try:
+            stage_days = int(parts[4][len('stage-'):])
+            due_date = datetime.fromisoformat(parts[3]).date()
+        except ValueError:
+            return False
+        prefix = ':'.join(parts[:4]) + ':'
+        legacy = self.db.connection.execute(
+            'SELECT event_id FROM central_handled WHERE account_id=? AND status IN (?,?) '
+            'AND substr(event_id,1,?)=?',
+            (self.account_id, 'reserved', 'sent', len(prefix), prefix),
+        ).fetchall()
+        for row in legacy:
+            legacy_parts = row['event_id'].split(':')
+            if len(legacy_parts) != 5:
+                continue
+            try:
+                checked_date = datetime.fromisoformat(legacy_parts[4]).date()
+            except ValueError:
+                continue
+            days_until_due = (due_date - checked_date).days
+            legacy_stage = next(
+                (stage for stage in (1, 3, 7) if days_until_due <= stage),
+                None,
+            )
+            if legacy_stage == stage_days:
+                return True
+        return False
+
+    def _obsolete_document_events(self, event_ids, current_date):
+        profile_id = self.db.get_account_info(self.account_id)['profile_id']
+        obsolete = {}
+        for event_id in event_ids:
+            parts = event_id.split(':')
+            if len(parts) != 5 or parts[:2] != ['documents', 'deadline']:
+                continue
+            _, _, document_id, due_date, _ = parts
+            row = self.db.connection.execute(
+                "SELECT document_type, due_date, status, payment_status FROM documents "
+                "WHERE document_id=? AND profile_id=?",
+                (document_id, profile_id),
+            ).fetchone()
+            if row is None or row['document_type'] != 'bill' or row['status'] != 'confirmed' or row['due_date'] != due_date:
+                obsolete[event_id] = 'document_changed'
+            elif row['payment_status'] == 'paid':
+                obsolete[event_id] = 'document_paid'
+            elif due_date < current_date.isoformat():
+                obsolete[event_id] = 'deadline_passed'
+        return obsolete
 
     async def wake(self, now, stale=False, last_sync=None, manual_candidates=()):
         settings = self.store.state()
@@ -53,7 +110,8 @@ class CentralProactive:
             try:
                 item = normalize_candidate(value, allow_legacy=True)
                 if item.get('source') == 'documents':
-                    item['event_id'] += ':' + now.date().isoformat()
+                    if not item['event_id'].rsplit(':', 1)[-1].startswith('stage-'):
+                        item['event_id'] += ':' + now.date().isoformat()
                 if not self.known(item['event_id']):
                     items.append(item)
             except ValueError:
@@ -139,6 +197,38 @@ class CentralProactive:
             reminder_ids = json.loads(row['reminder_ids'])
             event_ids = json.loads(row['event_ids'])
             message = row['message']
+            obsolete = self._obsolete_document_events(event_ids, now.date())
+            if obsolete:
+                # The outbox stores one combined message; requeue valid items for a fresh decision.
+                with self.db.connection:
+                    for ident in event_ids:
+                        self.db.connection.execute(
+                            "DELETE FROM central_handled WHERE account_id=? AND event_id=? AND status='reserved'",
+                            (self.account_id, ident),
+                        )
+                    for ident in reminder_ids:
+                        self.db.connection.execute(
+                            "DELETE FROM central_handled WHERE account_id=? AND event_id=? AND status='reserved'",
+                            (self.account_id, 'reminder:' + ident),
+                        )
+                    self.db.connection.execute(
+                        "UPDATE central_outbox SET status='cancelled', next_attempt_at=NULL WHERE id=?",
+                        (row['id'],),
+                    )
+                reason = next(
+                    (value for value in ('document_paid', 'deadline_passed', 'document_changed')
+                     if value in obsolete.values()),
+                    'document_changed',
+                )
+                results.append({
+                    'id': row['id'],
+                    'status': 'cancelled',
+                    'reason': reason,
+                    'suppressed_event_ids': list(obsolete),
+                    'requeued_event_ids': [ident for ident in event_ids if ident not in obsolete],
+                    'requeued_reminder_ids': reminder_ids,
+                })
+                continue
             if row['base_message'] is not None and reminder_ids:
                 # The user may cancel or reschedule a reminder after reservation.
                 from zoneinfo import ZoneInfo

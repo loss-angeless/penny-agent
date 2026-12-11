@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS documents (
     file_sha256 TEXT NOT NULL,
     linked_transaction_id TEXT REFERENCES transactions(transaction_id),
     status TEXT NOT NULL CHECK(status IN ('pending_review','confirmed','rejected')),
+    payment_status TEXT NOT NULL DEFAULT 'unknown' CHECK(payment_status IN ('unknown','unpaid','paid')),
     UNIQUE(profile_id, file_sha256)
 );
 CREATE INDEX IF NOT EXISTS idx_documents_type_date ON documents(profile_id, document_type, service_type, issue_date);

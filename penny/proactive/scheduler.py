@@ -15,6 +15,8 @@ class CentralProactive:
         self.decider = decider
         self.providers = tuple(get_providers() if providers is None else providers)
         self.store = Autonomy(db, account_id)
+        from penny.core.savings import Savings
+        self.savings = Savings(db, account_id)
         db.connection.executescript('''
             CREATE TABLE IF NOT EXISTS central_outbox (
                 id TEXT PRIMARY KEY, account_id TEXT NOT NULL, message TEXT NOT NULL,
@@ -161,11 +163,33 @@ class CentralProactive:
         text = decision.get('message', '').strip() if selected_ids and isinstance(decision.get('message'), str) else ''
         if not text:
             selected_ids = []
+        savings_proposal = None
+        week = now.date().strftime('%G-W%V')
+        enabled = self.db.connection.execute('SELECT enabled FROM savings_settings WHERE account_id=?', (self.account_id,)).fetchone()
+        already = self.db.connection.execute('SELECT 1 FROM savings_proposals WHERE account_id=? AND week=?', (self.account_id, week)).fetchone()
+        if (not text and not reminders and not stale and enabled and enabled[0] and not already
+                and self.savings.draft() is None and hasattr(self.decider, 'suggest_savings')):
+            try:
+                amount = await self.decider.suggest_savings(self.db, self.account_id, now.date())
+                if type(amount) is int and 0 < amount <= self.db.get_balance(self.account_id)['balance_cents']:
+                    from penny.agent.tools.bank_tools import money
+                    savings_proposal = amount
+                    ident = 'savings:proposal:' + week
+                    selected_ids = [ident]
+                    text = f'Would you like to save {money(amount)}? Open /savings to review and confirm, change, or cancel.'
+                    items.append({'event_id': ident, 'source': 'savings', 'feature': 'savings',
+                                  'facts': {'suggested_amount_display': money(amount)}})
+                    decision = {'status': 'ready', 'reason': 'savings_proposal'}
+            except Exception as exc:
+                errors.append('savings_proposal: ' + type(exc).__name__)
         parts = [text] if text else []
         if reminders:
             parts.append('Financial reminders:\n' + '\n'.join('- ' + item['description'] + ' (' + item['due_at'].replace('T', ' ') + ')' for item in reminders))
         ids = selected_ids + ['reminder:' + r['reminder_id'] for r in reminders]
         with self.db.connection:
+            if savings_proposal is not None:
+                self.db.connection.execute('INSERT INTO savings_proposals VALUES (?,?,?,?)',
+                                           (self.account_id, week, savings_proposal, 'queued'))
             # A report that the model intentionally declined is not offered again.
             if decision.get('status') in ('ready', 'skipped'):
                 for item in items:
@@ -197,6 +221,14 @@ class CentralProactive:
             reminder_ids = json.loads(row['reminder_ids'])
             event_ids = json.loads(row['event_ids'])
             message = row['message']
+            savings_ids = [ident for ident in event_ids if ident.startswith('savings:proposal:')]
+            if savings_ids and savings_ids[0].rsplit(':', 1)[-1] != now.date().strftime('%G-W%V'):
+                with self.db.connection:
+                    self.db.connection.execute("UPDATE central_outbox SET status='cancelled' WHERE id=?", (row['id'],))
+                    self.db.connection.execute("UPDATE savings_proposals SET status='expired' WHERE account_id=? AND week=?",
+                                               (self.account_id, savings_ids[0].rsplit(':', 1)[-1]))
+                results.append({'id': row['id'], 'status': 'cancelled', 'reason': 'savings_proposal_expired'})
+                continue
             obsolete = self._obsolete_document_events(event_ids, now.date())
             if obsolete:
                 # The outbox stores one combined message; requeue valid items for a fresh decision.
@@ -266,6 +298,9 @@ class CentralProactive:
                 self.db.connection.execute("UPDATE central_outbox SET status='sent',next_attempt_at=NULL WHERE id=?", (row['id'],))
                 for ident in event_ids:
                     self.db.connection.execute("UPDATE central_handled SET status='sent' WHERE account_id=? AND event_id=?", (self.account_id, ident))
+                    if ident.startswith('savings:proposal:'):
+                        self.db.connection.execute("UPDATE savings_proposals SET status='offered' WHERE account_id=? AND week=? AND status='queued'",
+                                                   (self.account_id, ident.rsplit(':', 1)[-1]))
                 for ident in reminder_ids:
                     self.db.connection.execute("UPDATE autonomy_reminders SET status='sent' WHERE account_id=? AND reminder_id=?", (self.account_id, ident))
             results.append({'id': row['id'], 'status': 'sent'})

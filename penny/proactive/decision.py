@@ -69,6 +69,39 @@ class ProactiveDecision:
         self.guard = Guardrail(guard_model or model or local_model(model_config))
         self.wake_tools = []
 
+    async def suggest_savings(self, db, account_id, day):
+        """Ask the model for an optional amount using read-only financial tool results."""
+        from penny.agent.guardrails import structured
+        from penny.agent.tools.bank_tools import bank_tools
+        from penny.agent.tools.finance_tools import finance_tools
+        clock = {'date': day}
+        bank = {tool.name: tool for tool in bank_tools(db, None, account_id, clock)}
+        finance = {tool.name: tool for tool in finance_tools(db, None, account_id, clock)}
+        balance = await bank['get_balance'].ainvoke({})
+        end = day - timedelta(days=1)
+        report = await finance['get_expense_report'].ainvoke({
+            'start_date': (end - timedelta(days=29)).isoformat(), 'end_date': end.isoformat()})
+        available = db.get_balance(account_id)['balance_cents']
+        if available <= 0 or report.get('error') or not report.get('transaction_count'):
+            return None
+        model = structured(self.model, {
+            'propose': {'type': 'boolean'},
+            'amount_cents': {'type': 'integer', 'minimum': 0, 'maximum': available},
+        })
+        reply = await model.ainvoke([
+            SystemMessage(content='Choose whether a voluntary savings contribution is appropriate based only on the supplied 30-day financial tool results. Select a cautious amount in integer cents, no greater than the available account balance. Return propose=false and amount_cents=0 if uncertain. No transfer will occur without explicit confirmation.'),
+            HumanMessage(content=json.dumps({'available_cents': available, 'balance': balance, 'recent_report': report}))])
+        value = json.loads(reply.content)
+        if (not isinstance(value, dict) or type(value.get('propose')) is not bool
+                or type(value.get('amount_cents')) is not int):
+            raise ValueError('Invalid savings suggestion')
+        amount = value['amount_cents']
+        if not value['propose']:
+            return None
+        if not 0 < amount <= available:
+            raise ValueError('Invalid savings amount')
+        return amount
+
     async def investigate(self, context, items, trace, stale):
         from penny.agent.graph import State
         tools = {t.name: t for t in self.wake_tools if t.name in {

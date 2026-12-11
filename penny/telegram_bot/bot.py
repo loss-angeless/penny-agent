@@ -19,6 +19,7 @@ from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
 from penny.core.wizard import Wizard, today
 from penny.core.preferences import Preferences, MENU, unknown_command, unknown_command_message
+from penny.core.savings import Savings
 from penny.bank.client import connect_bank
 from penny.agent.tools.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
@@ -86,8 +87,22 @@ class TelegramHandlers:
             try:
                 preferences = Preferences(db, self.account_id)
                 review = DocumentReview(db, self.account_id)
-                if review.state() and text.strip().lower() in ('/proactive', '/budget'):
+                savings = Savings(db, self.account_id)
+                if review.state() and text.strip().lower() in ('/proactive', '/budget', '/savings'):
                     reply = 'Finish the current document review with confirm or cancel before changing settings.'
+                elif savings.draft() and text.strip().lower() in ('/proactive', '/budget', '/income'):
+                    reply = 'Finish or cancel the current savings action before changing settings.'
+                elif text.strip().lower() == '/savings' and (preferences.draft() or Autonomy(db, self.account_id).state()['wizard_step']):
+                    reply = 'Finish or cancel the current configuration before opening savings.'
+                elif not review.state() and not preferences.draft() and not Autonomy(db, self.account_id).state()['wizard_step'] and savings.handles(text):
+                    try:
+                        if text.strip().lower() == 'cancel':
+                            reply = await savings.handle(text, None, today())
+                        else:
+                            async with connect_bank(self.session.path / 'bank.db') as bank:
+                                reply = await savings.handle(text, bank, today())
+                    except (OSError, RuntimeError, ValueError, ExceptionGroup):
+                        reply = 'Savings operation could not be completed. Check the balance and try again, or cancel.'
                 else:
                     reply = preferences.handle(text, today()) if preferences.handles(text) else None
                 if reply is None:
@@ -133,6 +148,9 @@ class TelegramHandlers:
                 try:
                     if Preferences(db, self.account_id).draft():
                         await update.effective_message.reply_text('Finish or cancel the current configuration before uploading a document.')
+                        return
+                    if Savings(db, self.account_id).draft():
+                        await update.effective_message.reply_text('Finish or cancel the savings action before uploading a document.')
                         return
                     if DocumentReview(db, self.account_id).state():
                         await update.effective_message.reply_text('Finish the current document review with confirm or cancel before uploading another document.')
@@ -252,7 +270,7 @@ def run(config_path):
         print(f"Telegram session started at {datetime.now(timezone.utc).isoformat()}: {session.path}", flush=True)
         app = (Application.builder().token(token).post_init(start_proactive)
                .post_stop(stop_proactive).post_shutdown(stop_proactive).build())
-        app.add_handler(CommandHandler(["start", "help", "balance", "menu", "proactive", "income", "budget"], handlers.message))
+        app.add_handler(CommandHandler(["start", "help", "balance", "menu", "proactive", "income", "budget", "savings"], handlers.message))
         app.add_handler(MessageHandler(filters.COMMAND, handlers.message))
         app.add_handler(MessageHandler(filters.Document.ALL, handlers.file))
         app.add_handler(MessageHandler(filters.PHOTO, handlers.file))

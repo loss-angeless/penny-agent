@@ -12,11 +12,12 @@ MENU = ("Penny commands:\n"
         "/start - begin or continue initial setup\n"
         "/balance - show your bank account balance\n"
         "/budget - configure and approve monthly spending budgets\n"
+        "/savings - view your savings pot or transfer funds\n"
         "/income - update your monthly reference income\n"
         "/proactive - configure report period, wake frequency and pause\n"
         "/menu - show the available commands\n"
         "/help - explain the available commands")
-COMMANDS = frozenset(('/start', '/help', '/balance', '/menu', '/budget', '/income', '/proactive'))
+COMMANDS = frozenset(('/start', '/help', '/balance', '/menu', '/budget', '/income', '/proactive', '/savings'))
 
 
 def unknown_command(text):

@@ -37,6 +37,14 @@ def bank_tools(db, session, account_id, clock, stale=None):
         return warning(balance)
 
     @tool
+    async def get_savings_status() -> dict:
+        """Get the user's savings pot balance from the bank."""
+        if session is None:
+            return {'error': 'bank_unavailable'}
+        savings = await call_bank(session, 'get_savings', {'account_id': account_id})
+        return {'savings_balance_display': money(savings['balance_cents'], savings['currency'])}
+
+    @tool
     async def get_transactions(start_date: str, end_date: str | None = None, category: str | None = None) -> dict:
         """List individual transactions, not totals or spending reports.
         For any question asking how much was spent or earned, use get_expense_report instead.
@@ -56,4 +64,4 @@ def bank_tools(db, session, account_id, clock, stale=None):
             del row["amount_cents"]
         return warning({"transactions": rows, **scope})
 
-    return [get_account_info, get_balance, get_transactions]
+    return [get_account_info, get_balance, get_transactions, get_savings_status]

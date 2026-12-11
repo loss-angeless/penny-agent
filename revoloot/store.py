@@ -15,6 +15,17 @@ class MockBankStore:
         self.connection = sqlite3.connect(path)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys = ON")
+        if self.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='accounts'").fetchone():
+            self._ensure_savings_table()
+
+    def _ensure_savings_table(self):
+        self.connection.execute("""CREATE TABLE IF NOT EXISTS savings_transfers (
+            transfer_id TEXT PRIMARY KEY,
+            account_id TEXT NOT NULL REFERENCES accounts(account_id),
+            posted_at TEXT NOT NULL,
+            amount_cents INTEGER NOT NULL CHECK(amount_cents != 0)
+        )""")
+        self.connection.commit()
 
     def close(self):
         self.connection.close()
@@ -53,6 +64,7 @@ class MockBankStore:
                 account,
             )
             self.connection.execute("INSERT INTO clock VALUES (1, ?)", (current_date.isoformat(),))
+        self._ensure_savings_table()
 
     def set_date(self, current_date: date):
         current = self.current_date()
@@ -111,8 +123,60 @@ class MockBankStore:
             "SELECT COALESCE(SUM(amount_cents), 0) FROM transactions WHERE account_id = ? AND posted_at <= ?",
             (account_id, self.current_date().isoformat()),
         ).fetchone()[0]
-        return {"account_id": account_id, "balance_cents": account["opening_balance_cents"] + total,
+        savings = self._savings_total(account_id)
+        return {"account_id": account_id, "balance_cents": account["opening_balance_cents"] + total - savings,
                 "currency": account["currency"]}
+
+    def _savings_total(self, account_id: str) -> int:
+        return self.connection.execute(
+            "SELECT COALESCE(SUM(amount_cents), 0) FROM savings_transfers WHERE account_id=? AND posted_at<=?",
+            (account_id, self.current_date().isoformat()),
+        ).fetchone()[0]
+
+    def get_savings(self, account_id: str) -> dict:
+        account = self.get_account_info(account_id)
+        rows = self.connection.execute(
+            "SELECT transfer_id, account_id, posted_at, amount_cents FROM savings_transfers "
+            "WHERE account_id=? AND posted_at<=? ORDER BY posted_at, rowid",
+            (account_id, self.current_date().isoformat()),
+        ).fetchall()
+        return {"account_id": account_id, "balance_cents": self._savings_total(account_id),
+                "currency": account['currency'], "transfers": [dict(row) for row in rows]}
+
+    def transfer_savings(self, account_id: str, transfer_id: str, direction: str, amount_cents: int) -> dict:
+        """Move money atomically; positive stored amounts are deposits into savings."""
+        if not isinstance(transfer_id, str) or not transfer_id.strip():
+            raise ValueError('A non-empty transfer ID is required')
+        if type(amount_cents) is not int or amount_cents <= 0:
+            raise ValueError('Amount must be a positive integer in cents')
+        if direction not in ('to_savings', 'from_savings'):
+            raise ValueError('Invalid transfer direction')
+        signed = amount_cents if direction == 'to_savings' else -amount_cents
+        try:
+            self.connection.execute('BEGIN IMMEDIATE')
+            self.get_account_info(account_id)
+            existing = self.connection.execute(
+                'SELECT account_id, amount_cents FROM savings_transfers WHERE transfer_id=?', (transfer_id,)
+            ).fetchone()
+            if existing:
+                if existing['account_id'] != account_id or existing['amount_cents'] != signed:
+                    raise ValueError('Transfer ID collision with different data')
+                duplicate = True
+            else:
+                available = self.get_balance(account_id)['balance_cents'] if signed > 0 else self._savings_total(account_id)
+                if amount_cents > available:
+                    raise ValueError('Insufficient funds')
+                self.connection.execute('INSERT INTO savings_transfers VALUES (?,?,?,?)',
+                                        (transfer_id, account_id, self.current_date().isoformat(), signed))
+                duplicate = False
+            result = {'transfer_id': transfer_id, 'duplicate': duplicate,
+                      'account_balance_cents': self.get_balance(account_id)['balance_cents'],
+                      'savings_balance_cents': self._savings_total(account_id)}
+            self.connection.commit()
+            return result
+        except Exception:
+            self.connection.rollback()
+            raise
 
     def get_transactions(self, account_id: str, start_date: str, end_date: str, category: str | None = None):
         self.get_account_info(account_id)

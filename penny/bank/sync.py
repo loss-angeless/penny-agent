@@ -16,7 +16,23 @@ async def sync_transactions(session, db, account_id: str, current_date: date):
     if not isinstance(rows, list):
         raise ValueError("The bank returned an invalid transaction list")
 
+    savings = await call_bank(session, 'get_savings', {'account_id': account_id})
+    transfers = savings.get('transfers')
+    if not isinstance(transfers, list):
+        raise ValueError('The bank returned an invalid savings transfer list')
+    visible = []
+    for row in transfers:
+        try:
+            posted = date.fromisoformat(row['posted_at'])
+            if posted.isoformat() != row['posted_at']:
+                raise ValueError
+        except (TypeError, KeyError, ValueError) as exc:
+            raise ValueError('Invalid savings transfer date') from exc
+        if posted <= current_date:
+            visible.append(row)
+
     imported = db.import_transactions(account_id, rows, "mock_bank")
     if imported["errors"]:
         raise ValueError(f"Bank synchronization failed: {imported['errors']}")
+    db.import_savings_transfers(account_id, visible)
     return imported

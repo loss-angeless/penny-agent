@@ -79,6 +79,10 @@ def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifes
     for command in own_plan["commands"]:
         for text in command["texts"]:
             add(command["day"], "command", {"type": "message", "text": text})
+    for commitment in own_plan.get('commitments', []):
+        add(commitment['day'], 'message', {'type': 'message', 'text': commitment['text'],
+                                           'simulated_commitment': commitment['spec']})
+        add(commitment['day'], 'message', {'type': 'message', 'text': 'confirm', 'flow': 'commitment_confirmation'})
     for action in truth.get('savings_actions', []):
         amount = action['amount_cents']
         # Clear either the ordinary menu or an optional model-generated proposal before
@@ -100,6 +104,8 @@ def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifes
             if "simulated_tool" in question:
                 event["simulated_tool"] = question["simulated_tool"]
             add(question["day"], "message", event)
+            if (question.get('simulated_tool') or {}).get('tool') == 'create_financial_reminder':
+                add(question['day'], 'message', {'type': 'message', 'text': 'confirm', 'flow': 'commitment_confirmation'})
     for day in own_plan["balance_check_days"]:
         add(day, "balance", {"type": "message", "text": "/balance", "expected_balance_cents": balances[str(day)]})
     for item in own_plan["manual_candidates"]:

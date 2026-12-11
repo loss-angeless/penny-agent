@@ -33,6 +33,17 @@ events:
   expected: simulation/documents/B/B_gas_bill_2026-10.labels.json
   review: true
   expected_route: text
+- day: 2
+  type: message
+  text: Warn me when my transport budget reaches 70%.
+  simulated_commitment:
+    kind: threshold
+    category: transport
+    threshold_pct: 70
+- day: 2
+  type: message
+  text: confirm
+  flow: commitment_confirmation
 - day: 3
   type: bank_transaction
   transaction:
@@ -82,6 +93,19 @@ events:
     transfer_count: 1
     account_balance_cents: 482178
     response_contains: Transfer completed.
+- day: 3
+  type: message
+  text: Send a financial report every 3 days covering 3 days, starting 7 December
+    2026 at 09:00.
+  simulated_commitment:
+    kind: report
+    interval_days: 3
+    report_days: 3
+    due_at: '2026-12-07T09:00:00'
+- day: 3
+  type: message
+  text: confirm
+  flow: commitment_confirmation
 - day: 3
   type: message
   text: How much was my last electricity bill and when was it due?
@@ -793,6 +817,10 @@ events:
     args:
       description: Send my invoices to the accountant
       due_at: '2027-01-31'
+- day: 50
+  type: message
+  text: confirm
+  flow: commitment_confirmation
 - day: 51
   type: bank_transaction
   transaction:

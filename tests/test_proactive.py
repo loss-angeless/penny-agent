@@ -77,6 +77,41 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(repeated['outbox_id'])
         self.assertEqual(repeated['decision'], 'skipped')
 
+    async def test_commitment_retries_rejected_comment_with_same_verified_facts(self):
+        unsafe = '{"references":["F0"],"comment":"You spent 500 today."}'
+        decision = ProactiveDecision({}, Model(unsafe, CHOOSE, ALLOW))
+        item = {'kind': 'threshold', 'occurrence': '2026-12',
+                'budget': {'spent_cents': 3500, 'limit_cents': 12000},
+                'payload': {'category': 'transport', 'threshold_pct': 20}}
+        result = await decision.prepare_commitment(item, None, 'A', DAY)
+        self.assertEqual(result['status'], 'ready')
+        self.assertEqual(result['checks'][0]['reason'], 'unverified_value')
+        self.assertEqual(result['checks'][1]['decision'], 'allow')
+        self.assertIn('35.00 EUR', result['message'])
+        self.assertNotIn('500', result['message'])
+
+    async def test_silence_records_model_explanation_without_sending_it(self):
+        reply = '{"references":[],"comment":"","decision_reason":"The budget has not changed."}'
+        result = await ProactiveDecision({}, Model(reply)).choose([FACT], DAY)
+        self.assertEqual(result['reason'], 'model_silent')
+        self.assertEqual(result['selection_diagnostics']['model_explanation'], 'The budget has not changed.')
+        self.assertEqual(result['selection_diagnostics']['selected_count'], 0)
+        self.assertNotIn('message', result)
+
+    async def test_report_discards_model_comment(self):
+        from penny.agent.evidence import select_facts
+        draft = await select_facts(Model('{"references":["F0"],"comment":"The provided facts show..."}'),
+                                   {'request': 'report'}, ['spent: 12.00 EUR'], allow_comment=False)
+        self.assertEqual(draft, '[F0]')
+
+    async def test_unverified_value_diagnostics_do_not_expose_draft(self):
+        from penny.agent.evidence import verify
+        _, result = await verify(None, 'Today you spent 500 EUR.\n[F0]', 'question', ['spent: 12.00 EUR'], require_reference=True)
+        self.assertEqual(result['reason'], 'unverified_value')
+        self.assertEqual(result['diagnostic'], {'contains_digits': True, 'contains_currency_or_percent': False,
+                         'contains_relative_date': True, 'reference_count': 1})
+        self.assertNotIn('500', str(result))
+
     def test_only_inclusive_end_and_whole_labelled_values(self):
         values = lines({'start':'2026-11-23', 'end':'2026-11-30', 'spent_display':'12.00 EUR'})
         self.assertIn('2026-11-29', values[0])

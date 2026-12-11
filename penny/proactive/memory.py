@@ -60,8 +60,8 @@ class Autonomy:
         state = self.state()
         if text == '/proactive':
             self.update(wizard_step='menu')
-            return (f"Proactivity: {'active' if state['enabled'] else 'paused'}, {state['wakes_per_day']} wakes/day, "
-                    f"report every {state['report_days']} days. Choose wakes, report, pause, enable or cancel.")
+            return (f"Proactivity: {'active' if state['enabled'] else 'paused'}, {state['wakes_per_day']} wakes/day. "
+                    "Choose wakes, pause, enable or cancel.")
         if not state['wizard_step']:
             return None
         if text == 'cancel':
@@ -71,18 +71,15 @@ class Autonomy:
             if text in ('pause', 'enable'):
                 self.update(enabled=int(text == 'enable'), wizard_step=None)
                 return 'Proactivity ' + ('enabled.' if text == 'enable' else 'paused.')
-            if text in ('wakes', 'report'):
+            if text == 'wakes':
                 self.update(wizard_step=text)
-                return 'Enter wakes per day (1-5):' if text == 'wakes' else 'Enter report period in days (1-365):'
-            return 'Choose wakes, report, pause, enable or cancel.'
+                return 'Enter wakes per day (1-5):'
+            return 'Choose wakes, pause, enable or cancel.'
         try:
             value = int(text)
             if state['wizard_step'] == 'wakes' and 1 <= value <= 5:
                 self.update(wakes_per_day=value, wizard_step=None)
                 return f'Wake frequency saved: {value} per day.'
-            if state['wizard_step'] == 'report' and 1 <= value <= 365:
-                self.update(report_days=value, wizard_step=None)
-                return f'Report period saved: {value} days.'
         except ValueError:
             pass
         return 'Invalid number. Enter a value in the requested range or cancel.'

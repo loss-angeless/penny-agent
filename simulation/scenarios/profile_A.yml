@@ -75,6 +75,17 @@ events:
     response_contains: Transfer completed.
 - day: 2
   type: message
+  text: Warn me when my transport budget reaches 20%.
+  simulated_commitment:
+    kind: threshold
+    category: transport
+    threshold_pct: 20
+- day: 2
+  type: message
+  text: confirm
+  flow: commitment_confirmation
+- day: 2
+  type: message
   text: How much did I spend in total in November 2026?
 - day: 3
   type: bank_transaction
@@ -96,6 +107,19 @@ events:
   expected: simulation/documents/A/A_electricity_bill_2026-11.labels.json
   review: true
   expected_route: ocr
+- day: 3
+  type: message
+  text: Send a financial report every 3 days covering 3 days, starting 5 December
+    2026 at 09:00.
+  simulated_commitment:
+    kind: report
+    interval_days: 3
+    report_days: 3
+    due_at: '2026-12-05T09:00:00'
+- day: 3
+  type: message
+  text: confirm
+  flow: commitment_confirmation
 - day: 3
   type: message
   text: How much was my last gas bill and when was it due?
@@ -451,6 +475,10 @@ events:
     args:
       description: Check that the gas bill was paid
       due_at: 2026-12-28T10:00
+- day: 20
+  type: message
+  text: confirm
+  flow: commitment_confirmation
 - day: 22
   type: bank_transaction
   transaction:
@@ -1107,15 +1135,6 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_A_9058
-- day: 70
-  type: message
-  text: /proactive
-- day: 70
-  type: message
-  text: report
-- day: 70
-  type: message
-  text: '14'
 - day: 72
   type: bank_transaction
   transaction:

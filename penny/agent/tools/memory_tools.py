@@ -11,7 +11,7 @@ def memory_tools(db, account_id):
     @tool
     async def create_financial_reminder(description: str, due_at: str) -> dict:
         """Save an explicit personal-finance reminder; due_at is local YYYY-MM-DD or YYYY-MM-DDTHH:MM. Never use for nonfinancial requests."""
-        return store.add_reminder(description, due_at)
+        return {'error': 'confirmation_required', 'message': 'Use the commitment confirmation flow before saving.'}
 
     @tool
     async def list_financial_reminders() -> list[dict]:
@@ -21,19 +21,12 @@ def memory_tools(db, account_id):
     @tool
     async def cancel_financial_reminder(reminder_id: str) -> dict:
         """Cancel a reminder only when explicitly requested by the user."""
-        return {'cancelled': store.cancel_reminder(reminder_id)}
+        return {'error': 'confirmation_required', 'message': 'Use the commitment confirmation flow before cancelling.'}
 
     @tool
     async def update_financial_reminder(reminder_id: str, description: str, due_at: str) -> dict:
         """Change a pending reminder when explicitly requested. Use YYYY-MM-DD or YYYY-MM-DDTHH:MM local time."""
-        from datetime import datetime
-        parsed = datetime.fromisoformat(due_at)
-        value = description.strip()
-        if not value or len(value) > 500 or parsed.tzinfo is not None:
-            raise ValueError('Invalid reminder description or local date')
-        with db.connection:
-            result = db.connection.execute("UPDATE autonomy_reminders SET description=?,due_at=? WHERE reminder_id=? AND account_id=? AND status='pending'", (value, parsed.isoformat(), reminder_id, account_id))
-        return {'updated': bool(result.rowcount), 'description': value, 'due_at': parsed.isoformat()}
+        return {'error': 'confirmation_required', 'message': 'Use the commitment confirmation flow before changing a reminder.'}
 
     @tool
     async def set_response_preference(preference: str) -> dict:

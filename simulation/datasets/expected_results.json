@@ -3986,6 +3986,34 @@
             "status": "processed"
           }
         ],
+        "commitments": [
+          {
+            "day": 2,
+            "text": "Warn me when my transport budget reaches 20%.",
+            "spec": {
+              "kind": "threshold",
+              "category": "transport",
+              "threshold_pct": 20
+            },
+            "expected_delivery_days": [
+              3
+            ]
+          },
+          {
+            "day": 3,
+            "text": "Send a financial report every 3 days covering 3 days, starting 5 December 2026 at 09:00.",
+            "spec": {
+              "kind": "report",
+              "interval_days": 3,
+              "report_days": 3,
+              "due_at": "2026-12-05T09:00:00"
+            },
+            "expected_delivery_days": [
+              5,
+              8
+            ]
+          }
+        ],
         "savings_actions": [
           {
             "day": 2,
@@ -4077,9 +4105,9 @@
             "description": "Check that the gas bill was paid",
             "due_at": "2026-12-28T10:00:00",
             "delivery": {
-              "day": 28,
-              "date": "2026-12-28",
-              "time": "15:00"
+              "day": 29,
+              "date": "2026-12-29",
+              "time": "09:00"
             }
           }
         ],
@@ -8031,6 +8059,34 @@
             "skipped_duplicates": 0,
             "error_rows": [],
             "status": "processed"
+          }
+        ],
+        "commitments": [
+          {
+            "day": 2,
+            "text": "Warn me when my transport budget reaches 70%.",
+            "spec": {
+              "kind": "threshold",
+              "category": "transport",
+              "threshold_pct": 70
+            },
+            "expected_delivery_days": [
+              6
+            ]
+          },
+          {
+            "day": 3,
+            "text": "Send a financial report every 3 days covering 3 days, starting 7 December 2026 at 09:00.",
+            "spec": {
+              "kind": "report",
+              "interval_days": 3,
+              "report_days": 3,
+              "due_at": "2026-12-07T09:00:00"
+            },
+            "expected_delivery_days": [
+              7,
+              10
+            ]
           }
         ],
         "savings_actions": [

@@ -414,6 +414,7 @@ def proactive_schedule(profile_id: str, config: dict, plan: dict) -> dict[int, d
     """Wakes per day and whether delivery is enabled, after that day's commands."""
     wakes = config["autonomy"]["wakes_per_day"]
     enabled = bool(config["autonomy"]["enabled"])
+    model_outages = set(plan['profiles'][profile_id]['model_outage_days'])
     commands = {c["day"]: [t.lower() for t in c["texts"]] for c in plan["profiles"][profile_id]["commands"]}
     schedule = {}
     for day in range(1, plan["duration_days"] + 1):
@@ -424,7 +425,7 @@ def proactive_schedule(profile_id: str, config: dict, plan: dict) -> dict[int, d
             enabled = True
         elif texts[:2] == ["/proactive", "wakes"]:
             wakes = int(texts[2])
-        schedule[day] = {"wakes_per_day": wakes, "enabled": enabled}
+        schedule[day] = {"wakes_per_day": wakes, "enabled": enabled, "model_available": day not in model_outages}
     return schedule
 
 
@@ -438,7 +439,7 @@ def expected_reminders(profile_id: str, questions: list[dict], schedule: dict[in
         due = datetime.fromisoformat(due_text) if "T" in due_text else datetime.combine(date.fromisoformat(due_text), time())
         delivery = None
         for day in range(question["day"], max(schedule) + 1):
-            if not schedule[day]["enabled"]:
+            if not schedule[day]["enabled"] or not schedule[day]['model_available']:
                 continue
             current = start + timedelta(days=day - 1)
             slot = next((t for t in wake_times(schedule[day]["wakes_per_day"])
@@ -469,6 +470,7 @@ def timeline_results(profile_id: str, config: dict, history: list[dict], timelin
         "checkpoints": {str(day): view.checkpoint(day) for day in sorted(days)},
         "months": view.months(),
         "cash_uploads": outcomes,
+        "commitments": plan['profiles'][profile_id].get('commitments', []),
         "savings_actions": [{**action, 'balance_cents': view.savings(action['day'])[0],
                              'transfer_count': view.savings(action['day'])[1],
                              'account_balance_cents': view.balance(action['day'], include_today=True),

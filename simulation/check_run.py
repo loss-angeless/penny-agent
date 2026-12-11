@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from contextlib import closing
+from datetime import date
 import json
 from pathlib import Path
 import sqlite3
@@ -87,6 +88,40 @@ def check_savings(run_dir, events, truth, last_day):
                          'bank_count': len(bank_rows), 'local_count': len(local_rows),
                          'expected_count': expected[-1]['transfer_count']})
     return result('savings', not failures, {'actions': len(actual), 'failures': failures})
+
+
+def check_commitments(run_dir, profile, events, truth, last_day, scripted):
+    expected = [item for item in truth['timeline'].get('commitments', []) if item['day'] <= last_day]
+    if not expected:
+        return result('commitments', None, 'no scripted commitments in this run')
+    with closing(sqlite3.connect(run_dir / 'state.db')) as connection:
+        rows = connection.execute('SELECT id,kind,payload,status FROM user_commitments WHERE account_id=?', (profile,)).fetchall()
+    problems, checked = [], []
+    for wanted in expected:
+        spec = wanted['spec']
+        matches = [(ident, json.loads(payload), status) for ident, kind, payload, status in rows
+                   if kind == spec['kind'] and all(json.loads(payload).get(k) == v for k, v in spec.items())]
+        asked = [event for event in events if event.get('input') == wanted['text'] and event['day'] == wanted['day']]
+        if len(matches) != 1 or len(asked) != 1:
+            problems.append({'kind': spec['kind'], 'problem': 'request missing or not confirmed', 'matches': len(matches)})
+            continue
+        ident = matches[0][0]
+        wakes = [wake for wake in wakes_of(events) if (wake.get('response') or {}).get('commitment', '').startswith('commitment:' + ident + ':')]
+        delivered = [event_id for wake in wakes if any(d.get('status') == 'sent' for d in wake.get('delivery', []))
+                     for event_id in (wake.get('response') or {}).get('selected_ids', []) if event_id.startswith('commitment:' + ident + ':')]
+        if len(delivered) != len(set(delivered)):
+            problems.append({'kind': spec['kind'], 'problem': 'duplicate occurrence'})
+        sent_days = {wake['day'] for wake in wakes if any(d.get('status') == 'sent' for d in wake.get('delivery', []))}
+        missing_days = [day for day in wanted.get('expected_delivery_days', []) if day <= last_day and day not in sent_days]
+        if missing_days:
+            problems.append({'kind': spec['kind'], 'problem': 'expected delivery missing', 'days': missing_days})
+        if scripted:
+            if spec['kind'] == 'report':
+                first_day = (date.fromisoformat(spec['due_at'][:10]) - date.fromisoformat(truth['timeline']['start_date'])).days + 1
+                if first_day <= last_day and not wakes:
+                    problems.append({'kind': 'report', 'problem': 'no due preparation attempt'})
+        checked.append({'kind': spec['kind'], 'attempts': len(wakes), 'delivered': len(delivered)})
+    return result('commitments', not problems, {'checked': checked, 'problems': problems})
 
 
 def check_totals(run_dir: Path, profile: str, truth: dict, last_day: int):
@@ -265,10 +300,13 @@ def check_decisions(events):
     """A failed proactive decision is expected only on a model outage day (`decision_unavailable`)."""
     outage_days = {e["day"] for e in events if e["type"] == "model_outage"}
     failed = [w["day"] for w in wakes_of(events)
-              if (w.get("response") or {}).get("decision") == "error" and w["day"] not in outage_days]
+              if (w.get("response") or {}).get("decision") in ("error", "blocked") and w["day"] not in outage_days
+              and not ((w.get('response') or {}).get('commitment') and (w.get('response') or {}).get('reason') == 'data_unavailable')]
+    waiting = [w['day'] for w in wakes_of(events)
+               if (w.get('response') or {}).get('commitment') and (w.get('response') or {}).get('reason') == 'data_unavailable']
     total = sum((w.get("response") or {}).get("status") == "checked" for w in wakes_of(events))
     return result("decisions", not failed, {"wakes_checked": total, "errors": len(failed),
-                                            "first_error_days": sorted(set(failed))[:10]})
+                                            "first_error_days": sorted(set(failed))[:10], "commitment_waiting_for_data": waiting})
 
 
 def check_errors(events):
@@ -277,17 +315,32 @@ def check_errors(events):
     return result("unexpected_errors", not errors, errors[:10])
 
 
+def check_proactive_delivery(run_dir, profile, events, truth, last_day):
+    """Check actual deliveries and exact identities; optional suggestions may be silent."""
+    wakes = wakes_of(events)
+    offered = {ident for wake in wakes for ident in candidate_ids(wake)}
+    sent_outbox_ids = {item['id'] for wake in wakes for item in wake.get('delivery', []) if item.get('status') == 'sent'}
+    with closing(sqlite3.connect(run_dir / 'state.db')) as connection:
+        rows = connection.execute("SELECT id,event_ids FROM central_outbox WHERE account_id=? AND status='sent'", (profile,)).fetchall()
+    delivered = [ident for outbox_id, ids in rows if outbox_id in sent_outbox_ids for ident in json.loads(ids)]
+    duplicates = sorted({ident for ident in delivered if delivered.count(ident) > 1})
+    return result('proactive_delivery', not duplicates, {
+        'offered': len(offered), 'delivered': len(delivered),
+        'offered_but_not_delivered': sorted(offered - set(delivered)),
+        'duplicate_identities': duplicates})
+
+
 def check_run(run_dir: Path, truth: dict) -> dict:
     profile, events, config = load(run_dir)
     profile_truth = truth["profiles"][profile]
     last_day = max(e["day"] for e in events)
     scripted = any(w.get("decider") == "ScriptedDecision" for w in wakes_of(events))
     checks = [
-        check_balances(events), check_cash(events), check_savings(run_dir, events, profile_truth, last_day), check_totals(run_dir, profile, profile_truth, last_day),
+        check_balances(events), check_cash(events), check_savings(run_dir, events, profile_truth, last_day), check_commitments(run_dir, profile, events, profile_truth, last_day, scripted), check_totals(run_dir, profile, profile_truth, last_day),
         check_documents(events), check_wakes(events, profile_truth, last_day),
         check_stale(events, profile_truth, last_day), check_thresholds(events, profile, profile_truth, last_day, scripted),
         check_no_duplicates(events), check_reminders(events, profile_truth, last_day), check_deliveries(events),
-        check_decisions(events), check_errors(events),
+        check_decisions(events), check_errors(events), check_proactive_delivery(run_dir, profile, events, profile_truth, last_day),
     ]
     return {"run": run_dir.name, "profile": profile, "last_day": last_day, "scripted_decisions": scripted,
             "checks": checks}

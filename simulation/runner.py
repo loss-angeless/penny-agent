@@ -11,6 +11,7 @@ from penny.core.config import load_config, resolve
 from penny.storage.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.savings import Savings
+from penny.proactive.commitment_dialog import CommitmentDialog
 from penny.bank.client import connect_bank
 from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
@@ -143,7 +144,7 @@ def _simulated_tool(event, db, account_id):
     return {"type": "simulated_tool", "tool": spec["tool"], "args": spec["args"], "output": output}
 
 
-async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, checkin,
+async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, checkin, dialog,
                         bank_down=False):
     kind = event["type"]
     result = {"day": day, "date": current_date.isoformat(), "type": kind}
@@ -162,6 +163,15 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
                 result['response'] = {'type': 'savings', 'text': response}
             elif checkin.handles(event["text"]):
                 result["response"] = {"type": "checkin_setup", "text": checkin.handle(event["text"], current_date)}
+            elif dialog.handles(event['text']):
+                if agent is None:
+                    spec = event.get('simulated_commitment')
+                    source = event.get('simulated_tool') or {}
+                    if source.get('tool') == 'create_financial_reminder':
+                        spec = {'kind': 'reminder', **source['args']}
+                    dialog.model.spec = spec
+                result['response'] = {'type': 'commitment_dialog', 'text': await dialog.handle(event['text'], current_date),
+                                      'interpretation': 'scripted' if agent is None else 'model'}
             elif agent is None and "simulated_tool" in event:
                 result["response"] = _simulated_tool(event, db, account_id)
             elif agent is None or event["text"].startswith("/"):
@@ -211,7 +221,7 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
     return result
 
 async def _run_days(scenario, service, db, bank, session,
-                    output, results, agent, clock, checkin, decider):
+                    output, results, agent, clock, checkin, decider, dialog):
 
     account_id = scenario.account["account_id"]
     # Scenarios built by hand in tests may not have last_day.
@@ -254,7 +264,7 @@ async def _run_days(scenario, service, db, bank, session,
         for event in scenario.events_by_day.get(day, []):
             result = await _handle_event(
                 event, day, current_date, service, db,
-                bank, session, account_id, output, agent, checkin, bank_down
+                bank, session, account_id, output, agent, checkin, dialog, bank_down
             )
 
             results.append(result)
@@ -341,7 +351,20 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
                         response_preference=lambda: autonomy.state()['response_preference']))
                 else:
                     agent = agent_factory(config["model"], tools)
-                await _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider)
+                if agent is None:
+                    class ScriptedInterpreter:
+                        spec = None
+                        async def ainvoke(self, messages):
+                            from types import SimpleNamespace
+                            if 'Classify this input' in messages[0].content:
+                                return SimpleNamespace(content=json.dumps({'decision': 'allow' if self.spec else 'off_topic', 'reason': 'scripted', 'intent': 'action'}))
+                            return SimpleNamespace(content=json.dumps({'kind': 'unknown', 'description': '', 'due_at': '', 'interval_days': 0, 'report_days': 0, 'category': '', 'threshold_pct': 0, **(self.spec or {})}))
+                    model = ScriptedInterpreter()
+                else:
+                    from penny.agent.guardrails import local_model
+                    model = local_model(config['model'])
+                dialog = CommitmentDialog(db, account_id, model)
+                await _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider, dialog)
 
         asyncio.run(run_with_bank())
         return output.path

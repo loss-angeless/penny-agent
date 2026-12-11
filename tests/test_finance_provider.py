@@ -107,22 +107,22 @@ def test_categories_disabled(database_path):
     finally:
         database.close()
 
-    assert {event['feature'] for event in collect(database_path)} == {'report'}
+    assert collect(database_path) == []
 
 
-@pytest.mark.parametrize('enabled,disabled', [('report', 'budget'), ('budget', 'report')])
-def test_provider_respects_independent_categories(database_path, enabled, disabled):
+@pytest.mark.parametrize('enabled', [True, False])
+def test_provider_respects_budget_configuration(database_path, enabled):
     database = PennyDB(database_path)
     try:
         prefs = Preferences(database, 'A')
         with database.connection:
-            prefs.set_state(disabled, enabled=0)
+            prefs.set_state('budget', enabled=enabled)
             database.connection.execute("UPDATE budgets SET limit_cents=1 WHERE profile_id='A' AND month='2026-11'")
     finally:
         database.close()
     events = collect(database_path)
-    assert events
-    assert {event['feature'] for event in events} == ({'report', 'budget'} if enabled == 'budget' else {'report'})
+    assert bool(events) == enabled
+    assert all(event['feature'] == 'budget' for event in events)
 
 
 def get_reports(events):
@@ -154,21 +154,10 @@ def test_custom_frequency():
 
 def test_periodic_report(database_path):
     reports = get_reports(collect(database_path))
-
-    assert len(reports) == 1
-
-    event = reports[0]
-
-    assert event["event_id"] == (
-        "A:report:2026-11-23:2026-11-30"
-    )
-
-    assert event["facts"]["frequency_days"] == 7
+    assert reports == []
 
 
-def test_report_matches_on_demand(database_path):
-    event = get_reports(collect(database_path))[0]
-
+def test_report_remains_available_on_demand(database_path):
     database = PennyDB(database_path)
 
     try:
@@ -181,18 +170,8 @@ def test_report_matches_on_demand(database_path):
     finally:
         database.close()
 
-    for key, value in event["facts"]["report"].items():
-        assert result[key] == value
-
-
-def test_report_stable_id(database_path):
-    first = get_reports(collect(database_path))
-    second = get_reports(collect(
-        database_path,
-        current_date=date(2026, 12, 1),
-    ))
-
-    assert first[0]["event_id"] == second[0]["event_id"]
+    assert result['start'] == '2026-11-23'
+    assert result['end'] == '2026-11-30'
 
 
 def test_no_report_without_transactions(database_path):

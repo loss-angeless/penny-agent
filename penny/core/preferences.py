@@ -11,13 +11,14 @@ FEATURES = ("report", "budget", "documents")
 MENU = ("Penny commands:\n"
         "/start - begin or continue initial setup\n"
         "/balance - show your bank account balance\n"
-        "/budget - configure and approve monthly spending budgets\n"
+        "/budget - configure budgets and optional threshold suggestions\n"
         "/savings - view your savings pot or transfer funds\n"
+        "/commitments - list, edit or cancel confirmed requests\n"
         "/income - update your monthly reference income\n"
-        "/proactive - configure report period, wake frequency and pause\n"
+        "/proactive - configure wake frequency and pause\n"
         "/menu - show the available commands\n"
         "/help - explain the available commands")
-COMMANDS = frozenset(('/start', '/help', '/balance', '/menu', '/budget', '/income', '/proactive', '/savings'))
+COMMANDS = frozenset(('/start', '/help', '/balance', '/menu', '/budget', '/income', '/proactive', '/savings', '/commitments'))
 
 
 def unknown_command(text):
@@ -176,7 +177,7 @@ class Preferences:
                     if not draft['allocations'] or not draft['feasible']:
                         return 'Provide a non-empty affordable allocation before confirming. Enter category=EUR pairs.'
                     self.put_draft(feature, 'thresholds', draft)
-                    return 'Warning and critical percentages as 80,100, or default:'
+                    return 'Enter optional warning and critical suggestion percentages as 80,100, or default. Penny may choose whether to notify you:'
                 draft['allocations'] = self.parse_allocations(text)
                 draft['needs_manual'] = False
                 draft['feasible'] = sum(draft['allocations'].values()) <= draft['income']

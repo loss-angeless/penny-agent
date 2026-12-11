@@ -24,6 +24,8 @@ def make_db():
 class Silent:
     async def choose(self, candidates, day, stale, last_sync):
         return {'status': 'skipped'}
+    async def prepare_commitment(self, item, *args):
+        return {'status': 'ready', 'message': item['payload']['description']}
 
 
 def test_schedule_spreads_wakes():
@@ -56,15 +58,62 @@ def test_due_reminder_survives_silence_pause_and_restart(tmp_path):
     db.close()
 
 
-def test_report_silence_is_not_reoffered(tmp_path):
-    db = make_db()
-    engine = CentralProactive(db, 'A', tmp_path / 'unused.db', Silent(), providers=[])
-    event = {'source': 'finance', 'event_id': 'report-1', 'feature': 'report', 'facts': {'type': 'periodic_report'}}
-    now = datetime(2026, 12, 10, 9, tzinfo=ZoneInfo('Europe/Rome'))
-    assert finish(engine.wake(now, manual_candidates=[event]))['decision'] == 'skipped'
-    assert not finish(engine.wake(now, manual_candidates=[event]))['candidate_ids']
-    db.close()
+@pytest.mark.parametrize('model_failure', [False, True])
+def test_optional_report_respects_model_silence(tmp_path, model_failure):
+    class Decider:
+        async def choose(self, candidates, day, stale, last_sync):
+            if model_failure:
+                raise RuntimeError('Model unavailable')
 
+            return {'status': 'skipped'}
+
+    db = make_db()
+
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Decider(), providers=[]
+    )
+
+    event = {
+        'source': 'finance',
+        'feature': 'report',
+        'event_id': 'A:report:2026-11-23:2026-11-30',
+        'facts': {
+            'type': 'periodic_report',
+            'frequency_days': 7,
+            'period_start': '2026-11-23',
+            'period_end_inclusive': '2026-11-29',
+            'income_display': '0.00 EUR',
+            'spent_display': '186.61 EUR',
+            'withdrawals_display': '0.00 EUR',
+            'net_display': '-186.61 EUR',
+            'category_totals_display': {
+                'groceries': '58.61 EUR',
+                'leisure': '37.50 EUR',
+                'other': '90.50 EUR'
+            }
+        }
+    }
+
+    optional = {
+        'source': 'observation',
+        'event_id': 'optional',
+        'facts': {'value': 1}
+    }
+
+    now = datetime(
+        2026, 12, 1, 9,
+        tzinfo=ZoneInfo('Europe/Rome')
+    )
+
+    result = finish(engine.wake(
+        now, manual_candidates=[event, optional]
+    ))
+
+    assert result['outbox_id'] is None
+    assert result['decision'] == ('error' if model_failure else 'skipped')
+
+    db.close()
 
 def test_multiple_candidates_are_combined_and_deduplicated(tmp_path):
     class SelectBoth:
@@ -94,14 +143,14 @@ def test_delivery_retries_pause_and_uncertain_failure(tmp_path):
     async def failing_send(text):
         attempts.append(text)
         raise TimeoutError('uncertain delivery')
-    assert finish(engine.deliver(now, failing_send))[0]['status'] == 'retry'
+    assert finish(engine.deliver(now, failing_send))[0]['status'] == 'uncertain'
     assert finish(engine.deliver(now + timedelta(seconds=29), failing_send)) == []
     engine.store.update(enabled=0)
     assert finish(engine.deliver(now + timedelta(seconds=31), failing_send)) == []
     engine.store.update(enabled=1)
-    assert finish(engine.deliver(now + timedelta(seconds=31), failing_send))[0]['status'] == 'retry'
-    assert finish(engine.deliver(now + timedelta(seconds=62), failing_send))[0]['status'] == 'uncertain'
-    assert len(attempts) == 3
+    assert finish(engine.deliver(now + timedelta(seconds=31), failing_send)) == []
+    assert finish(engine.deliver(now + timedelta(seconds=62), failing_send)) == []
+    assert len(attempts) == 1
     assert finish(engine.deliver(now + timedelta(minutes=5), failing_send)) == []
     assert engine.store.reminders()[0]['reminder_id'] == reminder['id']
     assert finish(engine.wake(now + timedelta(minutes=5)))['outbox_id'] is None
@@ -140,7 +189,7 @@ def test_cancelled_reminder_is_not_sent_from_pending_outbox(tmp_path):
 
 
 def test_cancelled_reminder_does_not_remove_other_outbox_content(tmp_path):
-    class Select:
+    class Select(Silent):
         async def choose(self, candidates, day, stale, last_sync):
             return {'status': 'ready', 'event_id': candidates[0]['event_id'], 'message': 'Budget update.'}
     db = make_db()
@@ -152,6 +201,8 @@ def test_cancelled_reminder_does_not_remove_other_outbox_content(tmp_path):
     assert engine.store.cancel_reminder(reminder['id'])
     messages = []
     async def send(text): messages.append(text)
+    assert finish(engine.deliver(now, send))[0]['status'] == 'cancelled'
+    finish(engine.wake(now, manual_candidates=[event]))
     assert finish(engine.deliver(now, send))[0]['status'] == 'sent'
     assert messages == ['Budget update.']
     assert engine.known('finance:budget')
@@ -261,4 +312,139 @@ def test_bank_sync_uses_previous_day_and_recovers(tmp_path, monkeypatch):
     assert finish(scheduler.sync(db, now)) == (False, '2026-12-04')
     assert calls == ['2026-12-04', '2026-12-04']
     assert Autonomy(db, 'A').state()['last_sync_day'] == '2026-12-04'
+    db.close()
+
+@pytest.mark.parametrize('model_failure', [False, True])
+def test_budget_suggestion_respects_model_silence(tmp_path, model_failure):
+    class Decider:
+        async def choose(self, candidates, day, stale, last_sync):
+            if model_failure:
+                raise RuntimeError('Model unavailable')
+
+            return {'status': 'skipped'}
+
+    db = make_db()
+
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Decider(), providers=[]
+    )
+
+    event = {
+        'source': 'finance',
+        'feature': 'budget',
+        'event_id': 'A:2026-12:shopping:80',
+        'facts': {
+            'type': 'budget_alert',
+            'category': 'shopping',
+            'month': '2026-12',
+            'threshold_pct': 80,
+            'spent_display': '85.00 EUR',
+            'limit_display': '100.00 EUR',
+            'remaining_display': '15.00 EUR'
+        }
+    }
+
+    optional = {
+        'source': 'observation',
+        'event_id': 'optional',
+        'facts': {'value': 1}
+    }
+
+    now = datetime(
+        2026, 12, 20, 9,
+        tzinfo=ZoneInfo('Europe/Rome')
+    )
+
+    result = finish(engine.wake(
+        now, manual_candidates=[event, optional]
+    ))
+
+    assert result['outbox_id'] is None
+    assert result['decision'] == ('error' if model_failure else 'skipped')
+
+    db.close()
+
+def test_document_deadline_deduplication_across_days(tmp_path):
+    class Select:
+        async def choose(self, candidates, day, stale, last_sync):
+            return {
+                'status': 'ready',
+                'event_id': candidates[0]['event_id'],
+                'message': 'Gas bill deadline.'
+            }
+
+    db = make_db()
+    db.save_document({'document_id': 'gas', 'profile_id': 'A', 'document_type': 'bill',
+        'service_type': 'gas', 'vendor': 'Gas Demo', 'amount_cents': 14775,
+        'issue_date': '2026-11-30', 'due_date': '2026-12-19', 'category': 'utilities',
+        'file_path': 'synthetic.pdf', 'file_sha256': 'a' * 64, 'linked_transaction_id': None,
+        'status': 'confirmed', 'payment_status': 'unknown'})
+
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Select(), providers=[]
+    )
+
+    event = {
+        'source': 'documents',
+        'feature': 'documents',
+        'event_id': 'deadline:gas:2026-12-19:stage-7',
+        'facts': {
+            'document_id': 'gas',
+            'due_date': '2026-12-19',
+            'amount_display': '147.75 EUR',
+            'days_until_due': 7
+        }
+    }
+
+    now = datetime(
+        2026, 12, 12, 9,
+        tzinfo=ZoneInfo('Europe/Rome')
+    )
+
+    result = finish(engine.wake(
+        now, manual_candidates=[event]
+    ))
+
+    assert result['outbox_id']
+    assert result['selected_ids'] == [
+        'documents:deadline:gas:2026-12-19:stage-7'
+    ]
+
+    messages = []
+
+    async def send(text):
+        messages.append(text)
+
+    assert finish(engine.deliver(now, send))[0]['status'] == 'sent'
+
+    # Restart the scheduler and check the following six days.
+    engine = CentralProactive(
+        db, 'A', tmp_path / 'unused.db',
+        Select(), providers=[]
+    )
+
+    for day in range(1, 7):
+        event['facts']['days_until_due'] = 7 - day
+
+        repeated = finish(engine.wake(
+            now + timedelta(days=day),
+            manual_candidates=[event]
+        ))
+
+        assert repeated['outbox_id'] is None
+
+    assert len(messages) == 1
+
+    # A later stage for the same bill remains eligible.
+    event['event_id'] = 'deadline:gas:2026-12-19:stage-3'
+
+    result = finish(engine.wake(
+        now + timedelta(days=6),
+        manual_candidates=[event]
+    ))
+
+    assert result['outbox_id']
+
     db.close()

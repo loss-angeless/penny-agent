@@ -1,17 +1,11 @@
-% Penny slides: 10-minute slot, little text per slide (details are said aloud).
-% Red [TO MEASURE] / [TO CONFIRM] / FIGURE TO MAKE marks are filled after the
-% frozen-version runs (December 11). Build: latexmk -pdf main.tex
-\documentclass[aspectratio=169,11pt]{beamer}
+% Build from docs/raw/slides with two passes of pdflatex main.tex.
+\documentclass[aspectratio=169,10pt]{beamer}
 \input{preamble}
-\title[Penny]{Penny}
-\subtitle{A local personal finance agent on Telegram}
-\author[Loss AngeLess]{\texorpdfstring{%
-  Giuseppe Rudi \quad Lorenzo Bernardini\\
-  Luca Scanga \quad Eugenio Ielpa%
-}{Giuseppe Rudi, Lorenzo Bernardini, Luca Scanga, Eugenio Ielpa}}
-\institute{\toconfirm{course name} -- 2026--2027}
-\date{}
-
+\title{Penny Agent}
+\subtitle{Local personal finance on Telegram}
+\author{Giuseppe Rudi, Lorenzo Bernardini, Luca Scanga, Eugenio Ielpa}
+\institute{Università della Calabria}
+\date{2026--2027}
 \begin{document}
 \input{sections/01_title}
 \input{sections/02_penny}
@@ -22,9 +16,6 @@
 \input{sections/07_proactive}
 \input{sections/08_data}
 \input{sections/09_evaluation}
-\input{sections/10_demo}
-\input{sections/11_results}
-\input{sections/12_errors}
-\input{sections/13_conclusions}
-\input{sections/14_thanks}
+\input{sections/10_conclusions}
+\input{sections/11_thanks}
 \end{document}

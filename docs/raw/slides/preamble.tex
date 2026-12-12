@@ -1,40 +1,35 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
-\usepackage{lmodern}
-\usepackage{amsmath}
-\usepackage{booktabs}
-\usepackage{graphicx}
-\usepackage{amssymb}
-\usepackage{tikz}
-
-\input{figures/penny_style}
-\newcommand{\figdir}{figures}
-
-\setbeamercolor{structure}{fg=PennyTeal}
-\setbeamercolor{title}{fg=PennyNavy}
-\setbeamercolor{frametitle}{fg=PennyNavy}
+\usepackage{lmodern,booktabs,graphicx,tikz,qrcode}
+\input{style}
 \setbeamercolor{normal text}{fg=PennyNavy,bg=white}
-\setbeamercolor{block title}{fg=PennyNavy,bg=PennyTeal!12}
-\setbeamercolor{block body}{fg=PennyGray,bg=PennyTeal!4}
-\setbeamerfont{title}{series=\bfseries,size=\LARGE}
-\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamercolor{structure}{fg=PennyTeal}
+\setbeamercolor{frametitle}{fg=PennyNavy}
+\setbeamerfont{frametitle}{size=\fontsize{18}{21},series=\bfseries}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{%
-  \hfill\usebeamercolor[fg]{structure}\scriptsize
-  Penny\hspace{1em}\insertframenumber/\inserttotalframenumber
-  \hspace{1.5em}\vspace{0.8em}}
 \setbeamersize{text margin left=9mm,text margin right=9mm}
-
-% Short placeholder for table cells on slides.
-\newcommand{\tmcell}{\textcolor{TodoRed}{\textbf{--\,/\,--}}}
-
-% A big number with a short label under it (for stat rows).
-\newcommand{\statnum}[2]{%
-  \begin{minipage}[t]{0.3\textwidth}\centering
-    {\Huge\bfseries\color{PennyTeal}#1\par}\vspace{1mm}
-    {\small\color{PennyGray}#2\par}
-  \end{minipage}}
-
-\newcommand{\projectrepo}{loss-angeless/penny-agent}
-\newcommand{\projectrepourl}{https://github.com/loss-angeless/penny-agent}
+\setbeamertemplate{frametitle}{%
+  \vspace*{5mm}\usebeamerfont{frametitle}\insertframetitle\par
+  \ifx\insertframesubtitle\empty\else
+    \vspace{1.3mm}{\normalfont\fontsize{10.5}{13}\selectfont\color{PennyGray}\insertframesubtitle\par}%
+  \fi}
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{\hspace{9mm}\color{PennyGray}\fontsize{7}{8}\selectfont
+  Penny Agent\hfill\insertframenumber\,/\,\inserttotalframenumber\hspace{9mm}}\vspace{3mm}}
+\newcommand{\projectlink}{\href{https://github.com/loss-angeless/penny-agent}{loss-angeless/penny-agent}}
+\newcommand{\diagram}[1]{\par{\centering\resizebox{\linewidth}{!}{\input{diagrams/#1}}\par}}
+\newcommand{\point}[2]{\par{\color{PennyTeal}\bfseries\large #1\par}\vspace{.5mm}{#2\par}}
+\newcommand{\sourcehint}[1]{{\fontsize{7.5}{9}\selectfont\color{PennyGray}#1\par}}
+% A right-aligned user turn and left-aligned Penny turn, as in the report.
+\newcommand{\bubble}[4]{%
+  \tikz{\node[rounded corners=2.5mm,fill=#1,inner sep=2.6mm,
+    text width=#2,align=left,text=PennyNavy,font=\normalsize]
+    {{\scriptsize\bfseries\color{PennyTeal}#3}\\[.5mm]#4};}}
+\newcommand{\userturn}[2][User]{\par\noindent\hfill\bubble{UserGreen}{.77\linewidth}{#1}{#2}\par}
+\newcommand{\pennyturn}[2][Penny]{\par\noindent\bubble{ReplyBlue}{.80\linewidth}{#1}{#2}\par}
+\newcommand{\exchange}[4]{%
+  \begin{columns}[c,onlytextwidth]
+    \column{.48\textwidth}\bubble{UserGreen}{\dimexpr\linewidth-5.5mm\relax}{#1}{#2}
+    \column{.48\textwidth}\bubble{ReplyBlue}{\dimexpr\linewidth-5.5mm\relax}{#3}{#4}
+  \end{columns}}

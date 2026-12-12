@@ -1,0 +1,15 @@
+% Selected relationships. Arrows point from each foreign key to its table.
+\begin{tikzpicture}[slide flow]
+  \node[block,minimum width=24mm] (p) at (0,0) {\textbf{Profiles}\\profile ID};
+  \node[block,minimum width=26mm] (a) at (40,0) {\textbf{Accounts}\\account ID};
+  \node[action,minimum width=32mm] (t) at (86,0) {\textbf{Transactions}\\amount};
+  \node[block] (c) at (132,0) {\textbf{Categories}\\type};
+  \node[block] (d) at (0,-23) {\textbf{Documents}\\review status};
+  \node[action] (b) at (86,-23) {\textbf{Budgets}\\monthly limit};
+  \draw[arrow] (a.west) -- (p.east);
+  \draw[arrow] (t.west) -- (a.east);
+  \draw[arrow] (t.east) -- (c.west);
+  \draw[arrow] (d.north) -- (p.south);
+  \draw[arrow] (b.east) -| (c.south);
+  \draw[arrow] (b.west) -- ++(-43,0) -- ++(0,11) -| ([xshift=8mm]p.south);
+\end{tikzpicture}

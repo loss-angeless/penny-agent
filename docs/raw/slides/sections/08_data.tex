@@ -1,7 +1,12 @@
-\begin{frame}{Two synthetic profiles}
+\begin{frame}{Two synthetic profiles, 90 days each}
+  \framesubtitle{The simulator sends events directly to Penny, bypassing Telegram}
   \centering
-  \resizebox{0.95\textwidth}{!}{\input{\figdir/generated/profiles_monthly}}
-
-  \vfill
-  \small 12 months \enspace\textbar\enspace fixed seed \enspace\textbar\enspace one dataset for bank, CSV and JSON
+  {\small\textbf{\color{SeriesA}Profile A}\enspace Steadier income\hspace{9mm}
+    \textbf{\color{SeriesB!85!black}Profile B}\enspace More variable income\par}
+  \vspace{3mm}
+  \resizebox{\linewidth}{!}{\input{diagrams/profiles_monthly}}\par
+  \vspace{2mm}
+  \sourcehint{Bank history, December 2025 to November 2026. Net spending excludes cash and withdrawals.}
+  \vspace{3mm}
+  \diagram{evaluation}
 \end{frame}

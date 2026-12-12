@@ -1,11 +1,8 @@
-\begin{frame}{Penny writes first}
-  \centering
-  \resizebox{\textwidth}{!}{\input{\figdir/diagrams/proactive}}
-
-  \vfill
-  \begin{itemize}
-    \item Confirmed commitments take priority
-    \item The agent checks one area, offers a generic tip or stays silent
-    \item A durable outbox records deliveries and retries
-  \end{itemize}
+% Profile A, days 2 and 3. The user confirmed the alert before delivery.
+\begin{frame}{When Penny sends a message first}
+  \framesubtitle{At each scheduled wake, confirmed requests take priority}
+  \diagram{proactive}
+  \vspace{3mm}
+  \exchange{User request, confirmed on 2 December}{Warn me when my transport budget reaches \textbf{20\%}.}
+    {Penny, 3 December at 09:00}{You passed 20\%. You spent \textbf{35~EUR} of your \textbf{120~EUR} transport budget.}
 \end{frame}

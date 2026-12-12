@@ -1,0 +1,26 @@
+\begin{tikzpicture}[slide flow]
+  \node[start] (msg) at (0,0) {Message};
+  \node[check] (rule) at (29,0) {Input rules};
+  \node[check] (eval) at (62,0) {LLM\\classifier};
+  \node[action] (model) at (97,0) {LLM with tools};
+  \node[check,minimum width=25mm] (out) at (133,0) {Output checks};
+  \node[block] (answer) at (173,0) {Send answer};
+  \node[block] (stop) at (62,-23) {Refuse or clarify};
+  \node[check,minimum width=25mm] (recover) at (133,-23) {Recovery};
+  \node[block] (generic) at (173,-23) {Generic reply};
+
+  \draw[arrow] (msg.east) -- (rule.west);
+  \draw[arrow] (rule.east) -- node[tag,above] {No match} (eval.west);
+  \draw[arrow] (rule.north) -- ++(0,7) -| node[tag,pos=.25,above] {Allowed by rule} (model.north);
+  \draw[arrow] (eval.east) -- node[tag,above] {Allow} (model.west);
+  \draw[arrow] (rule.south) |- (stop.west);
+  \draw[arrow] (eval.south) -- node[tag,right] {Block or clarify} (stop.north);
+  \draw[arrow] (model.east) -- (out.west);
+  \draw[arrow] (out.east) -- node[tag,above] {Approved} (answer.west);
+
+  % Separate ports keep rejection and revision legible in both directions.
+  \draw[arrow] ([xshift=5mm]out.south) -- node[tag,right] {Rejected} ([xshift=5mm]recover.north);
+  \draw[back] ([xshift=-5mm]recover.north) -- node[return tag,left] {Revised draft} ([xshift=-5mm]out.south);
+  \draw[back] (recover.west) -| node[return tag,pos=.25,above] {Retry once} (model.south);
+  \draw[arrow] (recover.east) -- node[tag,above] {Failed} (generic.west);
+\end{tikzpicture}

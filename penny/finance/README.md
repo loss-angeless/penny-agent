@@ -1,6 +1,6 @@
 # Finance
 
-This package implements deterministic financial calculations, monitoring and the financial event provider. See the [project architecture](../../docs/architecture.md).
+This package implements deterministic financial calculations, monitoring and the financial event provider. See the [project architecture overview](../../docs/diagrams/01_Penny_Project_Overview.md).
 
 ## Proactive integration
 

@@ -50,7 +50,7 @@ Conversations and scheduled wakes use the same local model through separate
 paths. Some interactions bypass the model entirely.
 \begin{figure}[h!]
   \centering
-  \resizebox{0.95\textwidth}{!}{\input{figures/diagrams/overview}}
+  \resizebox{0.95\textwidth}{!}{\input{diagrams/overview}}
   \caption{Penny's main components and data flows.}
   \label{fig:overview2}
 \end{figure}
@@ -83,7 +83,7 @@ the rest. Penny checks tool permissions and verifies claims against tool results
 It can revise a rejected draft or, if evidence is missing, retry once with read-only
 tools. If recovery fails or is unavailable, Penny sends a generic reply.
 \begin{center}
-  \resizebox{0.99\textwidth}{!}{\input{figures/diagrams/guardrails_report}}
+  \resizebox{0.99\textwidth}{!}{\input{diagrams/guardrails_report}}
 \end{center}
 
 \componentgap
@@ -113,7 +113,7 @@ past 12 months for the most recent salary payment.
 document records, budgets and preferences. In this simplified schema, arrows
 point from foreign keys (FK) to the tables whose primary keys (PK) they reference.
 \begin{center}
-  \resizebox{0.92\textwidth}{!}{\input{figures/diagrams/schema_report}}
+  \resizebox{0.92\textwidth}{!}{\input{diagrams/schema_report}}
 \end{center}
 
 \componentgap
@@ -124,7 +124,7 @@ For example, the document service supplies due dates for confirmed bills that ar
 not marked as paid. The model can suggest a reminder or stay silent. Penny checks
 proposed messages before queuing them in a persistent outbox with delivery retries.
 \begin{center}
-  \resizebox{0.92\textwidth}{!}{\input{figures/diagrams/proactive_report}}
+  \resizebox{0.92\textwidth}{!}{\input{diagrams/proactive_report}}
 \end{center}
 
 \componentgap
@@ -133,7 +133,7 @@ without text. It saves the proposed vendor, amount and due date for review. User
 can edit, confirm or reject the bill. Uploading a rejected file reopens its saved
 proposal. Confirmation never triggers a payment.
 \begin{center}
-  \resizebox{0.92\textwidth}{!}{\input{figures/diagrams/documents_report}}
+  \resizebox{0.92\textwidth}{!}{\input{diagrams/documents_report}}
 \end{center}
 
 \section{Experiment setup}
@@ -152,7 +152,7 @@ November 2026. Net spending excludes cash expenses and withdrawals and deducts r
 \begin{center}
   % Values manually transcribed from assets/profile_monthly.json, produced by
   % scripts/extract_profile_comparison.py; the report does not read JSON.
-  \resizebox{0.93\textwidth}{!}{\input{figures/profile_monthly}}
+  \resizebox{0.93\textwidth}{!}{\input{diagrams/profile_monthly}}
 \end{center}
 
 \newpage

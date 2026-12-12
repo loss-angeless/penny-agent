@@ -1,0 +1,9 @@
+\begin{tikzpicture}[slide flow]
+  \node[start] (day) at (0,0) {Simulated day};
+  \node[block] (events) at (45,0) {All daily events\\Chat, bank, CSV and PDF};
+  \node[action] (wake) at (94,0) {Scheduled wakes};
+  \node[block] (log) at (136,0) {Run logs};
+  \draw[arrow] (day) -- (events);
+  \draw[arrow] (events) -- (wake);
+  \draw[arrow] (wake) -- (log);
+\end{tikzpicture}

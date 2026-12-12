@@ -12,7 +12,7 @@
   },
   "profiles": {
     "A": {
-      "run": "output\\2026-12-12_14-38-49_aee7e9b0",
+      "run": "output\\profile_A_90_days",
       "events_sha256": "5aeb1f91cbaad81decb8efb7d730fda9de75953e420a17766e052f06a1b8c3b1",
       "duration_days": 90,
       "model": {
@@ -54,7 +54,7 @@
       }
     },
     "B": {
-      "run": "output\\2026-12-12_17-00-28_b5bf45d1",
+      "run": "output\\profile_B_90_days",
       "events_sha256": "48e6676d795df4b042c57e9db150b2a2dcbdb6f031bf8c252f0d5687ccce14f2",
       "duration_days": 90,
       "model": {

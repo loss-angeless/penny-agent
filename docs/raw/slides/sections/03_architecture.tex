@@ -1,7 +1,6 @@
-\begin{frame}{Architecture}
-  \centering
-  \resizebox{\textwidth}{!}{\input{\figdir/diagrams/architecture}}
-
-  \vfill
-  \small One service for Telegram and simulations \enspace\textbar\enspace one MCP server \enspace\textbar\enspace no RAG
+\begin{frame}{Penny's architecture}
+  \framesubtitle{Telegram and the simulator use the same financial tools}
+  \diagram{architecture}
+  \vspace{4mm}
+  \centering LangGraph chats and scheduled checks share a local \textbf{Qwen3.5 9B} model.
 \end{frame}

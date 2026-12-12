@@ -1,0 +1,24 @@
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{PennyNavy}{HTML}{142E49}
+\definecolor{PennyTeal}{HTML}{006F68}
+\definecolor{PennyGray}{HTML}{485E70}
+\definecolor{SeriesA}{HTML}{196ACC}
+\definecolor{SeriesB}{HTML}{DF5B1D}
+\definecolor{ChartGrid}{HTML}{DCE4E9}
+\definecolor{ChartText}{HTML}{40566B}
+\definecolor{UserGreen}{HTML}{E0F5E9}
+\definecolor{ReplyBlue}{HTML}{EAF2FB}
+\tikzset{
+  flow box/.style={draw=PennyNavy!57,rounded corners=2pt,fill=PennyNavy!4,
+    align=center,font=\small,text=PennyNavy,inner xsep=4pt,inner ysep=3pt,minimum height=9mm,outer sep=0pt},
+  flow arrow/.style={-{Stealth[length=2mm]},line width=.65pt,draw=PennyNavy!88,rounded corners=1.2mm},
+  both arrow/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]},line width=.65pt,draw=PennyNavy!88,rounded corners=1.2mm},
+  slide flow/.style={x=1mm,y=1mm,
+    block/.style={flow box,font=\fontsize{9.5}{11}\selectfont,minimum height=9mm,inner xsep=3pt},
+    start/.style={block,fill=SeriesA!10,draw=SeriesA!80},
+    check/.style={block,fill=SeriesB!10,draw=SeriesB!85},
+    action/.style={block,fill=PennyTeal!10,draw=PennyTeal!85},
+    arrow/.style={flow arrow},back/.style={arrow,draw=PennyTeal},
+    tag/.style={font=\fontsize{8}{9}\selectfont,text=PennyNavy,inner sep=2pt},
+    return tag/.style={tag,text=PennyTeal}}
+}

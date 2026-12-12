@@ -1,14 +1,8 @@
-\begin{frame}{Bills: from photo to data}
-  \centering
-  \resizebox{\textwidth}{!}{\input{\figdir/diagrams/documents}}
-
-  \vspace{6mm}
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}
-      \centering
-      \figplaceholder{55mm}{28mm}{Synthetic bill (scanned image) from simulation/documents}
-    \column{0.48\textwidth}
-      \centering
-      \figplaceholder{55mm}{28mm}{Extracted fields vs labels: what OCR got right and wrong}
-  \end{columns}
+% Profile B, day 78. Gas Demo bill, 11479 cents due 2027-02-22.
+\begin{frame}{How Penny reads a bill}
+  \framesubtitle{Users review the amount and due date. Confirming a bill does not pay it.}
+  \diagram{documents}
+  \vspace{3.5mm}
+  \exchange{User}{Do I have any bills due in the next week?}
+    {Penny}{Your gas bill of \textbf{114.79~EUR} is due on \textbf{22~February~2027}.}
 \end{frame}

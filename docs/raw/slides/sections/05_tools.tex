@@ -1,9 +1,13 @@
-\begin{frame}{The model chooses, Python computes}
-  \centering
-  \resizebox{\textwidth}{!}{\input{\figdir/diagrams/tools}}
-
-  \vfill
-  \textbf{16} tools, \textbf{11} read-only \enspace\textbar\enspace
-  amounts in \textbf{integer cents} \enspace\textbar\enspace
-  no tool $\Rightarrow$ no number
+\begin{frame}{The mock bank and Penny's ledger}
+  \framesubtitle{Penny copies bank transactions into its own SQLite database}
+  \begin{columns}[c,onlytextwidth]
+    \column{.46\textwidth}
+      \includegraphics[width=30mm]{assets/revoloot-transparent.png}\par
+      \vspace{1mm}
+      {\small Local MCP server with five tools\par}
+    \column{.49\textwidth}
+      \point{Savings transfers}{Users confirm each deposit or withdrawal.}
+  \end{columns}
+  \vspace{5mm}
+  \diagram{tools}
 \end{frame}

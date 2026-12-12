@@ -1,0 +1,91 @@
+% Synthetic history from the Penny report, page 2 (December 2025 to November 2026).
+% Source: scripts/extract_profile_comparison.py, monthly bank flows.
+% Cash expenses and withdrawals are excluded. EUR; refunds reduce spending.
+\begin{tikzpicture}[y=0.88cm]
+\begin{scope}[xshift=0cm]
+\node[anchor=south west, font=\small\bfseries, text=PennyNavy] at (-0.9,3.36) {Monthly income (EUR)};
+\draw[ChartGrid, line width=0.4pt] (0,0.000) -- (6.4,0.000);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,0.000) {0};
+\draw[ChartGrid, line width=0.4pt] (0,0.800) -- (6.4,0.800);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,0.800) {1k};
+\draw[ChartGrid, line width=0.4pt] (0,1.600) -- (6.4,1.600);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,1.600) {2k};
+\draw[ChartGrid, line width=0.4pt] (0,2.400) -- (6.4,2.400);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,2.400) {3k};
+\draw[ChartGrid, line width=0.4pt] (0,3.200) -- (6.4,3.200);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,3.200) {4k};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (0.000,-0.05) {Dec};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (1.745,-0.05) {Mar};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (3.491,-0.05) {Jun};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (5.236,-0.05) {Sep};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (6.400,-0.05) {Nov};
+\draw[SeriesA, line width=.95pt] (0.000,3.040) -- (0.582,1.600) -- (1.164,1.600) -- (1.745,1.600) -- (2.327,1.600) -- (2.909,1.600) -- (3.491,1.600) -- (4.073,1.850) -- (4.655,1.600) -- (5.236,1.600) -- (5.818,1.600) -- (6.400,1.600);
+\fill[SeriesA] (0.000,3.040) circle (1.2pt);
+\fill[SeriesA] (0.582,1.600) circle (1.2pt);
+\fill[SeriesA] (1.164,1.600) circle (1.2pt);
+\fill[SeriesA] (1.745,1.600) circle (1.2pt);
+\fill[SeriesA] (2.327,1.600) circle (1.2pt);
+\fill[SeriesA] (2.909,1.600) circle (1.2pt);
+\fill[SeriesA] (3.491,1.600) circle (1.2pt);
+\fill[SeriesA] (4.073,1.850) circle (1.2pt);
+\fill[SeriesA] (4.655,1.600) circle (1.2pt);
+\fill[SeriesA] (5.236,1.600) circle (1.2pt);
+\fill[SeriesA] (5.818,1.600) circle (1.2pt);
+\fill[SeriesA] (6.400,1.600) circle (1.2pt);
+\draw[SeriesB, dashed, line width=.95pt] (0.000,1.619) -- (0.582,0.668) -- (1.164,1.174) -- (1.745,0.815) -- (2.327,1.965) -- (2.909,1.771) -- (3.491,1.111) -- (4.073,1.988) -- (4.655,0.462) -- (5.236,1.406) -- (5.818,1.719) -- (6.400,1.019);
+\fill[SeriesB] (0.000,1.619) circle (1.2pt);
+\fill[SeriesB] (0.582,0.668) circle (1.2pt);
+\fill[SeriesB] (1.164,1.174) circle (1.2pt);
+\fill[SeriesB] (1.745,0.815) circle (1.2pt);
+\fill[SeriesB] (2.327,1.965) circle (1.2pt);
+\fill[SeriesB] (2.909,1.771) circle (1.2pt);
+\fill[SeriesB] (3.491,1.111) circle (1.2pt);
+\fill[SeriesB] (4.073,1.988) circle (1.2pt);
+\fill[SeriesB] (4.655,0.462) circle (1.2pt);
+\fill[SeriesB] (5.236,1.406) circle (1.2pt);
+\fill[SeriesB] (5.818,1.719) circle (1.2pt);
+\fill[SeriesB] (6.400,1.019) circle (1.2pt);
+\end{scope}
+\begin{scope}[xshift=8cm]
+\node[anchor=south west, font=\small\bfseries, text=PennyNavy] at (-0.9,3.36) {Net bank spending (EUR)};
+\draw[ChartGrid, line width=0.4pt] (0,0.000) -- (6.4,0.000);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,0.000) {0};
+\draw[ChartGrid, line width=0.4pt] (0,1.067) -- (6.4,1.067);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,1.067) {1k};
+\draw[ChartGrid, line width=0.4pt] (0,2.133) -- (6.4,2.133);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,2.133) {2k};
+\draw[ChartGrid, line width=0.4pt] (0,3.200) -- (6.4,3.200);
+\node[anchor=east, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (-0.08,3.200) {3k};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (0.000,-0.05) {Dec};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (1.745,-0.05) {Mar};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (3.491,-0.05) {Jun};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (5.236,-0.05) {Sep};
+\node[anchor=north, font=\sffamily\fontsize{8}{9}\selectfont, text=ChartText] at (6.400,-0.05) {Nov};
+\draw[SeriesA, line width=.95pt] (0.000,1.534) -- (0.582,1.333) -- (1.164,1.480) -- (1.745,1.352) -- (2.327,1.754) -- (2.909,1.474) -- (3.491,1.342) -- (4.073,1.352) -- (4.655,1.768) -- (5.236,1.333) -- (5.818,1.349) -- (6.400,1.398);
+\fill[SeriesA] (0.000,1.534) circle (1.2pt);
+\fill[SeriesA] (0.582,1.333) circle (1.2pt);
+\fill[SeriesA] (1.164,1.480) circle (1.2pt);
+\fill[SeriesA] (1.745,1.352) circle (1.2pt);
+\fill[SeriesA] (2.327,1.754) circle (1.2pt);
+\fill[SeriesA] (2.909,1.474) circle (1.2pt);
+\fill[SeriesA] (3.491,1.342) circle (1.2pt);
+\fill[SeriesA] (4.073,1.352) circle (1.2pt);
+\fill[SeriesA] (4.655,1.768) circle (1.2pt);
+\fill[SeriesA] (5.236,1.333) circle (1.2pt);
+\fill[SeriesA] (5.818,1.349) circle (1.2pt);
+\fill[SeriesA] (6.400,1.398) circle (1.2pt);
+\draw[SeriesB, dashed, line width=.95pt] (0.000,1.386) -- (0.582,1.152) -- (1.164,1.848) -- (1.745,1.142) -- (2.327,1.097) -- (2.909,1.240) -- (3.491,2.384) -- (4.073,1.145) -- (4.655,1.655) -- (5.236,1.254) -- (5.818,1.310) -- (6.400,2.052);
+\fill[SeriesB] (0.000,1.386) circle (1.2pt);
+\fill[SeriesB] (0.582,1.152) circle (1.2pt);
+\fill[SeriesB] (1.164,1.848) circle (1.2pt);
+\fill[SeriesB] (1.745,1.142) circle (1.2pt);
+\fill[SeriesB] (2.327,1.097) circle (1.2pt);
+\fill[SeriesB] (2.909,1.240) circle (1.2pt);
+\fill[SeriesB] (3.491,2.384) circle (1.2pt);
+\fill[SeriesB] (4.073,1.145) circle (1.2pt);
+\fill[SeriesB] (4.655,1.655) circle (1.2pt);
+\fill[SeriesB] (5.236,1.254) circle (1.2pt);
+\fill[SeriesB] (5.818,1.310) circle (1.2pt);
+\fill[SeriesB] (6.400,2.052) circle (1.2pt);
+\end{scope}
+\end{tikzpicture}

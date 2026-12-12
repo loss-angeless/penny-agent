@@ -1,0 +1,28 @@
+% Compact conceptual overview. Numbers refer to the report's explanations.
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \tikzset{smallblock/.style={flow box,font=\scriptsize,inner xsep=2pt,inner ysep=1.5pt,minimum height=7mm}}
+  \node[smallblock,fill=SeriesA!10] (tg) at (0,0) {\textbf{1} Telegram};
+  \node[smallblock,fill=SeriesA!10] (sim) at (0,-11) {Simulation};
+  \node[smallblock,fill=green!8] (interactions) at (33,-5.5) {Shared interactions};
+  \node[smallblock,fill=PennyTeal!14] (llm) at (70,-5.5) {\textbf{2} LLM};
+  \node[smallblock,fill=SeriesB!12] (guard) at (98,-5.5) {\textbf{3} Guardrails};
+  % Center the wordmark on the capital letters in the surrounding label.
+  \node[smallblock,fill=white,inner sep=1.5pt] (bank) at (135,-5.5)
+    {\textbf{4} \raisebox{\dimexpr.34em-.5\height\relax}{\includegraphics[width=17mm]{assets/revoloot-transparent.png}} (MCP)};
+  \node[smallblock,fill=green!8] (pro) at (70,-19) {\textbf{6} Proactive cycle};
+  \node[smallblock,fill=green!8] (docs) at (32,-28) {\textbf{7} Documents};
+  \node[smallblock,fill=green!8] (cash) at (32,-39) {Cash CSV / JSON};
+  \node[smallblock,fill=PennyNavy!8] (db) at (106,-32) {\textbf{5} Database};
+  \draw[flow arrow] (tg) -- (interactions);
+  \draw[flow arrow] (sim) -- (interactions);
+  \draw[both arrow] (interactions) -- (llm);
+  \draw[both arrow] (llm) -- (guard);
+  \draw[flow arrow] (pro) -- (llm);
+  \draw[flow arrow] (interactions) -- (docs);
+  \draw[flow arrow] (interactions.south west) -- ++(-7,-2) |- (cash.west);
+  \draw[flow arrow] (docs) -- (db);
+  \draw[flow arrow] (cash) -- (db);
+  \draw[both arrow] (pro) -- (db);
+  \draw[both arrow] (llm.north) |- ([yshift=4mm]bank.north) -- (bank.north);
+  \draw[flow arrow] (bank) -- (db);
+\end{tikzpicture}

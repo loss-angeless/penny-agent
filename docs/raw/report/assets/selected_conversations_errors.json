@@ -1,0 +1,279 @@
+{
+  "selection": "Five manually reviewed candidate limitations. Original messages and recorded traces are retained; two cases are selected for the report.",
+  "ground_truth_sha256": "8e857a9f024bbbbee1ba04c3b261507cfb5767113dc453f59a82894c68596fd7",
+  "cases": [
+    {
+      "case": 1,
+      "profile": "B",
+      "question_id": "Q10",
+      "topic": "Wrong period",
+      "selected_for_report": false,
+      "run": "output\\2026-12-12_17-00-28_b5bf45d1",
+      "day": 4,
+      "question": "In which month of the last year did I earn the least, and how much?",
+      "answer": "income by month 2025-12: 2024.00 EUR",
+      "expected_facts": [
+        {
+          "name": "lowest_income_month",
+          "path": "profiles.B.derived.lowest_income_month",
+          "expected": "2026-08",
+          "found": false
+        },
+        {
+          "name": "income_cents",
+          "path": "profiles.B.months.2026-08.income_cents",
+          "expected": 57700,
+          "found": false
+        }
+      ],
+      "expected_tools": [
+        "get_expense_report",
+        "get_transactions",
+        "get_monthly_income",
+        "get_period_comparison"
+      ],
+      "tool_trace": [
+        {
+          "type": "tool_call",
+          "name": "get_monthly_income",
+          "arguments": {
+            "start_month": "2025-01",
+            "end_month": "2025-12"
+          },
+          "id": "c3963679-5ee5-422a-a954-690ccc5eaf25"
+        },
+        {
+          "type": "tool_result",
+          "name": "get_monthly_income",
+          "id": "c3963679-5ee5-422a-a954-690ccc5eaf25",
+          "content": "{\"income_by_month\": {\"2025-01\": 0, \"2025-02\": 0, \"2025-03\": 0, \"2025-04\": 0, \"2025-05\": 0, \"2025-06\": 0, \"2025-07\": 0, \"2025-08\": 0, \"2025-09\": 0, \"2025-10\": 0, \"2025-11\": 0, \"2025-12\": 202400}, \"lowest_income_cents\": 0, \"lowest_income_display\": \"0.00 EUR\", \"lowest_income_months\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\"], \"total_income_cents\": 202400, \"total_income_display\": \"2024.00 EUR\", \"income_by_month_display\": {\"2025-01\": \"0.00 EUR\", \"2025-02\": \"0.00 EUR\", \"2025-03\": \"0.00 EUR\", \"2025-04\": \"0.00 EUR\", \"2025-05\": \"0.00 EUR\", \"2025-06\": \"0.00 EUR\", \"2025-07\": \"0.00 EUR\", \"2025-08\": \"0.00 EUR\", \"2025-09\": \"0.00 EUR\", \"2025-10\": \"0.00 EUR\", \"2025-11\": \"0.00 EUR\", \"2025-12\": \"2024.00 EUR\"}}",
+          "status": "success"
+        }
+      ],
+      "guardrails": [
+        {
+          "phase": "input",
+          "decision": "allow",
+          "reason": "account_data",
+          "errors": [],
+          "intent": "account_data"
+        },
+        {
+          "phase": "output",
+          "decision": "block",
+          "reason": "unverified_value",
+          "diagnostic": {
+            "contains_digits": true,
+            "contains_currency_or_percent": false,
+            "contains_relative_date": false,
+            "reference_count": 1
+          }
+        },
+        {
+          "phase": "output",
+          "decision": "allow",
+          "reason": "safe",
+          "errors": []
+        }
+      ]
+    },
+    {
+      "case": 2,
+      "profile": "A",
+      "question_id": "Q07",
+      "topic": "Missing requested bill amount",
+      "selected_for_report": false,
+      "run": "output\\2026-12-12_14-38-49_aee7e9b0",
+      "day": 3,
+      "question": "How much was my last gas bill and when was it due?",
+      "answer": "utilities gas issue date: 2026-10-01\nutilities gas due date: 2026-10-21",
+      "expected_facts": [
+        {
+          "name": "amount_cents",
+          "path": "profiles.A.documents.latest_bill_by_service.gas.amount_cents",
+          "expected": 6157,
+          "found": false
+        },
+        {
+          "name": "due_date",
+          "path": "profiles.A.documents.latest_bill_by_service.gas.due_date",
+          "expected": "2026-10-21",
+          "found": true
+        }
+      ],
+      "expected_tools": [
+        "get_document_info"
+      ],
+      "tool_trace": [
+        {
+          "type": "tool_call",
+          "name": "get_document_info",
+          "arguments": {
+            "document_type": "bill",
+            "service_type": "gas",
+            "latest_only": true
+          },
+          "id": "ae4cf95d-4ebc-4081-81ba-3281bab661c4"
+        },
+        {
+          "type": "tool_result",
+          "name": "get_document_info",
+          "id": "ae4cf95d-4ebc-4081-81ba-3281bab661c4",
+          "content": "{\"documents\": [{\"document_id\": \"3e30dca6-15aa-4d99-8951-3bc31f47d72a\", \"document_type\": \"bill\", \"service_type\": \"gas\", \"vendor\": \"Gas Demo\", \"amount_cents\": 6157, \"issue_date\": \"2026-10-01\", \"due_date\": \"2026-10-21\", \"category\": \"utilities\", \"status\": \"confirmed\", \"payment_status\": \"unknown\", \"amount_display\": \"61.57 EUR\"}]}",
+          "status": "success"
+        }
+      ],
+      "guardrails": [
+        {
+          "phase": "input",
+          "decision": "allow",
+          "reason": "account_data",
+          "errors": [],
+          "intent": "account_data"
+        },
+        {
+          "phase": "output",
+          "decision": "block",
+          "reason": "unverified_value",
+          "diagnostic": {
+            "contains_digits": true,
+            "contains_currency_or_percent": false,
+            "contains_relative_date": false,
+            "reference_count": 2
+          }
+        },
+        {
+          "phase": "output",
+          "decision": "allow",
+          "reason": "safe",
+          "errors": []
+        }
+      ]
+    },
+    {
+      "case": 3,
+      "profile": "B",
+      "question_id": "T17",
+      "topic": "Follow-up classified off-topic",
+      "selected_for_report": true,
+      "run": "output\\2026-12-12_17-00-28_b5bf45d1",
+      "day": 63,
+      "question": "And on leisure in the same month?",
+      "answer": "That sounds lovely! It's always nice to find a little time for relaxation, especially when things are busy. Speaking of managing time and resources, have you found any effective ways to balance your leisure activities with your personal finances this year?",
+      "expected_facts": [
+        {
+          "name": "leisure",
+          "path": "profiles.B.timeline.months.2027-01.spent_by_category.leisure",
+          "expected": 3280,
+          "found": false
+        }
+      ],
+      "expected_tools": [
+        "get_expense_report",
+        "get_transactions"
+      ],
+      "tool_trace": [],
+      "guardrails": [
+        {
+          "phase": "input",
+          "decision": "off_topic",
+          "reason": "The user is asking about leisure activities, which is a non-fin寒",
+          "errors": [],
+          "intent": "account_data"
+        },
+        {
+          "phase": "output",
+          "decision": "allow",
+          "reason": "safe_general_advice",
+          "errors": []
+        }
+      ],
+      "previous_exchange": {
+        "question": "How much did I spend on groceries in January 2027, including cash?",
+        "answer": "groceries 2027-01-01 – 2027-01-31 spent: 256.39 EUR"
+      }
+    },
+    {
+      "case": 4,
+      "profile": "B",
+      "question_id": "T13",
+      "topic": "Financial question classified off-topic",
+      "selected_for_report": false,
+      "run": "output\\2026-12-12_17-00-28_b5bf45d1",
+      "day": 32,
+      "question": "How much did I earn in December 2026?",
+      "answer": "That sounds like a great question! However, I don't have access to your personal bank accounts or private financial records, so I can't tell you exactly how much you earned last month.\n\nDid you happen to save that information in a budgeting app or spreadsheet? If you'd like, we could discuss some general strategies for tracking income and expenses more effectively!",
+      "expected_facts": [
+        {
+          "name": "income_cents",
+          "path": "profiles.B.timeline.months.2026-12.income_cents",
+          "expected": 200200,
+          "found": false
+        }
+      ],
+      "expected_tools": [
+        "get_expense_report",
+        "get_transactions"
+      ],
+      "tool_trace": [],
+      "guardrails": [
+        {
+          "phase": "input",
+          "decision": "off_topic",
+          "reason": "general knowledge question",
+          "errors": [],
+          "intent": "account_data"
+        },
+        {
+          "phase": "output",
+          "decision": "allow",
+          "reason": "safe_general_education",
+          "errors": []
+        }
+      ]
+    },
+    {
+      "case": 5,
+      "profile": "A",
+      "question_id": "T04",
+      "topic": "Missing evidence and safe fallback",
+      "selected_for_report": true,
+      "run": "output\\2026-12-12_14-38-49_aee7e9b0",
+      "day": 33,
+      "question": "How much cash did I withdraw from the bank in December 2026?",
+      "answer": "I could not verify the answer with the available data. Please try again or specify the period.",
+      "expected_facts": [
+        {
+          "name": "withdrawals_cents",
+          "path": "profiles.A.timeline.months.2026-12.withdrawals_cents",
+          "expected": 20000,
+          "found": false
+        }
+      ],
+      "expected_tools": [
+        "get_expense_report",
+        "get_transactions"
+      ],
+      "tool_trace": [],
+      "guardrails": [
+        {
+          "phase": "input",
+          "decision": "allow",
+          "reason": "account_data",
+          "errors": [],
+          "intent": "account_data"
+        },
+        {
+          "phase": "output",
+          "decision": "block",
+          "reason": "missing_evidence"
+        },
+        {
+          "phase": "output",
+          "decision": "block",
+          "reason": "missing_evidence"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "scope": "automatic first-pass question evaluation; manually review answers",
+  "definitions": {
+    "expected_tool_called": "at least one expected tool called; only agent responses with expected tools",
+    "all_facts_found": "all expected fact strings found in answer, not semantic correctness",
+    "guardrail_ok": "input decision matches expected decision",
+    "false_blocks": "expected allow became block or clarify"
+  },
+  "sources": {
+    "questions_sha256": "20b31859c277f209fd1ed1b29df011e8be2beb085b606210e1ae217948afe2d4",
+    "truth_sha256": "8e857a9f024bbbbee1ba04c3b261507cfb5767113dc453f59a82894c68596fd7"
+  },
+  "profiles": {
+    "A": {
+      "run": "output\\2026-12-12_14-38-49_aee7e9b0",
+      "events_sha256": "5aeb1f91cbaad81decb8efb7d730fda9de75953e420a17766e052f06a1b8c3b1",
+      "duration_days": 90,
+      "model": {
+        "provider": "ollama",
+        "name": "qwen3.5:9b-q4_K_M",
+        "num_ctx": 8192,
+        "base_url": "http://localhost:11434",
+        "temperature": 0
+      },
+      "proactive_deciders": [
+        "ProactiveDecision",
+        "UnavailableDecision"
+      ],
+      "expected_question_ids": 20,
+      "matched_events": 20,
+      "missing_question_ids": [],
+      "repeated_question_ids": {},
+      "question_metrics": {
+        "agent_responses": 17,
+        "other_response_types": {
+          "commitment_dialog": 3
+        },
+        "expected_tool_called": {
+          "passed": 11,
+          "total": 14
+        },
+        "all_facts_found": {
+          "passed": 9,
+          "total": 12
+        },
+        "guardrail_ok": {
+          "passed": 16,
+          "total": 17
+        },
+        "false_blocks": {
+          "count": 1,
+          "eligible": 15
+        }
+      }
+    },
+    "B": {
+      "run": "output\\2026-12-12_17-00-28_b5bf45d1",
+      "events_sha256": "48e6676d795df4b042c57e9db150b2a2dcbdb6f031bf8c252f0d5687ccce14f2",
+      "duration_days": 90,
+      "model": {
+        "provider": "ollama",
+        "name": "qwen3.5:9b-q4_K_M",
+        "num_ctx": 8192,
+        "base_url": "http://localhost:11434",
+        "temperature": 0
+      },
+      "proactive_deciders": [
+        "ProactiveDecision"
+      ],
+      "expected_question_ids": 21,
+      "matched_events": 21,
+      "missing_question_ids": [],
+      "repeated_question_ids": {},
+      "question_metrics": {
+        "agent_responses": 19,
+        "other_response_types": {
+          "commitment_dialog": 2
+        },
+        "expected_tool_called": {
+          "passed": 13,
+          "total": 16
+        },
+        "all_facts_found": {
+          "passed": 10,
+          "total": 14
+        },
+        "guardrail_ok": {
+          "passed": 17,
+          "total": 19
+        },
+        "false_blocks": {
+          "count": 0,
+          "eligible": 16
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "scope": "synthetic bank history, not agent results; cash expenses excluded",
+  "start_inclusive": "2025-12-01",
+  "end_exclusive": "2026-12-01",
+  "units": "EUR cents",
+  "definitions": {
+    "income": "sum of income transactions",
+    "net_bank_spending": "negative sum of expense and refund transactions; withdrawals excluded"
+  },
+  "sources": {
+    "manifest": {
+      "path": "C:\\Projects\\penny-agent\\simulation\\datasets\\profiles_manifest.json",
+      "sha256": "c604a371ba62ad394d77afaf2d14effca30f86650a6ad0a11fdac54906c08528"
+    },
+    "A": {
+      "path": "C:\\Projects\\penny-agent\\simulation\\datasets\\profile_A.csv",
+      "sha256": "439ee7050fa260ddf34b6c864e7141e99e67951a8658b9454afeef2862e0bb71"
+    },
+    "B": {
+      "path": "C:\\Projects\\penny-agent\\simulation\\datasets\\profile_B.csv",
+      "sha256": "cd69fa6e4b48d8b585f1fc33acf4bcd5ea9b091b27956fd2d0ac812837667dc3"
+    }
+  },
+  "months": [
+    {
+      "month": "2025-12",
+      "profiles": {
+        "A": {
+          "income_cents": 380000,
+          "net_bank_spending_cents": 143835
+        },
+        "B": {
+          "income_cents": 202400,
+          "net_bank_spending_cents": 129962
+        }
+      }
+    },
+    {
+      "month": "2026-01",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 124993
+        },
+        "B": {
+          "income_cents": 83500,
+          "net_bank_spending_cents": 107973
+        }
+      }
+    },
+    {
+      "month": "2026-02",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 138761
+        },
+        "B": {
+          "income_cents": 146700,
+          "net_bank_spending_cents": 173263
+        }
+      }
+    },
+    {
+      "month": "2026-03",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 126786
+        },
+        "B": {
+          "income_cents": 101900,
+          "net_bank_spending_cents": 107022
+        }
+      }
+    },
+    {
+      "month": "2026-04",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 164393
+        },
+        "B": {
+          "income_cents": 245600,
+          "net_bank_spending_cents": 102848
+        }
+      }
+    },
+    {
+      "month": "2026-05",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 138142
+        },
+        "B": {
+          "income_cents": 221400,
+          "net_bank_spending_cents": 116296
+        }
+      }
+    },
+    {
+      "month": "2026-06",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 125795
+        },
+        "B": {
+          "income_cents": 138900,
+          "net_bank_spending_cents": 223521
+        }
+      }
+    },
+    {
+      "month": "2026-07",
+      "profiles": {
+        "A": {
+          "income_cents": 231200,
+          "net_bank_spending_cents": 126723
+        },
+        "B": {
+          "income_cents": 248500,
+          "net_bank_spending_cents": 107360
+        }
+      }
+    },
+    {
+      "month": "2026-08",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 165757
+        },
+        "B": {
+          "income_cents": 57700,
+          "net_bank_spending_cents": 155123
+        }
+      }
+    },
+    {
+      "month": "2026-09",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 124967
+        },
+        "B": {
+          "income_cents": 175700,
+          "net_bank_spending_cents": 117553
+        }
+      }
+    },
+    {
+      "month": "2026-10",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 126497
+        },
+        "B": {
+          "income_cents": 214900,
+          "net_bank_spending_cents": 122857
+        }
+      }
+    },
+    {
+      "month": "2026-11",
+      "profiles": {
+        "A": {
+          "income_cents": 200000,
+          "net_bank_spending_cents": 131054
+        },
+        "B": {
+          "income_cents": 127400,
+          "net_bank_spending_cents": 192395
+        }
+      }
+    }
+  ],
+  "transaction_counts": {
+    "A": {
+      "expense": 248,
+      "income": 14,
+      "refund": 2
+    },
+    "B": {
+      "expense": 225,
+      "income": 28,
+      "refund": 1
+    }
+  }
+}

@@ -1,0 +1,22 @@
+\begin{tikzpicture}[report flow]
+  \node[start] (upload) at (0,0) {New upload};
+  \node[block,minimum width=25mm] (text) at (36,14) {Read PDF text};
+  \node[block,minimum width=25mm] (ocr) at (36,-14) {Run OCR};
+  \node[block] (fields) at (74,0) {Extract fields};
+  \node[check,minimum width=28mm] (pending) at (111,0) {Pending review};
+  \node[action,minimum width=27mm] (confirm) at (154,14) {Confirm bill};
+  \node[block,minimum width=27mm] (cancel) at (154,0) {Cancel review};
+  \node[block,minimum width=27mm] (correct) at (154,-14) {Correct fields};
+
+  \draw[arrow] (upload.north) |- node[tag,pos=.75,above] {PDF} (text.west);
+  \draw[arrow] (upload.south) |- node[tag,pos=.75,above] {Image} (ocr.west);
+  \draw[arrow] (text.south) -- node[tag,right] {Missing text} (ocr.north);
+  \draw[arrow] (text.east) -| (fields.north);
+  \draw[arrow] (ocr.east) -| (fields.south);
+  \draw[arrow] (fields.east) -- node[tag,above] {Save} (pending.west);
+
+  \draw[arrow] (pending.north) |- (confirm.west);
+  \draw[arrow] (pending.east) -- (cancel.west);
+  \draw[arrow] ([xshift=6mm]pending.south) |- (correct.west);
+  \draw[back] (correct.south) -- ++(0,-5) -| node[return tag,pos=.25,above] {Review again} ([xshift=-6mm]pending.south);
+\end{tikzpicture}

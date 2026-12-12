@@ -1,0 +1,19 @@
+% Current scheduler, autonomous wake and durable delivery.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[flow box, text width=17mm] (wake) at (0,0) {Scheduled\\wake};
+  \node[code box, text width=19mm] (due) at (30,0) {Enabled?\\\scriptsize commitment due?};
+  \node[code box, text width=22mm] (req) at (66,15) {Prepare confirmed\\\scriptsize user commitment};
+  \node[llm box, text width=26mm] (agent) at (66,-15) {Autonomous wake\\\scriptsize history, skill, tools};
+  \node[guard box, text width=21mm] (check) at (106,0) {Validation\\\scriptsize facts or generic tip};
+  \node[ui box, text width=20mm] (queue) at (140,0) {Durable outbox\\\scriptsize delivery and retry};
+  \node[flow box, text width=18mm] (paused) at (30,-32) {Paused\\\scriptsize no delivery};
+  \node[flow box, text width=20mm] (silent) at (106,-26) {Silent / error\\\scriptsize record outcome};
+  \draw[flow arrow] (wake) -- (due);
+  \draw[flow arrow] (due) -- node[edge note, left] {disabled} (paused);
+  \draw[flow arrow] (due) |- node[edge note, pos=0.75, above] {due} (req);
+  \draw[flow arrow] (due) |- node[edge note, pos=0.75, below] {no due} (agent);
+  \draw[flow arrow] (req) -| (check);
+  \draw[flow arrow] (agent) -| node[edge note, pos=0.25, below] {inform / tip} (check);
+  \draw[flow arrow] (agent) -- (silent);
+  \draw[flow arrow] (check) -- (queue);
+\end{tikzpicture}

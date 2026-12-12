@@ -44,3 +44,15 @@ htmlcov/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# LaTeX build files in documentation
+/docs/**/*.aux
+/docs/**/*.log
+/docs/**/*.fls
+/docs/**/*.fdb_latexmk
+/docs/**/*.nav
+/docs/**/*.out
+/docs/**/*.snm
+/docs/**/*.toc
+/docs/**/*.synctex.gz
+/docs/**/*.vrb

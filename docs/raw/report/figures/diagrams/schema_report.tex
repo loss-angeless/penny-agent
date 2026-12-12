@@ -1,0 +1,16 @@
+% Selected real fields and foreign keys; this is not the complete schema.
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \tikzset{tbl/.style={draw=PennyNavy!60,rounded corners=1pt,fill=PennyNavy!5,align=left,font=\scriptsize,inner sep=3pt},a/.style={flow arrow}}
+  \node[tbl] (profile) at (0,0) {\textbf{profiles}\\profile\_id (PK)\\name};
+  \node[tbl] (account) at (38,0) {\textbf{accounts}\\account\_id (PK)\\profile\_id (FK)};
+  \node[tbl] (tx) at (85,0) {\textbf{transactions}\\transaction\_id (PK)\\account\_id, category (FK)\\amount\_cents};
+  \node[tbl] (categories) at (135,0) {\textbf{categories}\\category (PK)\\type};
+  \node[tbl] (docs) at (20,-20) {\textbf{documents}\\document\_id (PK)\\profile\_id (FK), status};
+  \node[tbl] (budgets) at (85,-20) {\textbf{budgets}\\budget\_id (PK)\\profile\_id, category (FK)\\month, limit\_cents};
+  \draw[a] (account) -- (profile);
+  \draw[a] (tx) -- (account);
+  \draw[a] (tx) -- (categories);
+  \draw[a] (docs) -- (profile);
+  \draw[a] (budgets.south) -- ++(0,-5) -| ([xshift=-4mm]profile.south);
+  \draw[a] (budgets) -- (categories);
+\end{tikzpicture}

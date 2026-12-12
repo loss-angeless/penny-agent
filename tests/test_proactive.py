@@ -1,5 +1,6 @@
 """Exercise investigation, evidence selection, policy and the durable outbox."""
 from datetime import date, datetime
+import json
 import unittest
 from zoneinfo import ZoneInfo
 
@@ -24,7 +25,25 @@ class Model:
         return self
 
     async def ainvoke(self, _messages):
-        result = next(self.responses)
+        if getattr(self, 'pending', None) is not None:
+            result, self.pending = self.pending, None
+        else:
+            result = next(self.responses)
+        proactive = bool(_messages and str(_messages[0].content).startswith('You are Penny at a scheduled wake.'))
+        if proactive and isinstance(result, AIMessage) and result.tool_calls:
+            area_map = {'get_period_comparison': 'comparison'}
+            target = result.tool_calls[0]['name']
+            if target in area_map and not getattr(self, 'opened', False):
+                self.pending = result
+                self.opened = True
+                return AIMessage(content='', tool_calls=[{'name':'choose_area','id':'area','args':{'name':area_map[target]}}])
+        if proactive and isinstance(result, str):
+            value = json.loads(result) if result.startswith('{') else {'references': [], 'comment': ''}
+            refs = value.get('references', [])
+            args = {'action': value.get('action', 'inform' if refs else 'silent'), 'references': refs,
+                    'comment': value.get('comment', ''), 'question': value.get('question', ''),
+                    'decision_reason': value.get('decision_reason', '')}
+            return AIMessage(content='', tool_calls=[{'name':'finish_wake','id':'finish','args':args}])
         return result if isinstance(result, AIMessage) else AIMessage(content=result)
 
 
@@ -42,7 +61,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         result = await ProactiveDecision({}, invalid).choose([FACT], DAY)
         self.assertEqual(result['status'], 'error')
         unsafe = '{"references":["F0"],"comment":"Spend 500 EUR today."}'
-        result = await ProactiveDecision({}, Model(unsafe, unsafe, ALLOW)).choose([FACT], DAY)
+        result = await ProactiveDecision({}, Model(unsafe, ALLOW)).choose([FACT], DAY)
         self.assertEqual(result['checks'][0]['decision'], 'block')
         self.assertEqual(result['message'], 'spent: 125.00 EUR')
 
@@ -68,11 +87,12 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
             return CentralProactive(db, 'A', None, ProactiveDecision({}, model), providers=[]).wake(now)
         silent = await wake(Model('DONE', '{"references":[],"comment":""}'))
         self.assertEqual(silent['decision'], 'skipped')
-        first = await wake(Model(call, 'DONE', CHOOSE, ALLOW))
+        first = await wake(Model(call, CHOOSE, ALLOW))
         self.assertEqual(first['decision'], 'ready', first)
         self.assertTrue(first['selected'].startswith('observation:'))
+        self.assertEqual(first['tool_trace'][0]['name'], 'choose_area')
         self.assertEqual(first['tool_trace'][0]['status'], 'success')
-        repeated = await wake(Model(call, 'DONE', '{"references":[],"comment":""}'))
+        repeated = await wake(Model(call, '{"references":[],"comment":""}'))
         self.assertNotIn(first['selected'], repeated['candidate_ids'])
         self.assertIsNone(repeated['outbox_id'])
         self.assertEqual(repeated['decision'], 'skipped')
@@ -89,6 +109,47 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['checks'][1]['decision'], 'allow')
         self.assertIn('35.00 EUR', result['message'])
         self.assertNotIn('500', result['message'])
+
+    async def test_area_skill_and_tool_result_remain_in_decision_context(self):
+        from penny.agent.tools.finance_tools import finance_tools
+        db = PennyDB()
+        self.addCleanup(db.close)
+        db.initialize()
+        db.create_profile({'profile': {'profile_id': 'A', 'name': 'A', 'employment_type': 'employee',
+                          'expected_monthly_income_cents': 100000}},
+                          {'account_id': 'A', 'profile_id': 'A', 'opening_balance_cents': 100000, 'currency': 'EUR'})
+        class Recorder:
+            def __init__(self): self.step = 0; self.last = []
+            def bind_tools(self, tools): return self
+            async def ainvoke(self, messages):
+                self.last = list(messages)
+                calls = [
+                    {'name':'get_budget_status', 'id':'denied', 'args':{}},
+                    {'name':'choose_area', 'id':'skill', 'args':{'name':'budget'}},
+                    {'name':'get_budget_status', 'id':'data', 'args':{}},
+                    {'name':'finish_wake', 'id':'final', 'args':{'action':'silent','references':[],
+                        'comment':'','question':'','decision_reason':'No budget requires an update.'}},
+                ]
+                call = calls[self.step]; self.step += 1
+                return AIMessage(content='',tool_calls=[call])
+        model=Recorder(); decision=ProactiveDecision({}, model, Model(ALLOW))
+        decision.wake_tools=finance_tools(db,None,'A',{'date':DAY})
+        result=await decision.choose([],DAY)
+        self.assertEqual(result['status'],'skipped')
+        self.assertEqual(result['tool_trace'][0]['status'],'tool_error')
+        self.assertEqual(result['discovery_summary']['skills_read'],['budget'])
+        self.assertTrue(any('Use `get_budget_status`' in str(m.content) for m in model.last))
+        self.assertTrue(any('facts' in str(m.content) for m in model.last))
+
+    async def test_ten_call_limit_is_reported_as_error(self):
+        class Repeater:
+            def bind_tools(self, tools): return self
+            async def ainvoke(self, messages):
+                return AIMessage(content='',tool_calls=[{'name':'choose_area','id':str(len(messages)),
+                                                         'args':{'name':'budget'}}])
+        result=await ProactiveDecision({}, Repeater()).choose([],DAY)
+        self.assertEqual(result['reason'],'iteration_limit')
+        self.assertEqual(len(result['tool_trace']),10)
 
     async def test_month_comparison_uses_equal_completed_days_and_short_months(self):
         from penny.agent.tools.finance_tools import finance_tools
@@ -157,7 +218,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                           {'account_id': 'A', 'profile_id': 'A', 'opening_balance_cents': 100000, 'currency': 'EUR'})
         now = datetime(2026, 12, 1, 9, tzinfo=ZoneInfo('Europe/Rome'))
         ask = '{"references":[],"comment":"","action":"ask","question":"Would you like to add any cash expenses?","decision_reason":"A cash check-in could help."}'
-        scheduler = CentralProactive(db, 'A', None, ProactiveDecision({}, Model('DONE', ask, ALLOW)), providers=[])
+        scheduler = CentralProactive(db, 'A', None, ProactiveDecision({}, Model(ask, ALLOW)), providers=[])
         result = await scheduler.wake(now)
         self.assertEqual(result['decision'], 'ready', result)
         sent = []
@@ -165,7 +226,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
             sent.append(message)
         await scheduler.deliver(now, send)
         self.assertEqual(sent, ['Would you like to add any cash expenses?'])
-        restarted = CentralProactive(db, 'A', None, ProactiveDecision({}, Model('DONE', ask, ALLOW)), providers=[])
+        restarted = CentralProactive(db, 'A', None, ProactiveDecision({}, Model(ask, ALLOW)), providers=[])
         again = await restarted.wake(now)
         self.assertEqual(again['reason'], 'question_already_sent')
         self.assertIsNone(again['outbox_id'])

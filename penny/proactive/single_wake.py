@@ -94,7 +94,7 @@ async def run_wake(owner, candidates, day, stale, last_sync, discoveries):
         'For inform cite fact keys such as F0; any optional comment must contain no numbers or unsupported claims. '
         'For suggest provide a generic financial tip or explanation in suggestion and no references. Never imply personal facts or ask for a reply. For silent use no references or suggestion. '
         'An ordinary useful update or generic educational suggestion is welcome, but do not force a message. '
-        'Reports including today are partial; comparisons use equivalent completed periods. '
+        'Autonomous reports use completed periods through yesterday and no later than last_sync when known; comparisons use equivalent completed periods. '
         'Withdrawals are not expenses. Never claim an action was completed.\n' + index))
     context = dict(date=day.isoformat(), stale=stale, last_sync=last_sync,
                    last_completed_month=(day.replace(day=1) - timedelta(days=1)).strftime('%Y-%m'),

@@ -310,7 +310,7 @@ class ScenarioRunTest(unittest.TestCase):
             quiet = set(range(1, 91)) - {e["day"] for e in scenario["events"] if e["type"] == "message"}
             self.assertGreater(len(quiet), 45, pid)   # many days without user messages
         # Savings menu messages are shared UI steps; compare the independent conversations.
-        texts = {pid: [e.get("text") for e in s["events"] if e["type"] == "message" and e.get('flow') != 'savings'] for pid, s in scenarios.items()}
+        texts = {pid: [e.get("text") for e in s["events"] if e["type"] == "message" and e.get('flow') not in ('savings', 'commitment_confirmation')] for pid, s in scenarios.items()}
         self.assertLess(len(set(texts["A"]) & set(texts["B"])), 5)
 
     def test_events_outside_the_period_are_rejected(self):

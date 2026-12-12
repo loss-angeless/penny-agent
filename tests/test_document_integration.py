@@ -243,7 +243,6 @@ def test_paid_before_delivery_suppresses_alert_and_requeues_other_items(db, tmp_
     engine_db = target
     try:
         engine = CentralProactive(engine_db, 'A', path, SelectCombined(), providers=[DocumentReminderProvider()])
-        reminder = engine.store.add_reminder('Review monthly budget', '2026-12-01')
         budget = {'source': 'finance', 'event_id': 'budget-1', 'feature': 'budget',
                   'facts': {'verified': ['Budget review is due']}}
         queued = asyncio.run(engine.wake(now, manual_candidates=[budget]))
@@ -261,8 +260,6 @@ def test_paid_before_delivery_suppresses_alert_and_requeues_other_items(db, tmp_
         assert cancelled[0]['suppressed_event_ids'] == [document_event]
         assert messages == []
         assert not engine.known('finance:budget-1')
-        assert not engine.known('reminder:' + reminder['id'])
-        assert engine.store.reminders()
 
         engine_db.close()
         engine_db = PennyDB(path)
@@ -275,7 +272,6 @@ def test_paid_before_delivery_suppresses_alert_and_requeues_other_items(db, tmp_
         assert not any(ident.startswith('documents:deadline:') for ident in second['candidate_ids'])
         assert asyncio.run(resumed.deliver(now.replace(hour=10), send))[0]['status'] == 'sent'
         assert 'Budget update.' in messages[0]
-        assert 'Review monthly budget' in messages[0]
         assert 'Bill deadline' not in messages[0]
 
         record_bill_payment_status(engine_db, 'A', proposal['document_id'], 'unpaid')

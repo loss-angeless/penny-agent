@@ -252,7 +252,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                        {'name':'choose_area','id':'c','args':{'name':'comparison'}},
                        {'name':'choose_area','id':'d','args':{'name':'education'}},
                        {'name':'finish_wake','id':'e','args':{'action':'suggest','references':[],
-                        'comment':'','suggestion':'A budget helps organize spending.', 'decision_reason':'Useful check-in'}}]
+                        'comment':'','suggestion':'A budget helps organize spending.', 'decision_reason':'Useful educational tip'}}]
                 call=calls[self.i]; self.i+=1
                 return AIMessage(content='',tool_calls=[call])
         model=Sequence(); decision=ProactiveDecision({},model,Model(ALLOW))
@@ -349,7 +349,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(discoveries('get_period_comparison', value, [], '2026-12-07'), [])
 
     async def test_generic_suggestion_is_valid_without_financial_facts(self):
-        ask = '{"references":[],"comment":"","action":"suggest","suggestion":"A budget helps organize spending.","decision_reason":"A cash check-in could help."}'
+        ask = '{"references":[],"comment":"","action":"suggest","suggestion":"A budget helps organize spending.","decision_reason":"A basic budgeting tip could help."}'
         result = await ProactiveDecision({}, Model(ask, ALLOW)).choose([], DAY)
         self.assertEqual(result['reason'], 'suggestion')
         self.assertEqual(result['message'], 'A budget helps organize spending.')
@@ -365,7 +365,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                           'expected_monthly_income_cents': 100000}},
                           {'account_id': 'A', 'profile_id': 'A', 'opening_balance_cents': 100000, 'currency': 'EUR'})
         now = datetime(2026, 12, 1, 9, tzinfo=ZoneInfo('Europe/Rome'))
-        ask = '{"references":[],"comment":"","action":"suggest","suggestion":"A budget helps organize spending.","decision_reason":"A cash check-in could help."}'
+        ask = '{"references":[],"comment":"","action":"suggest","suggestion":"A budget helps organize spending.","decision_reason":"A basic budgeting tip could help."}'
         scheduler = CentralProactive(db, 'A', None, ProactiveDecision({}, Model(ask, ALLOW)), providers=[])
         result = await scheduler.wake(now)
         self.assertEqual(result['decision'], 'ready', result)

@@ -161,7 +161,7 @@ def catalog(facts):
     return {f'F{i}': fact for i, fact in enumerate(facts)}
 
 
-async def select_facts(model, context, facts, proactive=False, diagnostics=None, allow_comment=True):
+async def select_facts(model, context, facts, allow_comment=True):
     """Constrain the model to choosing whole facts, with a separate optional comment."""
     properties = {
         'references': {'type': 'array', 'items': ({'type': 'string', 'enum': list(catalog(facts))} if facts else {'type': 'string'}),
@@ -176,27 +176,8 @@ async def select_facts(model, context, facts, proactive=False, diagnostics=None,
         'Keep comments friendly and concise, avoid internal terms such as provided facts, references or tool results. '
         'A short lead-in must match the specific question and selected facts; leave it empty when unnecessary. '
     )
-    if proactive:
-        properties['decision_reason'] = {'type': 'string', 'maxLength': 240}
-        properties['action'] = {'type': 'string', 'enum': ['inform', 'ask', 'silent']}
-        properties['question'] = {'type': 'string', 'maxLength': 180}
-        instruction += ('Choose inform, ask or silent. Inform requires at least one fact reference. '
-                        'Ask may be a short open personal-finance check-in even without facts, for example '
-                        'Would you like to add any cash expenses? Do not assume the user spent money, '
-                        'include numbers or dates, request credentials, or ask for financial transfers. '
-                        'Use empty references for ask or silent and put the question only in question. '
-                        'Do not force a message; use recent delivered messages to avoid repeating questions. '
-                        'In decision_reason, briefly explain why you selected information or chose silence. '
-                        'Mention the relevant area or limitation. This is diagnostic only and is not sent to the user. '
-                        'Select a timely, useful finding such as a budget update at any level, a comparison, '
-                        'a recent transaction or an upcoming bill. Ordinary information is allowed when relevant; '
-                        'it does not have to be a warning or threshold crossing. Compare recent history to avoid '
-                        'repeating an earlier message. A standalone routine income is usually not useful. '
-                        'Threshold and document suggestions are optional, not mandatory. '
-                        'Return empty references for silence if nothing is worth sending.')
-    else:
-        instruction += 'Select the facts answering this specific question. Always select at least one.'
-        properties['references']['minItems'] = 1
+    instruction += 'Select the facts answering this specific question. Always select at least one.'
+    properties['references']['minItems'] = 1
     response = await structured(model, properties).ainvoke([
         SystemMessage(content=instruction),
         HumanMessage(content=json.dumps({'context': context, 'facts': catalog(facts)}, ensure_ascii=False))])
@@ -204,25 +185,10 @@ async def select_facts(model, context, facts, proactive=False, diagnostics=None,
     if not isinstance(value, dict) or not isinstance(value.get('comment'), str):
         raise ValueError('Invalid fact choice')
     refs = value.get('references')
-    if (not isinstance(refs, list) or len(refs) > 12 or (not refs and not proactive)
+    if (not isinstance(refs, list) or len(refs) > 12 or not refs
             or any(not isinstance(ref, str) or ref not in catalog(facts) for ref in refs)
             or REFERENCE.search(value['comment'])):
         raise ValueError('Invalid references')
-    if proactive and diagnostics is not None:
-        explanation = value.get('decision_reason', '')
-        if not isinstance(explanation, str) or len(explanation) > 240:
-            raise ValueError('Invalid decision reason')
-        # Fake models in tests may omit the new fields; real structured output supplies them.
-        action = value.get('action', 'inform' if refs else 'silent')
-        question = value.get('question', '')
-        if action not in ('inform', 'ask', 'silent') or not isinstance(question, str) or len(question) > 180:
-            raise ValueError('Invalid proactive action')
-        if (action == 'inform' and not refs) or (action in ('ask', 'silent') and refs):
-            raise ValueError('Action and references do not match')
-        diagnostics.update({'model_explanation': explanation.strip(), 'selected_count': len(set(refs)),
-                            'action': action, 'question': question if action == 'ask' else ''})
-    if not refs:
-        return ''
     comment = '' if 'correction' in context or not allow_comment else value['comment'].strip()
     return '\n'.join([comment, *(f'[{ref}]' for ref in dict.fromkeys(refs))]).strip()
 

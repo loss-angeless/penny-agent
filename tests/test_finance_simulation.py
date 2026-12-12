@@ -80,10 +80,10 @@ def run_days(
         events_by_day={},
     )
 
-    checkin = Preferences(database, "A")
+    preferences = Preferences(database, "A")
     with database.connection:
-        checkin.set_state('report', enabled=1)
-        checkin.set_state('budget', enabled=1)
+        preferences.set_state('report', enabled=1)
+        preferences.set_state('budget', enabled=1)
 
     results = []
 
@@ -97,8 +97,9 @@ def run_days(
         results=results,
         agent=None,
         clock={"date": start},
-        checkin=checkin,
+        preferences=preferences,
         decider=decider,
+        dialog=None,
     ))
 
     return results
@@ -127,7 +128,7 @@ def test_simulation_collects_real_budget_alerts(
     assert any(row["delivery"] for row in wakes)
 
 
-def test_simulation_records_periodic_report_once(
+def test_simulation_does_not_create_implicit_periodic_reports(
     simulation_db, tmp_path, monkeypatch,
 ):
     results = run_days(
@@ -141,9 +142,8 @@ def test_simulation_records_periodic_report_once(
 
     wakes = [row for row in results if row["type"] == "proactive_wake"]
     recorded = [row["response"]["selected"] for row in wakes if row["response"].get("selected") and ":report:" in row["response"]["selected"]]
-    assert len(recorded) == 1
-    count = simulation_db.connection.execute("SELECT COUNT(*) FROM central_handled WHERE account_id=? AND event_id=? AND status='sent'", ("A", recorded[0])).fetchone()[0]
-    assert count == 1
+    assert recorded == []
+
 
 
 def test_simulation_skips_stale_financial_events(

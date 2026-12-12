@@ -89,7 +89,7 @@ The config selects the profile, scenario, start date, duration and history lengt
 | `bank_transaction` | `transaction` | Added to the mock bank on that day; Penny sees it after the next day's synchronization |
 | `file` | `file`, optional `expected_import` | A cash-expense CSV/JSON upload; the import result is compared with `expected_import` |
 | `upload_document` | `file`, `expected`, `review`, optional `expected_route`, `expect_error` | A bill through the review pipeline; labels go only to the evaluator; the extraction route (`text`, `ocr`, `invalid`) is recorded |
-| `checkin_candidate` | `candidate` with `event_id` and `facts` | A manual candidate for that day's wakes |
+| `proactive_candidate` | `candidate` with `event_id` and `facts` | A manual candidate for that day's wakes |
 | `bank_outage` | | No synchronization all day: the data stays at the previous day and is marked stale |
 | `model_outage` | | The proactive decisions of that day fail, to test the reminder fallback |
 
@@ -97,7 +97,7 @@ Any event can set `expected_balance_cents`, checked after it. The `expected` lab
 
 ## Proactive cycle
 
-Profiles configure the shared `autonomy` settings (`enabled`, `wakes_per_day`, `report_days`, `response_preference`) and budget thresholds. The simulator uses the same proactive engine as Telegram with a simulated Rome clock: at each wake it collects report, budget, document and reminder candidates, asks the decider and records the decision, the outgoing message and its simulated delivery in `events.json` (`proactive_wake`). It does not send Telegram messages, so a simulated delivery is not evidence that the bot works.
+Profiles configure the shared `autonomy` settings (`enabled`, `wakes_per_day`, `response_preference`) and budget thresholds. Recurring reports require an explicitly confirmed commitment. The simulator uses the same proactive engine as Telegram with a simulated Rome clock: at each wake it prioritizes confirmed commitments, then offers budget and document candidates to the autonomous decider and records the decision, the outgoing message and its simulated delivery in `events.json` (`proactive_wake`). It does not send Telegram messages, so a simulated delivery is not evidence that the bot works.
 
 ## Output
 

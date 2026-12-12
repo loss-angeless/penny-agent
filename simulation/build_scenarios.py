@@ -31,7 +31,7 @@ from simulation.reference_outputs import DATASET_DIR, PLAN_FILE, QUESTIONS_FILE,
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS_MANIFEST = DATASET_DIR / "documents_manifest.json"
 ORDER = ["bank_outage", "model_outage", "bank_transaction", "file", "upload_document", "balance", "command",
-         "savings", "message", "checkin_candidate"]
+         "savings", "message", "proactive_candidate"]
 
 
 def read_json(path: Path):
@@ -110,7 +110,7 @@ def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifes
         add(day, "balance", {"type": "message", "text": "/balance", "expected_balance_cents": balances[str(day)]})
     for item in own_plan["manual_candidates"]:
         for day in item["days"]:
-            add(day, "checkin_candidate", {"type": "checkin_candidate", "candidate": item["candidate"]})
+            add(day, "proactive_candidate", {"type": "proactive_candidate", "candidate": item["candidate"]})
 
     # Stable sort: same-day events of the same kind keep the order above (file order, question order).
     events.sort(key=lambda item: (item[0], ORDER.index(item[1])))

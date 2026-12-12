@@ -1241,7 +1241,7 @@ events:
     source: mock_bank
     external_id: BANK_B_9065
 - day: 85
-  type: checkin_candidate
+  type: proactive_candidate
   candidate: &id001
     source: finance
     feature: budget
@@ -1249,7 +1249,7 @@ events:
     facts:
       description: 'Synthetic repeated event: it must be considered only once'
 - day: 86
-  type: checkin_candidate
+  type: proactive_candidate
   candidate: *id001
 - day: 89
   type: bank_transaction

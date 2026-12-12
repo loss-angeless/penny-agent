@@ -59,7 +59,7 @@ def _group_events(events: list, start: date, duration_days: int) -> dict[int, li
         if not 1 <= day <= duration_days:
             raise ValueError("Event outside the simulation period")
 
-        if event.get("type") not in ("message", "file", "upload_document", "bank_transaction", "checkin_candidate",
+        if event.get("type") not in ("message", "file", "upload_document", "bank_transaction", "proactive_candidate",
                                      "bank_outage", "model_outage"):
             raise ValueError(f"Unsupported event type: {event.get('type')}")
 

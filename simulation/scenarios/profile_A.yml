@@ -600,7 +600,7 @@ events:
     source: mock_bank
     external_id: BANK_A_9026
 - day: 30
-  type: checkin_candidate
+  type: proactive_candidate
   candidate: &id001
     source: finance
     feature: budget
@@ -622,7 +622,7 @@ events:
     source: mock_bank
     external_id: BANK_A_9027
 - day: 31
-  type: checkin_candidate
+  type: proactive_candidate
   candidate: *id001
 - day: 32
   type: bank_transaction

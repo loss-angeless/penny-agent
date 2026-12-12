@@ -43,6 +43,11 @@ class Model:
             args = {'action': value.get('action', 'inform' if refs else 'silent'), 'references': refs,
                     'comment': value.get('comment', ''), 'question': value.get('question', ''),
                     'decision_reason': value.get('decision_reason', '')}
+            if not getattr(self, 'opened', False):
+                self.pending = result
+                self.opened = True
+                area = 'budget' if args['action'] == 'inform' else 'questions'
+                return AIMessage(content='', tool_calls=[{'name':'choose_area','id':'initial','args':{'name':area}}])
             return AIMessage(content='', tool_calls=[{'name':'finish_wake','id':'finish','args':args}])
         return result if isinstance(result, AIMessage) else AIMessage(content=result)
 
@@ -150,6 +155,149 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         result=await ProactiveDecision({}, Repeater()).choose([],DAY)
         self.assertEqual(result['reason'],'iteration_limit')
         self.assertEqual(len(result['tool_trace']),10)
+
+    async def test_format_error_retries_once_with_identical_context(self):
+        from ollama import ResponseError
+        class RetryModel:
+            def __init__(self): self.calls = []
+            def bind_tools(self, tools): return self
+            async def ainvoke(self, messages):
+                self.calls.append([str(m.content) for m in messages])
+                if len(self.calls) == 1:
+                    raise ResponseError('expected element type <function> but have <parameter>', status_code=500)
+                if len(self.calls) == 2:
+                    return AIMessage(content='', tool_calls=[{'name':'choose_area','id':'area','args':{'name':'questions'}}])
+                return AIMessage(content='', tool_calls=[{'name':'finish_wake','id':'finish',
+                    'args':{'action':'silent','references':[],'comment':'','question':'','decision_reason':'No update'}}])
+        model=RetryModel()
+        outcome=await ProactiveDecision({}, model, Model(ALLOW)).choose([],DAY)
+        self.assertEqual(outcome['status'],'skipped')
+        self.assertEqual(model.calls[0],model.calls[1])
+        self.assertTrue(outcome['selection_diagnostics']['format_retry'])
+        self.assertEqual(outcome['selection_diagnostics']['model_errors'][0],
+                         {'category':'model_tool_format_error','exception_type':'ResponseError','http_status':500})
+
+    async def test_format_error_is_retried_only_once(self):
+        from ollama import ResponseError
+        class AlwaysFail:
+            def __init__(self): self.calls=0
+            def bind_tools(self, tools): return self
+            async def ainvoke(self, messages):
+                self.calls += 1
+                raise ResponseError('expected element type <function> but have <parameter>', status_code=500)
+        model=AlwaysFail()
+        outcome=await ProactiveDecision({},model,Model(ALLOW)).choose([],DAY)
+        self.assertEqual(model.calls,2)
+        self.assertEqual(outcome['reason'],'model_tool_format_error')
+        self.assertEqual(len(outcome['selection_diagnostics']['model_errors']),2)
+
+    async def test_silent_with_question_requests_clarification_not_delivery(self):
+        class Mixed:
+            def __init__(self): self.calls=0; self.seen=[]
+            def bind_tools(self, tools): return self
+            async def ainvoke(self, messages):
+                self.calls += 1; self.seen=list(messages)
+                if self.calls == 1:
+                    return AIMessage(content='',tool_calls=[{'name':'choose_area','id':'area','args':{'name':'questions'}}])
+                args={'action':'silent','references':[],'comment':'','question':'Would you like to add cash expenses?',
+                      'decision_reason':'test'}
+                if self.calls > 2: args['question']=''
+                return AIMessage(content='',tool_calls=[{'name':'finish_wake','id':str(self.calls),'args':args}])
+        model=Mixed()
+        outcome=await ProactiveDecision({},model,Model(ALLOW)).choose([],DAY)
+        self.assertEqual(outcome['decision'] if 'decision' in outcome else outcome['status'],'skipped')
+        self.assertEqual(model.calls,3)
+        self.assertTrue(any('inconsistent' in str(m.content) for m in model.seen))
+        self.assertNotIn('message',outcome)
+
+    def test_model_error_categories_are_distinct(self):
+        import httpx
+        from ollama import ResponseError
+        from penny.proactive.single_wake import model_error_details
+        self.assertEqual(model_error_details(httpx.ReadTimeout('timeout'))['category'],'model_timeout')
+        self.assertEqual(model_error_details(httpx.ConnectError('connection'))['category'],'model_connection_error')
+        self.assertEqual(model_error_details(ResponseError('other',503))['category'],'model_provider_error')
+        self.assertNotIn('other',str(model_error_details(ResponseError('other',503))))
+
+    async def test_initial_silence_requires_question_skill_first(self):
+        class Sequence:
+            def __init__(self): self.i=0; self.seen=[]
+            def bind_tools(self, tools): self.seen.append([t.name for t in tools]); return self
+            async def ainvoke(self, messages):
+                calls=[{'name':'finish_wake','id':'early','args':{'action':'silent','references':[],
+                           'comment':'','question':'','decision_reason':'none'}},
+                       {'name':'choose_area','id':'area','args':{'name':'questions'}},
+                       {'name':'finish_wake','id':'final','args':{'action':'silent','references':[],
+                           'comment':'','question':'','decision_reason':'No question is useful.'}}]
+                call=calls[self.i]; self.i+=1
+                return AIMessage(content='',tool_calls=[call])
+        model=Sequence(); result=await ProactiveDecision({},model,Model(ALLOW)).choose([],DAY)
+        self.assertEqual(model.seen[0],['choose_area'])
+        self.assertEqual(result['tool_trace'][0]['status'],'tool_error')
+        self.assertEqual(result['discovery_summary']['skills_read'],['questions'])
+        self.assertEqual(result['status'],'skipped')
+
+    async def test_only_one_financial_area_then_question_skill(self):
+        from penny.agent.tools.finance_tools import finance_tools
+        db=PennyDB(); self.addCleanup(db.close); db.initialize()
+        db.create_profile({'profile':{'profile_id':'A','name':'A','employment_type':'employee','expected_monthly_income_cents':100000}},
+                          {'account_id':'A','profile_id':'A','opening_balance_cents':100000,'currency':'EUR'})
+        class Sequence:
+            def __init__(self): self.i=0; self.last=[]
+            def bind_tools(self, tools): return self
+            async def ainvoke(self, messages):
+                self.last=list(messages)
+                calls=[{'name':'choose_area','id':'a','args':{'name':'budget'}},
+                       {'name':'get_budget_status','id':'b','args':{}},
+                       {'name':'choose_area','id':'c','args':{'name':'comparison'}},
+                       {'name':'choose_area','id':'d','args':{'name':'questions'}},
+                       {'name':'finish_wake','id':'e','args':{'action':'ask','references':[],
+                        'comment':'','question':'Would you like to add any cash expenses?', 'decision_reason':'Useful check-in'}}]
+                call=calls[self.i]; self.i+=1
+                return AIMessage(content='',tool_calls=[call])
+        model=Sequence(); decision=ProactiveDecision({},model,Model(ALLOW))
+        decision.wake_tools=finance_tools(db,None,'A',{'date':DAY})
+        result=await decision.choose([],DAY)
+        self.assertEqual(result['reason'],'question')
+        self.assertEqual(result['tool_trace'][2]['status'],'tool_error')
+        self.assertEqual(result['discovery_summary']['skills_read'],['budget','questions'])
+        self.assertTrue(any('Financial check-in questions' in str(m.content) for m in model.last))
+
+    async def test_history_contains_compact_areas_and_outcomes(self):
+        db=PennyDB(); self.addCleanup(db.close); db.initialize()
+        db.create_profile({'profile':{'profile_id':'A','name':'A','employment_type':'employee','expected_monthly_income_cents':100000}},
+                          {'account_id':'A','profile_id':'A','opening_balance_cents':100000,'currency':'EUR'})
+        class HistoryModel:
+            def __init__(self): self.i=0; self.context=None
+            def bind_tools(self, tools): return self
+            async def ainvoke(self, messages):
+                if self.context is None: self.context=json.loads(messages[1].content)['context']
+                self.i+=1
+                if self.i==1:
+                    call={'name':'choose_area','id':'q','args':{'name':'questions'}}
+                else:
+                    call={'name':'finish_wake','id':'f','args':{'action':'silent','references':[],
+                          'comment':'','question':'','decision_reason':'Nothing to ask'}}
+                return AIMessage(content='',tool_calls=[call])
+        model=HistoryModel(); engine=CentralProactive(db,'A',None,ProactiveDecision({},model,Model(ALLOW)),providers=[])
+        now=datetime(2026,12,1,9,tzinfo=ZoneInfo('Europe/Rome'))
+        engine.store.record(now,{'decision':'skipped','reason':'no_new_facts','tool_trace':[
+            {'name':'choose_area','arguments':{'name':'budget'},'status':'success'},
+            {'name':'get_budget_status','arguments':{'month':'2026-12'},'status':'success','fact_count':0}]})
+        await engine.wake(now.replace(hour=15))
+        row=model.context['recent_checks'][0]
+        self.assertEqual(row['areas'],['budget'])
+        self.assertEqual(row['outcome'],'no_new_facts')
+        self.assertEqual(row['tools'][0]['tool'],'get_budget_status')
+        self.assertEqual(row['tools'][0]['arguments']['month'],'2026-12')
+
+    async def test_overlong_comment_is_dropped_without_changing_verified_facts(self):
+        reply=json.dumps({'references':['F0'],'comment':'Unverified 9999 EUR. '*15})
+        result=await ProactiveDecision({},Model(reply,ALLOW)).choose([FACT],DAY)
+        self.assertEqual(result['status'],'ready')
+        self.assertTrue(result['selection_diagnostics']['discarded_overlong_comment'])
+        self.assertEqual(result['message'],'spent: 125.00 EUR')
+        self.assertNotIn('9999',result['message'])
 
     async def test_month_comparison_uses_equal_completed_days_and_short_months(self):
         from penny.agent.tools.finance_tools import finance_tools

@@ -184,26 +184,25 @@ class CentralProactive:
                         "SELECT message FROM central_outbox WHERE account_id=? AND status='sent' ORDER BY rowid DESC LIMIT 15",
                         (self.account_id,)).fetchall()
                     self.decider.known = self.known
-                    # Give the model a compact index of its latest distinct tool checks.
-                    # This is guidance only: a changed financial situation may justify rechecking.
-                    last_checked, seen = [], set()
+                    # A compact, explicit history: when an area was checked, what was
+                    # used, the outcome and the last facts communicated by that wake.
+                    recent_checks = []
                     for row in history:
-                        for tool in row['details'].get('tool_trace', []):
-                            if tool.get('status') != 'success' or tool.get('name') == 'read_skill':
-                                continue
-                            key = json.dumps([tool.get('name'), tool.get('arguments', {})], sort_keys=True)
-                            if key not in seen:
-                                seen.add(key)
-                                last_checked.append({'time': row['occurred_at'], 'tool': tool.get('name'),
-                                                     'arguments': tool.get('arguments', {})})
+                        details = row['details']
+                        trace = details.get('tool_trace') or []
+                        areas = [call.get('arguments', {}).get('name') for call in trace
+                                 if call.get('name') == 'choose_area' and call.get('status') == 'success']
+                        checks = [{'tool': call.get('name'), 'arguments': call.get('arguments', {}),
+                                   'status': call.get('status'), 'fact_count': call.get('fact_count')}
+                                  for call in trace if call.get('name') not in ('choose_area', 'finish_wake')]
+                        recent_checks.append({'time': row['occurred_at'], 'areas': areas,
+                                              'outcome': details.get('reason') or details.get('decision'),
+                                              'tools': checks[:5], 'selected_facts': details.get('selected_facts', [])[:3]})
                     self.decider.wake_context = {
-                        'last_checked': last_checked[:15],
-                        'local_time': now.isoformat(),
-                        'budget_enabled': bool(budget), 'style': settings['response_preference'],
-                        'recent_checks': [{'time': row['occurred_at'], 'decision': row['details']['decision'],
-                                           'tools': row['details'].get('tool_trace', []),
-                                           'facts': row['details'].get('selected_facts', [])[:3]} for row in history],
-                        'delivered': [row[0][:240] for row in delivered],
+                        'local_time': now.isoformat(), 'budget_enabled': bool(budget),
+                        'style': settings['response_preference'], 'recent_checks': recent_checks,
+                        'delivered': [row[0][:400] for row in delivered],
+                        'delivered_note': 'Each message is capped at 400 characters; longer messages may be incomplete.',
                     }
                     clock = {'date': now.date()}
                     recent = [tool for tool in bank_tools(self.db, None, self.account_id, clock)

@@ -1,5 +1,5 @@
 {
- "about": "December 8 regression cases (docs/plans/06_Guardrail_Experiment_2026-12-08.md). Each case is asked in one conversation, in order, like the original Telegram session; each paraphrase is asked in a new conversation after its context turns. Expected amounts are computed from the session database by simulation/regression.py, never written here. Periods are [start, end): end excluded.",
+ "about": "December 8 exploratory regression cases. Each case is asked in one conversation, in order, like the original Telegram session; each paraphrase is asked in a new conversation after its context turns. Expected amounts are computed from the session database by simulation/regression.py, never written here. Periods are [start, end): end excluded.",
  "session_date": "2026-12-08",
  "generic_failure": [
   "non sono riuscita a verificare",

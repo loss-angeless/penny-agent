@@ -1,6 +1,6 @@
 # Finance
 
-This package implements deterministic financial calculations, monitoring and the financial event provider. See the [shared project overview](../../docs/plans/00_Project_Overview.md).
+This package implements deterministic financial calculations, monitoring and the financial event provider. See the [project architecture](../../docs/architecture.md).
 
 ## Proactive integration
 

@@ -1,0 +1,16 @@
+\section{Limits and lessons}
+
+\begin{itemize}
+  \item \textbf{Small model, tool design.} A 2--3B model picks wrong arguments when a tool
+  interface is loose; narrow, deterministic tools reduce but do not remove wrong answers.
+  \tomeasure[how often]
+  \item \textbf{Guardrails are not a security boundary.} A classifier based on the same
+  small model can block legitimate questions or miss an injection. \tomeasure[false blocks]
+  \item \textbf{Documents.} Only structured utility bills are supported; OCR quality
+  depends on Tesseract and on the image. \tomeasure[field errors on the scanned bill]
+  \item \textbf{Synthetic data.} The mock bank does not model real APIs, delays or errors;
+  results hold for two artificial profiles only.
+\end{itemize}
+
+\textcolor{green!50!black}{\textbf{Future work:} Explore optional transaction round-ups
+that transfer the difference to a savings pot.}

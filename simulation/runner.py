@@ -400,7 +400,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Run one simulation scenario (no Telegram).")
-    parser.add_argument("--config", default="config/simulation.yml")
+    parser.add_argument("--config", default="config/simulation_profile_A.yml")
     parser.add_argument("--agent", choices=("model", "none"), default="model",
                         help="none: messages are not sent to the LLM; scenario reminders and preferences "
                              "are applied as simulated tool calls")

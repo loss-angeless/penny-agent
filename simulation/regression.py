@@ -20,7 +20,7 @@ Automatic verdict of one answer:
 
 The verdict is a first pass. Read the answers (`regression.md`) before reporting.
 
-    python -m simulation.regression docs/plans/2026-12-08_11-31-16_0f83cc6c.zip
+    python -m simulation.regression <session>
     python -m simulation.regression <session> --cases 06,21,22 --no-paraphrases
     python -m simulation.regression output/regression_<time> --rescore
 """

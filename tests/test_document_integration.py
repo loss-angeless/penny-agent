@@ -355,7 +355,7 @@ def test_simulation_uses_real_document_pipeline_and_deadline_provider(tmp_path):
                             'expected': str(labels), 'review': True}]}
     scenario_path = tmp_path / 'scenario.yml'
     scenario_path.write_text(yaml.safe_dump(scenario), encoding='utf-8')
-    config = yaml.safe_load((root / 'config/simulation_finance_A.yml').read_text(encoding='utf-8'))
+    config = yaml.safe_load((root / 'config/simulation_profile_A.yml').read_text(encoding='utf-8'))
     config['simulation']['scenario'] = str(scenario_path)
     config['simulation']['duration_days'] = 1
     config['paths']['output'] = str(tmp_path / 'runs')
@@ -412,7 +412,7 @@ def test_simulation_records_bill_payment_updates_with_shared_agent(tmp_path):
     scenario_path = tmp_path / 'scenario.yml'
     scenario_path.write_text(yaml.safe_dump(scenario), encoding='utf-8')
     config = yaml.safe_load(
-        (root / 'config/simulation_finance_A.yml').read_text(encoding='utf-8')
+        (root / 'config/simulation_profile_A.yml').read_text(encoding='utf-8')
     )
     config['simulation']['scenario'] = str(scenario_path)
     config['simulation']['duration_days'] = 1

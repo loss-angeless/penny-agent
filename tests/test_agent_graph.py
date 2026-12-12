@@ -67,7 +67,7 @@ class GraphIntegrationTests(unittest.TestCase):
             }
             scenario_path = folder / "scenario.yml"
             scenario_path.write_text(yaml.safe_dump(scenario), encoding="utf-8")
-            config = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
+            config = yaml.safe_load((ROOT / "config/simulation_profile_A.yml").read_text(encoding="utf-8"))
             config["paths"]["output"] = str(folder / "output")
             config["simulation"].update({"scenario": str(scenario_path), "duration_days": 1})
             config_path = folder / "config.yml"

@@ -69,7 +69,7 @@ After setup, `/menu` lists the commands. Use `/budget` to configure the budget, 
 Run a simulation without Telegram credentials:
 
 ```powershell
-python -m penny --config config/simulation.yml
+python -m penny --config config/simulation_profile_A.yml
 ```
 
 The default uses synthetic profile A. To try profile B, run:

@@ -53,7 +53,7 @@ class CheckinTests(unittest.TestCase):
             profile_path = folder/'profile.json'; profile_path.write_text(json.dumps(profile), encoding='utf-8')
             scenario={'profile':'A','profile_file':str(profile_path), 'history_file':str(ROOT/'simulation/datasets/profile_A.csv'), 'events':events}
             sp=folder/'scenario.yml'; sp.write_text(yaml.safe_dump(scenario),encoding='utf-8')
-            config=yaml.safe_load((ROOT/'config/simulation.yml').read_text(encoding='utf-8'))
+            config=yaml.safe_load((ROOT/'config/simulation_profile_A.yml').read_text(encoding='utf-8'))
             config['paths']['output']=str(folder/'out'); config['simulation'].update({'scenario':str(sp),'duration_days':7})
             cp=folder/'config.yml'; cp.write_text(yaml.safe_dump(config),encoding='utf-8')
             result=run(cp,agent_factory=lambda *_: None,decider_factory=lambda *_: Decision())
@@ -75,7 +75,7 @@ class CheckinTests(unittest.TestCase):
                 events.append({'day':1, 'type':'proactive_candidate', 'candidate':{'source':source, 'event_id':'same', 'facts':{'note':'synthetic'}}})
             scenario = {'profile':'A','profile_file':str(ROOT/'simulation/datasets/profile_A_config.json'), 'history_file':str(ROOT/'simulation/datasets/profile_A.csv'), 'events':events}
             sp=folder/'scenario.yml'; sp.write_text(yaml.safe_dump(scenario),encoding='utf-8')
-            config=yaml.safe_load((ROOT/'config/simulation.yml').read_text(encoding='utf-8'))
+            config=yaml.safe_load((ROOT/'config/simulation_profile_A.yml').read_text(encoding='utf-8'))
             config['paths']['output']=str(folder/'out'); config['simulation'].update({'scenario':str(sp),'duration_days':1})
             cp=folder/'config.yml'; cp.write_text(yaml.safe_dump(config),encoding='utf-8')
             result=run(cp,agent_factory=lambda *_: None,decider_factory=lambda *_: ChooseLast())

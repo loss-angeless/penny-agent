@@ -38,7 +38,7 @@ class SimulationTests(unittest.TestCase):
                 return super().handle_message(text)
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            config = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
+            config = yaml.safe_load((ROOT / "config/simulation_profile_A.yml").read_text(encoding="utf-8"))
             config["paths"]["output"] = str(folder / "runs")
             config["simulation"]["duration_days"] = 1
             scenario = folder / "one_day.yml"
@@ -83,7 +83,7 @@ class SimulationTests(unittest.TestCase):
     def test_isolation_history_and_duration(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            config = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
+            config = yaml.safe_load((ROOT / "config/simulation_profile_A.yml").read_text(encoding="utf-8"))
             config["paths"]["output"] = str(folder / "runs")
             config["paths"]["database"] = str(folder / "normal.db")
             # With one month of history the account's opening balance must include older movements.
@@ -145,7 +145,7 @@ class SimulationTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            config = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
+            config = yaml.safe_load((ROOT / "config/simulation_profile_A.yml").read_text(encoding="utf-8"))
             config["paths"]["output"] = str(folder / "runs")
             config["paths"]["database"] = str(folder / "normal.db")
             config["simulation"]["duration_days"] = 9
@@ -201,7 +201,7 @@ class SimulationTests(unittest.TestCase):
             scenario.write_text(yaml.safe_dump({"profile": "B", "profile_file": str(profile_path),
                 "history_file": str(history), "events": [{"day": 1, "type": "upload_document",
                 "file": str(doc), "expected": str(labels), "review": True}]}), encoding="utf-8")
-            config = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
+            config = yaml.safe_load((ROOT / "config/simulation_profile_A.yml").read_text(encoding="utf-8"))
             config["paths"]["output"] = str(folder / "runs")
             config["simulation"].update({"profile": "B", "scenario": str(scenario), "duration_days": 1})
             config_file = folder / "config.yml"

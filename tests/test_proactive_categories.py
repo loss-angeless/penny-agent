@@ -95,7 +95,7 @@ def test_full_simulation_preloads_categories_and_records_events(tmp_path, profil
     )
 
     config = yaml.safe_load(
-        (root / f'config/simulation_finance_{profile}.yml')
+        (root / f'config/simulation_profile_{profile}.yml')
         .read_text(encoding='utf-8')
     )
 

@@ -1,0 +1,20 @@
+% Data and evaluation pipeline. Source of truth: simulation scripts.
+\begin{tikzpicture}[node distance=5mm and 7mm]
+  \node[code box, text width=22mm] (gen) {Generator\\\scriptsize 2 profiles, 12 months,\\fixed seed};
+  \node[data box, text width=22mm, right=of gen] (ds) {Canonical dataset\\\scriptsize Revoloot, CSV, JSON};
+  \node[code box, text width=22mm, below=8mm of ds] (ref) {Reference outputs\\\scriptsize no LLM};
+  \node[data box, text width=22mm, right=of ref] (gt) {Ground truth\\\scriptsize expected facts};
+  \node[code box, text width=22mm, right=of ds] (run) {Runner\\\scriptsize 90 simulated days,\\fresh DB per profile};
+  \node[llm box, text width=20mm, right=of run] (penny) {Penny\\\scriptsize same code\\as Telegram};
+  \node[guard box, text width=22mm, below=8mm of penny] (cmp) {Scoring\\\scriptsize tool, facts,\\no invented numbers};
+  \node[ui box, text width=18mm, right=of cmp] (res) {Results\\+ findings};
+
+  \draw[flow arrow] (gen) -- (ds);
+  \draw[flow arrow] (ds) -- (ref);
+  \draw[flow arrow] (ref) -- (gt);
+  \draw[flow arrow] (ds) -- (run);
+  \draw[both arrow] (run) -- (penny);
+  \draw[flow arrow] (penny) -- node[edge note, right] {logs} (cmp);
+  \draw[flow arrow] (gt) -- (cmp);
+  \draw[flow arrow] (cmp) -- (res);
+\end{tikzpicture}

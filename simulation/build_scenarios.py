@@ -124,7 +124,9 @@ def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifes
 
 def config_for(profile_id: str, plan: dict | None = None) -> dict:
     plan = read_json(PLAN_FILE) if plan is None else plan
-    base = yaml.safe_load((ROOT / "config/simulation.yml").read_text(encoding="utf-8"))
+    normal = yaml.safe_load((ROOT / "config/normal.yml").read_text(encoding="utf-8"))
+    base = {"mode": "simulation", "model": normal["model"], "simulation": {},
+            "paths": {"output": normal["paths"]["output"]}}
     base["simulation"].update({
         "profile": profile_id,
         "scenario": f"simulation/scenarios/profile_{profile_id}.yml",

@@ -1,0 +1,46 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper, margin=1.8cm, top=1.6cm, bottom=1.8cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+% Only packages present in a minimal TeX Live (TinyTeX): no enumitem, caption, microtype.
+
+\input{../figures/penny_style}
+\newcommand{\figdir}{../figures}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+\hypersetup{colorlinks=true, linkcolor=PennyTeal, urlcolor=PennyTeal}
+
+\makeatletter
+% Compact lists (what enumitem's nosep would do).
+\setlength{\leftmargini}{1.2em}
+\def\@listi{\leftmargin\leftmargini \topsep 2pt \partopsep 0pt \parsep 0pt \itemsep 1.5pt}
+\let\@listI\@listi
+% Small captions with a bold label (what the caption package would do).
+\long\def\@makecaption#1#2{\vskip\abovecaptionskip
+  \sbox\@tempboxa{\small\textbf{#1.} #2}%
+  \ifdim\wd\@tempboxa>\hsize {\small\textbf{#1.} #2\par}%
+  \else\global\@minipagefalse\hb@xt@\hsize{\hfil\box\@tempboxa\hfil}\fi
+  \vskip\belowcaptionskip}
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-2.2ex plus -0.5ex minus -0.2ex}{0.8ex}%
+  {\color{PennyNavy}\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-1.6ex plus -0.4ex minus -0.2ex}{0.4ex}%
+  {\color{PennyNavy}\normalfont\normalsize\bfseries}}
+\makeatother
+
+\newcommand{\projectrepo}{loss-angeless/penny-agent}
+\newcommand{\projectrepourl}{https://github.com/loss-angeless/penny-agent}

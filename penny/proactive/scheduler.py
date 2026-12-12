@@ -240,7 +240,7 @@ class CentralProactive:
                     savings_proposal = amount
                     ident = 'savings:proposal:' + week
                     selected_ids = [ident]
-                    text = f'Would you like to save {money(amount)}? Open /savings to review and confirm, change, or cancel.'
+                    text = f'Savings idea: consider setting aside {money(amount)}. Use /savings to review the proposal.'
                     items.append({'event_id': ident, 'source': 'savings', 'feature': 'savings',
                                   'facts': {'suggested_amount_display': money(amount)}})
                     decision = {'status': 'ready', 'reason': 'savings_proposal'}
@@ -292,6 +292,18 @@ class CentralProactive:
             reminder_ids = json.loads(row['reminder_ids'])
             event_ids = json.loads(row['event_ids'])
             message = row['message']
+            old_questions = [ident for ident in event_ids if ident.startswith('question:')]
+            if old_questions:
+                # Drop the obsolete question, releasing any combined reminder for a later wake.
+                with self.db.connection:
+                    self.db.connection.execute("UPDATE central_outbox SET status='cancelled', next_attempt_at=NULL WHERE id=?", (row['id'],))
+                    for ident in event_ids:
+                        if ident in old_questions:
+                            self.db.connection.execute("UPDATE central_handled SET status='skipped' WHERE account_id=? AND event_id=?", (self.account_id, ident))
+                        else:
+                            self.db.connection.execute("DELETE FROM central_handled WHERE account_id=? AND event_id=? AND status='reserved'", (self.account_id, ident))
+                results.append({'id': row['id'], 'status': 'cancelled', 'reason': 'proactive_question_disabled'})
+                continue
             legacy_reports = [ident for ident in event_ids if ident.startswith('finance:') and ':report:' in ident]
             if legacy_reports:
                 # The old fixed report period is not consent for a recurring report.

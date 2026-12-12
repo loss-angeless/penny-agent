@@ -41,12 +41,12 @@ class Model:
             value = json.loads(result) if result.startswith('{') else {'references': [], 'comment': ''}
             refs = value.get('references', [])
             args = {'action': value.get('action', 'inform' if refs else 'silent'), 'references': refs,
-                    'comment': value.get('comment', ''), 'question': value.get('question', ''),
+                    'comment': value.get('comment', ''), 'suggestion': value.get('suggestion', ''),
                     'decision_reason': value.get('decision_reason', '')}
             if not getattr(self, 'opened', False):
                 self.pending = result
                 self.opened = True
-                area = 'budget' if args['action'] == 'inform' else 'questions'
+                area = 'budget' if args['action'] == 'inform' else 'education'
                 return AIMessage(content='', tool_calls=[{'name':'choose_area','id':'initial','args':{'name':area}}])
             return AIMessage(content='', tool_calls=[{'name':'finish_wake','id':'finish','args':args}])
         return result if isinstance(result, AIMessage) else AIMessage(content=result)
@@ -133,7 +133,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                     {'name':'choose_area', 'id':'skill', 'args':{'name':'budget'}},
                     {'name':'get_budget_status', 'id':'data', 'args':{}},
                     {'name':'finish_wake', 'id':'final', 'args':{'action':'silent','references':[],
-                        'comment':'','question':'','decision_reason':'No budget requires an update.'}},
+                        'comment':'','suggestion':'','decision_reason':'No budget requires an update.'}},
                 ]
                 call = calls[self.step]; self.step += 1
                 return AIMessage(content='',tool_calls=[call])
@@ -166,9 +166,9 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                 if len(self.calls) == 1:
                     raise ResponseError('expected element type <function> but have <parameter>', status_code=500)
                 if len(self.calls) == 2:
-                    return AIMessage(content='', tool_calls=[{'name':'choose_area','id':'area','args':{'name':'questions'}}])
+                    return AIMessage(content='', tool_calls=[{'name':'choose_area','id':'area','args':{'name':'education'}}])
                 return AIMessage(content='', tool_calls=[{'name':'finish_wake','id':'finish',
-                    'args':{'action':'silent','references':[],'comment':'','question':'','decision_reason':'No update'}}])
+                    'args':{'action':'silent','references':[],'comment':'','suggestion':'','decision_reason':'No update'}}])
         model=RetryModel()
         outcome=await ProactiveDecision({}, model, Model(ALLOW)).choose([],DAY)
         self.assertEqual(outcome['status'],'skipped')
@@ -191,17 +191,17 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(outcome['reason'],'model_tool_format_error')
         self.assertEqual(len(outcome['selection_diagnostics']['model_errors']),2)
 
-    async def test_silent_with_question_requests_clarification_not_delivery(self):
+    async def test_silent_with_suggestion_requests_clarification_not_delivery(self):
         class Mixed:
             def __init__(self): self.calls=0; self.seen=[]
             def bind_tools(self, tools): return self
             async def ainvoke(self, messages):
                 self.calls += 1; self.seen=list(messages)
                 if self.calls == 1:
-                    return AIMessage(content='',tool_calls=[{'name':'choose_area','id':'area','args':{'name':'questions'}}])
-                args={'action':'silent','references':[],'comment':'','question':'Would you like to add cash expenses?',
+                    return AIMessage(content='',tool_calls=[{'name':'choose_area','id':'area','args':{'name':'education'}}])
+                args={'action':'silent','references':[],'comment':'','suggestion':'A budget helps organize spending.',
                       'decision_reason':'test'}
-                if self.calls > 2: args['question']=''
+                if self.calls > 2: args['suggestion']=''
                 return AIMessage(content='',tool_calls=[{'name':'finish_wake','id':str(self.calls),'args':args}])
         model=Mixed()
         outcome=await ProactiveDecision({},model,Model(ALLOW)).choose([],DAY)
@@ -219,25 +219,25 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(model_error_details(ResponseError('other',503))['category'],'model_provider_error')
         self.assertNotIn('other',str(model_error_details(ResponseError('other',503))))
 
-    async def test_initial_silence_requires_question_skill_first(self):
+    async def test_initial_silence_requires_education_skill_first(self):
         class Sequence:
             def __init__(self): self.i=0; self.seen=[]
             def bind_tools(self, tools): self.seen.append([t.name for t in tools]); return self
             async def ainvoke(self, messages):
                 calls=[{'name':'finish_wake','id':'early','args':{'action':'silent','references':[],
-                           'comment':'','question':'','decision_reason':'none'}},
-                       {'name':'choose_area','id':'area','args':{'name':'questions'}},
+                           'comment':'','suggestion':'','decision_reason':'none'}},
+                       {'name':'choose_area','id':'area','args':{'name':'education'}},
                        {'name':'finish_wake','id':'final','args':{'action':'silent','references':[],
-                           'comment':'','question':'','decision_reason':'No question is useful.'}}]
+                           'comment':'','suggestion':'','decision_reason':'No question is useful.'}}]
                 call=calls[self.i]; self.i+=1
                 return AIMessage(content='',tool_calls=[call])
         model=Sequence(); result=await ProactiveDecision({},model,Model(ALLOW)).choose([],DAY)
         self.assertEqual(model.seen[0],['choose_area'])
         self.assertEqual(result['tool_trace'][0]['status'],'tool_error')
-        self.assertEqual(result['discovery_summary']['skills_read'],['questions'])
+        self.assertEqual(result['discovery_summary']['skills_read'],['education'])
         self.assertEqual(result['status'],'skipped')
 
-    async def test_only_one_financial_area_then_question_skill(self):
+    async def test_only_one_financial_area_then_education_skill(self):
         from penny.agent.tools.finance_tools import finance_tools
         db=PennyDB(); self.addCleanup(db.close); db.initialize()
         db.create_profile({'profile':{'profile_id':'A','name':'A','employment_type':'employee','expected_monthly_income_cents':100000}},
@@ -250,18 +250,18 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                 calls=[{'name':'choose_area','id':'a','args':{'name':'budget'}},
                        {'name':'get_budget_status','id':'b','args':{}},
                        {'name':'choose_area','id':'c','args':{'name':'comparison'}},
-                       {'name':'choose_area','id':'d','args':{'name':'questions'}},
-                       {'name':'finish_wake','id':'e','args':{'action':'ask','references':[],
-                        'comment':'','question':'Would you like to add any cash expenses?', 'decision_reason':'Useful check-in'}}]
+                       {'name':'choose_area','id':'d','args':{'name':'education'}},
+                       {'name':'finish_wake','id':'e','args':{'action':'suggest','references':[],
+                        'comment':'','suggestion':'A budget helps organize spending.', 'decision_reason':'Useful check-in'}}]
                 call=calls[self.i]; self.i+=1
                 return AIMessage(content='',tool_calls=[call])
         model=Sequence(); decision=ProactiveDecision({},model,Model(ALLOW))
         decision.wake_tools=finance_tools(db,None,'A',{'date':DAY})
         result=await decision.choose([],DAY)
-        self.assertEqual(result['reason'],'question')
+        self.assertEqual(result['reason'],'suggestion')
         self.assertEqual(result['tool_trace'][2]['status'],'tool_error')
-        self.assertEqual(result['discovery_summary']['skills_read'],['budget','questions'])
-        self.assertTrue(any('Financial check-in questions' in str(m.content) for m in model.last))
+        self.assertEqual(result['discovery_summary']['skills_read'],['budget','education'])
+        self.assertTrue(any('Financial education and suggestions' in str(m.content) for m in model.last))
 
     async def test_history_contains_compact_areas_and_outcomes(self):
         db=PennyDB(); self.addCleanup(db.close); db.initialize()
@@ -274,10 +274,10 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                 if self.context is None: self.context=json.loads(messages[1].content)['context']
                 self.i+=1
                 if self.i==1:
-                    call={'name':'choose_area','id':'q','args':{'name':'questions'}}
+                    call={'name':'choose_area','id':'q','args':{'name':'education'}}
                 else:
                     call={'name':'finish_wake','id':'f','args':{'action':'silent','references':[],
-                          'comment':'','question':'','decision_reason':'Nothing to ask'}}
+                          'comment':'','suggestion':'','decision_reason':'Nothing to ask'}}
                 return AIMessage(content='',tool_calls=[call])
         model=HistoryModel(); engine=CentralProactive(db,'A',None,ProactiveDecision({},model,Model(ALLOW)),providers=[])
         now=datetime(2026,12,1,9,tzinfo=ZoneInfo('Europe/Rome'))
@@ -348,16 +348,16 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         value['period_b']['end'] = '2026-12-05'
         self.assertEqual(discoveries('get_period_comparison', value, [], '2026-12-07'), [])
 
-    async def test_neutral_question_is_valid_without_financial_facts(self):
-        ask = '{"references":[],"comment":"","action":"ask","question":"Would you like to add any cash expenses?","decision_reason":"A cash check-in could help."}'
+    async def test_generic_suggestion_is_valid_without_financial_facts(self):
+        ask = '{"references":[],"comment":"","action":"suggest","suggestion":"A budget helps organize spending.","decision_reason":"A cash check-in could help."}'
         result = await ProactiveDecision({}, Model(ask, ALLOW)).choose([], DAY)
-        self.assertEqual(result['reason'], 'question')
-        self.assertEqual(result['message'], 'Would you like to add any cash expenses?')
-        self.assertTrue(result['event_id'].startswith('question:'))
-        unsafe = '{"references":[],"comment":"","action":"ask","question":"You spent 500 on cash expenses?","decision_reason":"test"}'
-        self.assertEqual((await ProactiveDecision({}, Model(unsafe)).choose([], DAY))['reason'], 'unsafe_question')
+        self.assertEqual(result['reason'], 'suggestion')
+        self.assertEqual(result['message'], 'A budget helps organize spending.')
+        self.assertTrue(result['event_id'].startswith('education:'))
+        unsafe = '{"references":[],"comment":"","action":"suggest","suggestion":"You spent 500 on cash expenses.","decision_reason":"test"}'
+        self.assertEqual((await ProactiveDecision({}, Model(unsafe)).choose([], DAY))['reason'], 'unsafe_suggestion')
 
-    async def test_question_delivery_is_persistent_and_not_repeated(self):
+    async def test_suggestion_delivery_is_persistent_and_not_repeated(self):
         db = PennyDB()
         self.addCleanup(db.close)
         db.initialize()
@@ -365,7 +365,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
                           'expected_monthly_income_cents': 100000}},
                           {'account_id': 'A', 'profile_id': 'A', 'opening_balance_cents': 100000, 'currency': 'EUR'})
         now = datetime(2026, 12, 1, 9, tzinfo=ZoneInfo('Europe/Rome'))
-        ask = '{"references":[],"comment":"","action":"ask","question":"Would you like to add any cash expenses?","decision_reason":"A cash check-in could help."}'
+        ask = '{"references":[],"comment":"","action":"suggest","suggestion":"A budget helps organize spending.","decision_reason":"A cash check-in could help."}'
         scheduler = CentralProactive(db, 'A', None, ProactiveDecision({}, Model(ask, ALLOW)), providers=[])
         result = await scheduler.wake(now)
         self.assertEqual(result['decision'], 'ready', result)
@@ -373,11 +373,36 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         async def send(message):
             sent.append(message)
         await scheduler.deliver(now, send)
-        self.assertEqual(sent, ['Would you like to add any cash expenses?'])
+        self.assertEqual(sent, ['A budget helps organize spending.'])
         restarted = CentralProactive(db, 'A', None, ProactiveDecision({}, Model(ask, ALLOW)), providers=[])
         again = await restarted.wake(now)
-        self.assertEqual(again['reason'], 'question_already_sent')
+        self.assertEqual(again['reason'], 'suggestion_already_sent')
         self.assertIsNone(again['outbox_id'])
+
+    async def test_questions_and_personal_claims_are_not_suggestions(self):
+        from penny.proactive.education import safe_suggestion
+        self.assertTrue(safe_suggestion('A stock represents a share of ownership in a company.'))
+        self.assertTrue(safe_suggestion('Diversification spreads investment risk across assets.'))
+        self.assertFalse(safe_suggestion('Would you like to review your budget?'))
+        self.assertFalse(safe_suggestion('Your account balance is healthy.'))
+
+    async def test_old_queued_question_does_not_send_and_releases_reminder(self):
+        db = PennyDB(); self.addCleanup(db.close); db.initialize()
+        db.create_profile({'profile': {'profile_id': 'A', 'name': 'A', 'employment_type': 'employee',
+            'expected_monthly_income_cents': 100000}},
+            {'account_id': 'A', 'profile_id': 'A', 'opening_balance_cents': 100000, 'currency': 'EUR'})
+        engine = CentralProactive(db, 'A', None, ProactiveDecision({}, Model()), providers=[])
+        with db.connection:
+            db.connection.execute("INSERT INTO central_outbox(id,account_id,message,event_ids,reminder_ids,status,base_message) VALUES (?,?,?,?,?,?,?)",
+                ('old', 'A', 'Would you like to review your budget?', json.dumps(['question:old', 'reminder:r']), json.dumps(['r']), 'pending', 'Would you like to review your budget?'))
+            db.connection.executemany("INSERT INTO central_handled VALUES (?,?,?)", [('A','question:old','reserved'), ('A','reminder:r','reserved')])
+        sent = []
+        async def send(message): sent.append(message)
+        result = await engine.deliver(datetime(2026,12,1,9,tzinfo=ZoneInfo('Europe/Rome')), send)
+        self.assertEqual(sent, [])
+        self.assertEqual(result[0]['reason'], 'proactive_question_disabled')
+        self.assertIsNone(db.connection.execute("SELECT 1 FROM central_handled WHERE event_id='reminder:r'").fetchone())
+        self.assertEqual(db.connection.execute("SELECT status FROM central_handled WHERE event_id='question:old'").fetchone()[0], 'skipped')
 
     async def test_silence_records_model_explanation_without_sending_it(self):
         reply = '{"references":[],"comment":"","decision_reason":"The budget has not changed."}'

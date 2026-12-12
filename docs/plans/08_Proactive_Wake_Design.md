@@ -12,11 +12,11 @@ flowchart TD
     C --> D[Use read-only tools for that area]
     D --> E{Evaluate the result}
     E -->|Inform| F[Prepare an evidence-backed message]
-    E -->|Ask| G[Load the questions skill]
+    E -->|Education| G[Load the education skill]
     E -->|Silent| H[Record a silent wake]
-    B -->|Questions| G
-    G --> I{Is a question useful?}
-    I -->|Yes| J[Prepare one neutral financial question]
+    B -->|Education| G
+    G --> I{Is a generic suggestion useful?}
+    I -->|Yes| J[Prepare one generic financial suggestion]
     I -->|No| H
     F --> K[Output guardrail and durable delivery]
     J --> K
@@ -25,11 +25,10 @@ flowchart TD
 - Before choosing, Penny reviews recent checks, their areas and outcomes, and
   previously delivered messages. It may revisit an area when new data warrants it.
 - A wake can inspect at most one financial area: budget, report, comparison,
-  transactions or documents. The questions skill can be opened after that check.
+  transactions or documents. The education skill can be opened after that check.
 - Penny cannot immediately finish silently: it must first choose an area or the
-  questions skill. After reading the questions skill it may still choose silence.
-- An informational message uses verified facts; a question must be neutral and
-  must not assert unverified personal facts. Both pass the output guardrail.
+  education skill. After reading the education skill it may still choose silence.
+- An informational message uses verified facts; a generic suggestion must not ask for a reply or assert personal facts. Both pass the output guardrail.
 - The technical limit is ten tool calls and ten model turns per wake. A limit
   failure remains visible rather than being recorded as intentional silence.
 - History is bounded to the last 15 checks and the last 15 delivered messages.

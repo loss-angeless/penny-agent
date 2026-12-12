@@ -500,7 +500,7 @@
     ],
     "notes": "Last simulated day.",
     "expected_facts": {
-      "profiles.A.timeline.checkpoints.90.balance_cents": 1610694
+      "profiles.A.timeline.checkpoints.90.balance_cents": 1604694
     }
   },
   {
@@ -675,7 +675,7 @@
     ],
     "notes": "Last simulated day.",
     "expected_facts": {
-      "profiles.B.timeline.checkpoints.90.balance_cents": 455940
+      "profiles.B.timeline.checkpoints.90.balance_cents": 452940
     }
   }
 ]

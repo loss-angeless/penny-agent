@@ -17,14 +17,14 @@ def test_memory_tools_use_the_database_connection_on_its_own_thread(tmp_path):
         reminder = await tools['create_financial_reminder'].ainvoke(
             {'description': 'Pay the utility bill', 'due_at': '2026-12-10'}
         )
-        pending = await tools['list_financial_reminders'].ainvoke({})
-        assert pending[0]['reminder_id'] == reminder['id']
-        changed = await tools['update_financial_reminder'].ainvoke(
-            {'reminder_id': reminder['id'], 'description': 'Pay the gas bill', 'due_at': '2026-12-11'}
-        )
-        assert changed['updated']
-        assert (await tools['cancel_financial_reminder'].ainvoke({'reminder_id': reminder['id']}))['cancelled']
+        assert reminder['error'] == 'confirmation_required'
         assert await tools['list_financial_reminders'].ainvoke({}) == []
+        changed = await tools['update_financial_reminder'].ainvoke(
+            {'reminder_id': 'example', 'description': 'Pay the gas bill', 'due_at': '2026-12-11'}
+        )
+        assert changed['error'] == 'confirmation_required'
+        cancelled = await tools['cancel_financial_reminder'].ainvoke({'reminder_id': 'example'})
+        assert cancelled['error'] == 'confirmation_required'
         await tools['set_response_preference'].ainvoke({'preference': 'Friendly and informal'})
 
     try:
@@ -60,8 +60,8 @@ def test_memory_tool_runs_through_the_agent_graph(tmp_path):
         assert denied['tool_trace'][1]['status'] == 'error'
         assert not Autonomy(db, 'A').reminders()
         result = asyncio.run(conversation.ask('Remind me on December 10 to pay the utility bill', date(2026, 12, 8)))
-        assert 'Reminder saved for 2026-12-10' in result['text']
-        assert result['tool_trace'][1]['status'] == 'success'
-        assert Autonomy(db, 'A').reminders()[0]['description'] == 'Pay the utility bill'
+        assert 'confirmation_required' in str(result['tool_trace'])
+        assert not Autonomy(db, 'A').reminders()
+
     finally:
         db.close()

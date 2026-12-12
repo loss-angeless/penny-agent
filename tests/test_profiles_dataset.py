@@ -309,7 +309,8 @@ class ScenarioRunTest(unittest.TestCase):
             self.assertIn(90, days)
             quiet = set(range(1, 91)) - {e["day"] for e in scenario["events"] if e["type"] == "message"}
             self.assertGreater(len(quiet), 45, pid)   # many days without user messages
-        texts = {pid: [e.get("text") for e in s["events"] if e["type"] == "message"] for pid, s in scenarios.items()}
+        # Savings menu messages are shared UI steps; compare the independent conversations.
+        texts = {pid: [e.get("text") for e in s["events"] if e["type"] == "message" and e.get('flow') not in ('savings', 'commitment_confirmation')] for pid, s in scenarios.items()}
         self.assertLess(len(set(texts["A"]) & set(texts["B"])), 5)
 
     def test_events_outside_the_period_are_rejected(self):
@@ -341,6 +342,15 @@ class ScenarioRunTest(unittest.TestCase):
                     report = check_run.check_run(run_dir, truth)
                     failed = [c for c in report["checks"] if c["status"] == "FAIL"]
                     self.assertFalse(failed, json.dumps(failed, ensure_ascii=False)[:2000])
+                    savings_check = next(c for c in report['checks'] if c['check'] == 'savings')
+                    self.assertEqual(savings_check['status'], 'PASS')
+                    self.assertEqual(savings_check['evidence']['actions'], 4)
+                    events = read_json(run_dir / 'events.json')
+                    savings_notifications = [ident for event in events if event['type'] == 'proactive_wake'
+                                             for ident in (event.get('response', {}).get('selected_ids') or [])
+                                             if ident.startswith('savings:proposal:')]
+                    self.assertTrue(savings_notifications)
+                    self.assertEqual(len(savings_notifications), len(set(savings_notifications)))
                     self.assertTrue(report["scripted_decisions"])
                     self.assertEqual(report["last_day"], 90)
 

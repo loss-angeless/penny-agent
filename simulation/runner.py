@@ -10,6 +10,8 @@ import sys
 from penny.core.config import load_config, resolve
 from penny.storage.db import PennyDB
 from penny.core.services import PennyService
+from penny.core.savings import Savings
+from penny.proactive.commitment_dialog import CommitmentDialog
 from penny.bank.client import connect_bank
 from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
@@ -142,7 +144,7 @@ def _simulated_tool(event, db, account_id):
     return {"type": "simulated_tool", "tool": spec["tool"], "args": spec["args"], "output": output}
 
 
-async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, checkin,
+async def _handle_event(event, day, current_date, service, db, bank, session, account_id, output, agent, preferences, dialog,
                         bank_down=False):
     kind = event["type"]
     result = {"day": day, "date": current_date.isoformat(), "type": kind}
@@ -150,8 +152,26 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
     try:
         if kind == "message":
             result["input"] = event["text"]
-            if checkin.handles(event["text"]):
-                result["response"] = {"type": "checkin_setup", "text": checkin.handle(event["text"], current_date)}
+            savings = Savings(db, account_id)
+            if savings.handles(event['text']):
+                try:
+                    if bank_down and event['text'].strip().lower() != 'cancel':
+                        raise ConnectionError('bank_unavailable')
+                    response = await savings.handle(event['text'], session, current_date)
+                except (OSError, RuntimeError, ValueError, ExceptionGroup):
+                    response = 'Savings operation could not be completed. Check the balance and try again, or cancel.'
+                result['response'] = {'type': 'savings', 'text': response}
+            elif preferences.handles(event["text"]):
+                result["response"] = {"type": "preferences_setup", "text": preferences.handle(event["text"], current_date)}
+            elif dialog.handles(event['text']):
+                if agent is None:
+                    spec = event.get('simulated_commitment')
+                    source = event.get('simulated_tool') or {}
+                    if source.get('tool') == 'create_financial_reminder':
+                        spec = {'kind': 'reminder', **source['args']}
+                    dialog.model.spec = spec
+                result['response'] = {'type': 'commitment_dialog', 'text': await dialog.handle(event['text'], current_date),
+                                      'interpretation': 'scripted' if agent is None else 'model'}
             elif agent is None and "simulated_tool" in event:
                 result["response"] = _simulated_tool(event, db, account_id)
             elif agent is None or event["text"].startswith("/"):
@@ -166,7 +186,7 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
                 result["sync"] = {"imported": 0, "skipped_duplicates": 0, "errors": ["bank_unavailable"]}
             else:
                 result["sync"] = await sync_transactions(session, db, account_id, current_date - timedelta(days=1))
-        elif kind == "checkin_candidate":
+        elif kind == "proactive_candidate":
             result["candidate"] = event.get("candidate")
             result["response"] = {"type": "candidate_queued"}
         elif kind == "bank_outage":
@@ -180,6 +200,16 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
             result["actual_balance_cents"] = actual_balance
             result["passed"] = actual_balance == event["expected_balance_cents"]
 
+        if 'expected_savings' in event:
+            expected = event['expected_savings']
+            result['expected_savings'] = expected
+            pot = bank.get_savings(account_id)
+            result['actual_savings'] = {'balance_cents': pot['balance_cents'],
+                'transfer_count': len(pot['transfers']),
+                'account_balance_cents': db.get_balance(account_id)['balance_cents']}
+            result['savings_passed'] = (result['actual_savings'] == {key: expected[key] for key in result['actual_savings']}
+                and expected['response_contains'] in (result.get('response') or {}).get('text', ''))
+
     except Exception as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
 
@@ -191,7 +221,7 @@ async def _handle_event(event, day, current_date, service, db, bank, session, ac
     return result
 
 async def _run_days(scenario, service, db, bank, session,
-                    output, results, agent, clock, checkin, decider):
+                    output, results, agent, clock, preferences, decider, dialog):
 
     account_id = scenario.account["account_id"]
     # Scenarios built by hand in tests may not have last_day.
@@ -234,7 +264,7 @@ async def _run_days(scenario, service, db, bank, session,
         for event in scenario.events_by_day.get(day, []):
             result = await _handle_event(
                 event, day, current_date, service, db,
-                bank, session, account_id, output, agent, checkin, bank_down
+                bank, session, account_id, output, agent, preferences, dialog, bank_down
             )
 
             results.append(result)
@@ -249,7 +279,7 @@ async def _run_days(scenario, service, db, bank, session,
                 )
 
         manual = [event.get("candidate") for event in scenario.events_by_day.get(day, [])
-                  if event["type"] == "checkin_candidate" and isinstance(event.get("candidate"), dict)]
+                  if event["type"] == "proactive_candidate" and isinstance(event.get("candidate"), dict)]
         engine = CentralProactive(db, account_id, output.path / "state.db",
                                   UnavailableDecision() if "model_outage" in kinds else decider)
         state = engine.store.state()
@@ -290,20 +320,20 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
             raise ValueError(f"History import error: {imported['errors']}")
 
         service = service_factory(db, account_id)
-        checkin = Preferences(db, account_id)
+        preferences = Preferences(db, account_id)
         autonomy = Autonomy(db, account_id)
         shared = scenario.profile_data.get("autonomy", {})
         if shared:
             autonomy.update(**{key: shared[key] for key in ("enabled", "wakes_per_day", "report_days", "response_preference") if key in shared})
         with db.connection:
-            for feature, preferences in scenario.profile_data.get('proactive', {}).items():
+            for feature, settings in scenario.profile_data.get('proactive', {}).items():
                 if feature not in FEATURES: raise ValueError(f'Unknown proactive category: {feature}')
-                checkin.set_state(feature, **preferences)
-            if checkin.state('budget')['enabled']:
+                preferences.set_state(feature, **settings)
+            if preferences.state('budget')['enabled']:
                 month = scenario.start.strftime('%Y-%m')
-                budgets = db.connection.execute('SELECT category,limit_cents FROM budgets WHERE profile_id=? AND month=?', (checkin.profile_id, month)).fetchall()
+                budgets = db.connection.execute('SELECT category,limit_cents FROM budgets WHERE profile_id=? AND month=?', (preferences.profile_id, month)).fetchall()
                 if budgets:
-                    checkin.save_budget(month, {row['category']: row['limit_cents'] for row in budgets})
+                    preferences.save_budget(month, {row['category']: row['limit_cents'] for row in budgets})
         decider = decider_factory(config["model"])
 
         async def run_with_bank():
@@ -321,7 +351,20 @@ def _execute_run(config, scenario, output, service_factory, agent_factory, decid
                         response_preference=lambda: autonomy.state()['response_preference']))
                 else:
                     agent = agent_factory(config["model"], tools)
-                await _run_days(scenario, service, db, bank, session, output, results, agent, clock, checkin, decider)
+                if agent is None:
+                    class ScriptedInterpreter:
+                        spec = None
+                        async def ainvoke(self, messages):
+                            from types import SimpleNamespace
+                            if 'Classify this input' in messages[0].content:
+                                return SimpleNamespace(content=json.dumps({'decision': 'allow' if self.spec else 'off_topic', 'reason': 'scripted', 'intent': 'action'}))
+                            return SimpleNamespace(content=json.dumps({'kind': 'unknown', 'description': '', 'due_at': '', 'interval_days': 0, 'report_days': 0, 'category': '', 'threshold_pct': 0, **(self.spec or {})}))
+                    model = ScriptedInterpreter()
+                else:
+                    from penny.agent.guardrails import local_model
+                    model = local_model(config['model'])
+                dialog = CommitmentDialog(db, account_id, model)
+                await _run_days(scenario, service, db, bank, session, output, results, agent, clock, preferences, decider, dialog)
 
         asyncio.run(run_with_bank())
         return output.path

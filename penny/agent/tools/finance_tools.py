@@ -256,6 +256,25 @@ def finance_tools(db, session, account_id, clock, stale=None):
         return response(result)
 
     @tool
+    async def get_month_to_date_comparison() -> dict:
+        """Compare completed days of this month with the same number in the previous month.
+
+        Uses yesterday as the latest day and shortens both periods if the previous month
+        has fewer days. No current-month comparison is available on the first day.
+        """
+        current_start = clock['date'].replace(day=1)
+        last_completed = clock['date'] - timedelta(days=1)
+        if last_completed < current_start:
+            return response({'error': 'no_completed_days'})
+        previous_end = current_start - timedelta(days=1)
+        previous_start = previous_end.replace(day=1)
+        day_count = min((last_completed - current_start).days + 1, previous_end.day)
+        end_a = previous_start + timedelta(days=day_count - 1)
+        end_b = current_start + timedelta(days=day_count - 1)
+        return await get_period_comparison.ainvoke({'start_a': previous_start.isoformat(), 'end_a': end_a.isoformat(),
+                                                    'start_b': current_start.isoformat(), 'end_b': end_b.isoformat()})
+
+    @tool
     async def get_monthly_income(
         start_month: str,
         end_month: str,
@@ -313,5 +332,6 @@ def finance_tools(db, session, account_id, clock, stale=None):
         get_financial_summary,
         get_budget_proposal,
         get_period_comparison,
+        get_month_to_date_comparison,
         get_monthly_income,
     ]

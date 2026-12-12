@@ -304,6 +304,7 @@ class Timeline:
         self.start = date.fromisoformat(plan["start_date"])
         self.days = plan["duration_days"]
         profile_plan = plan["profiles"][profile_id]
+        self.savings_actions = profile_plan.get('savings_actions', [])
         self.outages = set(profile_plan["bank_outage_days"])
         self.limits = budget_limits(config)
         self.warning = config["settings"]["warning_threshold_pct"]
@@ -323,8 +324,17 @@ class Timeline:
         bank = self.history + [tx for tx in self.timeline if tx["posted_at"] <= limit]
         return bank + [row for row in self.cash if row["visible_day"] <= day]
 
-    def balance(self, day: int) -> int:
-        return balance(self.config["account"]["opening_balance_cents"], self.visible(day))
+    def savings(self, day: int, include_today: bool = True) -> tuple[int, int]:
+        completed = [a for a in self.savings_actions if a['outcome'] == 'confirmed'
+                     and (a['day'] <= day if include_today else a['day'] < day)]
+        total = sum(a['amount_cents'] if a['direction'] == 'deposit' else -a['amount_cents'] for a in completed)
+        if total < 0:
+            raise ValueError('Savings scenario withdraws more than the pot contains')
+        return total, len(completed)
+
+    def balance(self, day: int, include_today: bool = False) -> int:
+        saved, _ = self.savings(day, include_today)
+        return balance(self.config["account"]["opening_balance_cents"], self.visible(day)) - saved
 
     def budget(self, day: int) -> dict:
         month = self.date(day).isoformat()[:7]
@@ -404,6 +414,7 @@ def proactive_schedule(profile_id: str, config: dict, plan: dict) -> dict[int, d
     """Wakes per day and whether delivery is enabled, after that day's commands."""
     wakes = config["autonomy"]["wakes_per_day"]
     enabled = bool(config["autonomy"]["enabled"])
+    model_outages = set(plan['profiles'][profile_id]['model_outage_days'])
     commands = {c["day"]: [t.lower() for t in c["texts"]] for c in plan["profiles"][profile_id]["commands"]}
     schedule = {}
     for day in range(1, plan["duration_days"] + 1):
@@ -414,7 +425,7 @@ def proactive_schedule(profile_id: str, config: dict, plan: dict) -> dict[int, d
             enabled = True
         elif texts[:2] == ["/proactive", "wakes"]:
             wakes = int(texts[2])
-        schedule[day] = {"wakes_per_day": wakes, "enabled": enabled}
+        schedule[day] = {"wakes_per_day": wakes, "enabled": enabled, "model_available": day not in model_outages}
     return schedule
 
 
@@ -428,7 +439,7 @@ def expected_reminders(profile_id: str, questions: list[dict], schedule: dict[in
         due = datetime.fromisoformat(due_text) if "T" in due_text else datetime.combine(date.fromisoformat(due_text), time())
         delivery = None
         for day in range(question["day"], max(schedule) + 1):
-            if not schedule[day]["enabled"]:
+            if not schedule[day]["enabled"] or not schedule[day]['model_available']:
                 continue
             current = start + timedelta(days=day - 1)
             slot = next((t for t in wake_times(schedule[day]["wakes_per_day"])
@@ -459,6 +470,14 @@ def timeline_results(profile_id: str, config: dict, history: list[dict], timelin
         "checkpoints": {str(day): view.checkpoint(day) for day in sorted(days)},
         "months": view.months(),
         "cash_uploads": outcomes,
+        "commitments": plan['profiles'][profile_id].get('commitments', []),
+        "savings_actions": [{**action, 'balance_cents': view.savings(action['day'])[0],
+                             'transfer_count': view.savings(action['day'])[1],
+                             'account_balance_cents': view.balance(action['day'], include_today=True),
+                             'response_contains': {'confirmed': 'Transfer completed.',
+                                                   'cancelled': 'Savings action cancelled.',
+                                                   'insufficient': 'Savings operation could not be completed.'}[action['outcome']]}
+                            for action in view.savings_actions],
         "threshold_events": offered,
         "threshold_events_missed_while_paused": missed,
         "proactive": {

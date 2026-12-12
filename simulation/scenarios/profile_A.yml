@@ -46,6 +46,46 @@ events:
   expected_route: text
 - day: 2
   type: message
+  text: /savings
+  flow: savings
+- day: 2
+  type: message
+  text: cancel
+  flow: savings
+- day: 2
+  type: message
+  text: /savings
+  flow: savings
+- day: 2
+  type: message
+  text: deposit
+  flow: savings
+- day: 2
+  type: message
+  text: '100.00'
+  flow: savings
+- day: 2
+  type: message
+  text: confirm
+  flow: savings
+  expected_savings:
+    balance_cents: 10000
+    transfer_count: 1
+    account_balance_cents: 1283497
+    response_contains: Transfer completed.
+- day: 2
+  type: message
+  text: Warn me when my transport budget reaches 20%.
+  simulated_commitment:
+    kind: threshold
+    category: transport
+    threshold_pct: 20
+- day: 2
+  type: message
+  text: confirm
+  flow: commitment_confirmation
+- day: 2
+  type: message
   text: How much did I spend in total in November 2026?
 - day: 3
   type: bank_transaction
@@ -69,6 +109,19 @@ events:
   expected_route: ocr
 - day: 3
   type: message
+  text: Send a financial report every 3 days covering 3 days, starting 5 December
+    2026 at 09:00.
+  simulated_commitment:
+    kind: report
+    interval_days: 3
+    report_days: 3
+    due_at: '2026-12-05T09:00:00'
+- day: 3
+  type: message
+  text: confirm
+  flow: commitment_confirmation
+- day: 3
+  type: message
   text: How much was my last gas bill and when was it due?
 - day: 4
   type: upload_document
@@ -82,6 +135,35 @@ events:
   expected: simulation/documents/A/A_water_bill_2026-12.labels.json
   review: true
   expected_route: text
+- day: 4
+  type: message
+  text: /savings
+  flow: savings
+- day: 4
+  type: message
+  text: cancel
+  flow: savings
+- day: 4
+  type: message
+  text: /savings
+  flow: savings
+- day: 4
+  type: message
+  text: deposit
+  flow: savings
+- day: 4
+  type: message
+  text: '25.00'
+  flow: savings
+- day: 4
+  type: message
+  text: cancel
+  flow: savings
+  expected_savings:
+    balance_cents: 10000
+    transfer_count: 1
+    account_balance_cents: 1274345
+    response_contains: Savings action cancelled.
 - day: 5
   type: bank_transaction
   transaction:
@@ -115,6 +197,35 @@ events:
   text: How much did I spend on groceries in November 2026?
 - day: 6
   type: message
+  text: /savings
+  flow: savings
+- day: 6
+  type: message
+  text: cancel
+  flow: savings
+- day: 6
+  type: message
+  text: /savings
+  flow: savings
+- day: 6
+  type: message
+  text: withdraw
+  flow: savings
+- day: 6
+  type: message
+  text: '40.00'
+  flow: savings
+- day: 6
+  type: message
+  text: confirm
+  flow: savings
+  expected_savings:
+    balance_cents: 6000
+    transfer_count: 2
+    account_balance_cents: 1207594
+    response_contains: Transfer completed.
+- day: 6
+  type: message
   text: How much is left of my November 2026 transport budget?
 - day: 8
   type: message
@@ -133,6 +244,39 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_A_9006
+- day: 9
+  type: message
+  text: /savings
+  flow: savings
+- day: 9
+  type: message
+  text: cancel
+  flow: savings
+- day: 9
+  type: message
+  text: /savings
+  flow: savings
+- day: 9
+  type: message
+  text: withdraw
+  flow: savings
+- day: 9
+  type: message
+  text: '900000.00'
+  flow: savings
+- day: 9
+  type: message
+  text: confirm
+  flow: savings
+  expected_savings:
+    balance_cents: 6000
+    transfer_count: 2
+    account_balance_cents: 1207594
+    response_contains: Savings operation could not be completed.
+- day: 9
+  type: message
+  text: cancel
+  flow: savings
 - day: 10
   type: bank_transaction
   transaction:
@@ -254,7 +398,7 @@ events:
 - day: 15
   type: message
   text: /balance
-  expected_balance_cents: 1176979
+  expected_balance_cents: 1170979
 - day: 16
   type: file
   file: simulation/datasets/cash/cash_A_01.csv
@@ -263,7 +407,7 @@ events:
     imported: 1
     skipped_duplicates: 0
     error_rows: []
-  expected_balance_cents: 1354130
+  expected_balance_cents: 1348130
 - day: 17
   type: bank_transaction
   transaction:
@@ -331,6 +475,10 @@ events:
     args:
       description: Check that the gas bill was paid
       due_at: 2026-12-28T10:00
+- day: 20
+  type: message
+  text: confirm
+  flow: commitment_confirmation
 - day: 22
   type: bank_transaction
   transaction:
@@ -452,7 +600,7 @@ events:
     source: mock_bank
     external_id: BANK_A_9026
 - day: 30
-  type: checkin_candidate
+  type: proactive_candidate
   candidate: &id001
     source: finance
     feature: budget
@@ -474,7 +622,7 @@ events:
     source: mock_bank
     external_id: BANK_A_9027
 - day: 31
-  type: checkin_candidate
+  type: proactive_candidate
   candidate: *id001
 - day: 32
   type: bank_transaction
@@ -532,7 +680,7 @@ events:
     imported: 2
     skipped_duplicates: 0
     error_rows: []
-  expected_balance_cents: 1484599
+  expected_balance_cents: 1478599
 - day: 33
   type: message
   text: How much did I spend in December 2026, including cash expenses?
@@ -561,7 +709,7 @@ events:
     imported: 0
     skipped_duplicates: 2
     error_rows: []
-  expected_balance_cents: 1475623
+  expected_balance_cents: 1469623
 - day: 36
   type: bank_transaction
   transaction:
@@ -700,7 +848,7 @@ events:
 - day: 46
   type: message
   text: /balance
-  expected_balance_cents: 1387605
+  expected_balance_cents: 1381605
 - day: 47
   type: bank_transaction
   transaction:
@@ -828,7 +976,7 @@ events:
     skipped_duplicates: 0
     error_rows:
     - 1
-  expected_balance_cents: 1370106
+  expected_balance_cents: 1364106
 - day: 59
   type: bank_transaction
   transaction:
@@ -987,15 +1135,6 @@ events:
     kind: expense
     source: mock_bank
     external_id: BANK_A_9058
-- day: 70
-  type: message
-  text: /proactive
-- day: 70
-  type: message
-  text: report
-- day: 70
-  type: message
-  text: '14'
 - day: 72
   type: bank_transaction
   transaction:
@@ -1147,7 +1286,7 @@ events:
     imported: 2
     skipped_duplicates: 0
     error_rows: []
-  expected_balance_cents: 1419034
+  expected_balance_cents: 1413034
 - day: 86
   type: bank_transaction
   transaction:
@@ -1221,7 +1360,7 @@ events:
 - day: 90
   type: message
   text: /balance
-  expected_balance_cents: 1610694
+  expected_balance_cents: 1604694
 - day: 90
   type: message
   text: What is my balance today?

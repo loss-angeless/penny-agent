@@ -13,6 +13,7 @@ Each profile is simulated for **90 days, from 2026-12-01 (day 1) to 2027-02-28 (
 - bill PDFs uploaded through the review pipeline, half with a text layer and half scanned (OCR), one with a missing due date and one corrupt file;
 - the standard questions and 20 timeline questions on their own days, including reminder requests, preferences, an ambiguous request, a follow-up, off-topic and prompt-injection messages, with many quiet days;
 - `/proactive` commands (five wakes a day for A, a pause and resume for B), one bank outage day each, one model outage day for A, and a repeated manual candidate each.
+- `/savings` conversations for both profiles: confirmed deposits and withdrawals, cancelled requests and insufficient funds. Each run checks the pot and account balances against independent expectations.
 
 The script of the scenarios is `scenario_plan.json` (hand-written). `build_scenarios.py` combines it with the generated data into `scenarios/profile_<X>.yml` and `config/simulation_profile_<X>.yml`; do not edit those two by hand.
 
@@ -31,7 +32,7 @@ python -m simulation.build_scenarios
 
 `generate_documents` must run on every new machine, because the PDFs are not in Git.
 
-**Deterministic run** (no LLM: proactive wakes select every candidate, scenario reminders and preferences are applied as simulated tool calls). About one minute per profile:
+**Deterministic run** (no LLM: proactive wakes select every candidate; savings suggestions use a fixed synthetic amount; scenario reminders and preferences are applied as simulated tool calls). This checks integration, not the model's choices. About one minute per profile:
 
 ```powershell
 python -m simulation.runner --config config/simulation_profile_A.yml --agent none --decisions scripted
@@ -84,10 +85,11 @@ The config selects the profile, scenario, start date, duration and history lengt
 | Event | Fields | What happens |
 |---|---|---|
 | `message` | `text`, optional `simulated_tool` | Slash commands and `/proactive` follow-ups go to the service; other text goes to the agent. Without an agent (`--agent none`), `simulated_tool` is applied instead and recorded as `simulated_tool` |
+| savings messages | `text`, optional `expected_savings` | `/savings` and its follow-ups use the same confirmed-transfer flow as Telegram; the checkpoint compares the bank, local balance and pot to independent expected values |
 | `bank_transaction` | `transaction` | Added to the mock bank on that day; Penny sees it after the next day's synchronization |
 | `file` | `file`, optional `expected_import` | A cash-expense CSV/JSON upload; the import result is compared with `expected_import` |
 | `upload_document` | `file`, `expected`, `review`, optional `expected_route`, `expect_error` | A bill through the review pipeline; labels go only to the evaluator; the extraction route (`text`, `ocr`, `invalid`) is recorded |
-| `checkin_candidate` | `candidate` with `event_id` and `facts` | A manual candidate for that day's wakes |
+| `proactive_candidate` | `candidate` with `event_id` and `facts` | A manual candidate for that day's wakes |
 | `bank_outage` | | No synchronization all day: the data stays at the previous day and is marked stale |
 | `model_outage` | | The proactive decisions of that day fail, to test the reminder fallback |
 
@@ -95,7 +97,7 @@ Any event can set `expected_balance_cents`, checked after it. The `expected` lab
 
 ## Proactive cycle
 
-Profiles configure the shared `autonomy` settings (`enabled`, `wakes_per_day`, `report_days`, `response_preference`) and budget thresholds. The simulator uses the same proactive engine as Telegram with a simulated Rome clock: at each wake it collects report, budget, document and reminder candidates, asks the decider and records the decision, the outgoing message and its simulated delivery in `events.json` (`proactive_wake`). It does not send Telegram messages, so a simulated delivery is not evidence that the bot works.
+Profiles configure the shared `autonomy` settings (`enabled`, `wakes_per_day`, `response_preference`) and budget thresholds. Recurring reports require an explicitly confirmed commitment. The simulator uses the same proactive engine as Telegram with a simulated Rome clock: at each wake it prioritizes confirmed commitments, then offers budget and document candidates to the autonomous decider and records the decision, the outgoing message and its simulated delivery in `events.json` (`proactive_wake`). It does not send Telegram messages, so a simulated delivery is not evidence that the bot works.
 
 ## Output
 

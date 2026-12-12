@@ -28,6 +28,7 @@ def test_registered_tools(db):
         "get_financial_summary",
         "get_budget_proposal",
         "get_period_comparison",
+        "get_month_to_date_comparison",
         "get_monthly_income",
     }
 

@@ -37,5 +37,19 @@ def get_account_info(account_id: str) -> dict:
     try: return db.get_account_info(account_id)
     finally: db.close()
 
+@mcp.tool()
+def get_savings(account_id: str) -> dict:
+    """Return the savings balance and its signed transfer history."""
+    db = _db()
+    try: return db.get_savings(account_id)
+    finally: db.close()
+
+@mcp.tool()
+def transfer_savings(account_id: str, transfer_id: str, direction: str, amount_cents: int) -> dict:
+    """Transfer cents to_savings or from_savings; reuse transfer_id only for retries."""
+    db = _db()
+    try: return db.transfer_savings(account_id, transfer_id, direction, amount_cents)
+    finally: db.close()
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

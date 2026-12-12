@@ -22,9 +22,11 @@ def test_independent_configuration_and_approval(db):
     assert '/proactive' in prefs.handle('/menu')
     assert 'not recognized' in prefs.handle('/checkin')
     assert 'not recognized' in prefs.handle('/report')
-    prefs.handle('/proactive'); prefs.handle('report'); prefs.handle('3')
     from penny.proactive.memory import Autonomy
-    assert Autonomy(db, 'A').state()['report_days'] == 3
+    original = Autonomy(db, 'A').state()['report_days']
+    assert 'report every' not in prefs.handle('/proactive')
+    assert 'Choose wakes' in prefs.handle('report')
+    assert Autonomy(db, 'A').state()['report_days'] == original
     assert prefs.state('budget')['enabled'] == 0
     prefs.handle('/budget')
     prefs.handle('configure')
@@ -57,24 +59,88 @@ def test_missing_income_is_saved_only_after_approval(db):
 @pytest.mark.parametrize('profile', ['A', 'B'])
 def test_full_simulation_preloads_categories_and_records_events(tmp_path, profile):
     root = Path(__file__).resolve().parents[1]
-    scenario = yaml.safe_load((root / f'simulation/scenarios/profile_{profile}.yml').read_text(encoding='utf-8'))
-    scenario['events'] = [event for event in scenario['events'] if event['type'] == 'bank_transaction' and event['day'] <= 7]
+
+    expected = json.loads(
+        (root / 'simulation/datasets/expected_results.json')
+        .read_text(encoding='utf-8')
+    )
+
+    thresholds = expected['profiles'][profile]['timeline']['threshold_events']
+
+    first_day = min(
+        event['first_candidate_day'] for event in thresholds
+    )
+
+    expected_ids = {
+        'finance:' + event['event_key']
+        for event in thresholds
+        if event['first_candidate_day'] == first_day
+    }
+
+    scenario = yaml.safe_load(
+        (root / f'simulation/scenarios/profile_{profile}.yml')
+        .read_text(encoding='utf-8')
+    )
+
+    scenario['events'] = [
+        event for event in scenario['events']
+        if event['type'] == 'bank_transaction'
+        and event['day'] <= first_day
+    ]
+
     scenario_path = tmp_path / 'scenario.yml'
-    scenario_path.write_text(yaml.safe_dump(scenario), encoding='utf-8')
-    config = yaml.safe_load((root / f'config/simulation_finance_{profile}.yml').read_text(encoding='utf-8'))
-    config['simulation'].update(scenario=str(scenario_path), duration_days=8)
+    scenario_path.write_text(
+        yaml.safe_dump(scenario),
+        encoding='utf-8'
+    )
+
+    config = yaml.safe_load(
+        (root / f'config/simulation_finance_{profile}.yml')
+        .read_text(encoding='utf-8')
+    )
+
+    config['simulation'].update(
+        scenario=str(scenario_path),
+        duration_days=first_day
+    )
+
     config['paths']['output'] = str(tmp_path / 'runs')
+
     config_path = tmp_path / 'config.yml'
-    config_path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    config_path.write_text(
+        yaml.safe_dump(config),
+        encoding='utf-8'
+    )
 
     class Decider:
         async def choose(self, candidates, day, stale, last_sync):
-            return {'status': 'ready', 'event_id': candidates[0]['event_id'], 'message': 'Synthetic notification'}
+            return {
+                'status': 'ready',
+                'event_id': candidates[0]['event_id'],
+                'message': 'Synthetic notification'
+            }
 
-    result = run(config_path, agent_factory=lambda *_: None, decider_factory=lambda *_: Decider())
-    events = json.loads((result / 'events.json').read_text(encoding='utf-8'))
-    recorded = [item for item in events if item['type'] == 'proactive_wake' and item['delivery']]
-    assert any(':report:' in item['response']['selected'] for item in recorded)
-    assert any(':report:' not in item['response']['selected'] for item in recorded)
-    identities = [item['response']['selected'] for item in recorded]
+    result = run(
+        config_path,
+        agent_factory=lambda *_: None,
+        decider_factory=lambda *_: Decider()
+    )
+
+    events = json.loads(
+        (result / 'events.json').read_text(encoding='utf-8')
+    )
+
+    recorded = [
+        item for item in events
+        if item['type'] == 'proactive_wake'
+        and item['delivery']
+    ]
+
+    identities = [
+        item['response']['selected']
+        for item in recorded
+    ]
+
+    assert not any(':report:' in ident for ident in identities)
+    assert any(ident in expected_ids for ident in identities)
     assert len(identities) == len(set(identities))

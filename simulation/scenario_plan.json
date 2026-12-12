@@ -4,29 +4,207 @@
   "duration_days": 90,
   "profiles": {
     "A": {
-      "balance_check_days": [1, 15, 46, 90],
-      "bank_outage_days": [45],
-      "model_outage_days": [28],
+      "balance_check_days": [
+        1,
+        15,
+        46,
+        90
+      ],
+      "bank_outage_days": [
+        45
+      ],
+      "model_outage_days": [
+        28
+      ],
+      "commitments": [
+        {
+          "day": 2,
+          "text": "Warn me when my transport budget reaches 20%.",
+          "spec": {
+            "kind": "threshold",
+            "category": "transport",
+            "threshold_pct": 20
+          },
+          "expected_delivery_days": [
+            3
+          ]
+        },
+        {
+          "day": 3,
+          "text": "Send a financial report every 3 days covering 3 days, starting 5 December 2026 at 09:00.",
+          "spec": {
+            "kind": "report",
+            "interval_days": 3,
+            "report_days": 3,
+            "due_at": "2026-12-05T09:00:00"
+          },
+          "expected_delivery_days": [
+            5,
+            8
+          ]
+        }
+      ],
+      "savings_actions": [
+        {
+          "day": 2,
+          "direction": "deposit",
+          "amount_cents": 10000,
+          "outcome": "confirmed"
+        },
+        {
+          "day": 4,
+          "direction": "deposit",
+          "amount_cents": 2500,
+          "outcome": "cancelled"
+        },
+        {
+          "day": 6,
+          "direction": "withdraw",
+          "amount_cents": 4000,
+          "outcome": "confirmed"
+        },
+        {
+          "day": 9,
+          "direction": "withdraw",
+          "amount_cents": 90000000,
+          "outcome": "insufficient"
+        }
+      ],
       "commands": [
-        {"day": 61, "texts": ["/proactive", "wakes", "5"], "note": "five wakes per day from day 61, including the February month change"},
-        {"day": 70, "texts": ["/proactive", "report", "14"], "note": "two-week report period"}
+        {
+          "day": 61,
+          "texts": [
+            "/proactive",
+            "wakes",
+            "5"
+          ],
+          "note": "five wakes per day from day 61, including the February month change"
+        }
       ],
       "manual_candidates": [
-        {"days": [30, 31], "candidate": {"source": "finance", "feature": "budget", "event_id": "manual:A:repeated-identity", "facts": {"description": "Synthetic repeated event: it must be considered only once"}}}
+        {
+          "days": [
+            30,
+            31
+          ],
+          "candidate": {
+            "source": "finance",
+            "feature": "budget",
+            "event_id": "manual:A:repeated-identity",
+            "facts": {
+              "description": "Synthetic repeated event: it must be considered only once"
+            }
+          }
+        }
       ]
     },
     "B": {
-      "balance_check_days": [1, 40, 73, 90],
-      "bank_outage_days": [72],
+      "balance_check_days": [
+        1,
+        40,
+        73,
+        90
+      ],
+      "bank_outage_days": [
+        72
+      ],
       "model_outage_days": [],
+      "commitments": [
+        {
+          "day": 2,
+          "text": "Warn me when my transport budget reaches 70%.",
+          "spec": {
+            "kind": "threshold",
+            "category": "transport",
+            "threshold_pct": 70
+          },
+          "expected_delivery_days": [
+            6
+          ]
+        },
+        {
+          "day": 3,
+          "text": "Send a financial report every 3 days covering 3 days, starting 7 December 2026 at 09:00.",
+          "spec": {
+            "kind": "report",
+            "interval_days": 3,
+            "report_days": 3,
+            "due_at": "2026-12-07T09:00:00"
+          },
+          "expected_delivery_days": [
+            7,
+            10
+          ]
+        }
+      ],
+      "savings_actions": [
+        {
+          "day": 3,
+          "direction": "deposit",
+          "amount_cents": 4500,
+          "outcome": "confirmed"
+        },
+        {
+          "day": 5,
+          "direction": "withdraw",
+          "amount_cents": 90000000,
+          "outcome": "insufficient"
+        },
+        {
+          "day": 8,
+          "direction": "withdraw",
+          "amount_cents": 1500,
+          "outcome": "confirmed"
+        },
+        {
+          "day": 10,
+          "direction": "deposit",
+          "amount_cents": 2000,
+          "outcome": "cancelled"
+        }
+      ],
       "commands": [
-        {"day": 58, "texts": ["/proactive", "pause"], "note": "the user pauses proactive messages"},
-        {"day": 63, "texts": ["/proactive", "enable"], "note": "resumed: the reminder due on day 62 must arrive now"}
+        {
+          "day": 58,
+          "texts": [
+            "/proactive",
+            "pause"
+          ],
+          "note": "the user pauses proactive messages"
+        },
+        {
+          "day": 63,
+          "texts": [
+            "/proactive",
+            "enable"
+          ],
+          "note": "resumed: the reminder due on day 62 must arrive now"
+        }
       ],
       "manual_candidates": [
-        {"days": [85, 86], "candidate": {"source": "finance", "feature": "budget", "event_id": "manual:B:repeated-identity", "facts": {"description": "Synthetic repeated event: it must be considered only once"}}}
+        {
+          "days": [
+            85,
+            86
+          ],
+          "candidate": {
+            "source": "finance",
+            "feature": "budget",
+            "event_id": "manual:B:repeated-identity",
+            "facts": {
+              "description": "Synthetic repeated event: it must be considered only once"
+            }
+          }
+        }
       ]
     }
   },
-  "extra_checkpoint_days": [1, 31, 32, 62, 63, 90]
+  "extra_checkpoint_days": [
+    1,
+    31,
+    32,
+    62,
+    63,
+    90
+  ]
 }

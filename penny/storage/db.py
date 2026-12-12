@@ -21,6 +21,17 @@ class PennyDB:
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys = ON")
         migrate_document_payment_status(self.connection)
+        if self.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='accounts'").fetchone():
+            self._ensure_savings_table()
+
+    def _ensure_savings_table(self) -> None:
+        self.connection.execute("""CREATE TABLE IF NOT EXISTS savings_transfers (
+            transfer_id TEXT PRIMARY KEY,
+            account_id TEXT NOT NULL REFERENCES accounts(account_id),
+            posted_at TEXT NOT NULL,
+            amount_cents INTEGER NOT NULL CHECK(amount_cents != 0)
+        )""")
+        self.connection.commit()
 
     def close(self) -> None:
         self.connection.close()
@@ -28,6 +39,7 @@ class PennyDB:
     def initialize(self) -> None:
         schema = files("penny.resources").joinpath("schema.sql").read_text(encoding="utf-8")
         self.connection.executescript(schema)
+        self._ensure_savings_table()
         migrate_document_payment_status(self.connection)
         categories = load_categories()
         with self.connection:
@@ -115,11 +127,38 @@ class PennyDB:
             "SELECT COALESCE(SUM(amount_cents), 0) FROM transactions WHERE account_id = ? AND source NOT IN ('csv','json')", (account_id,)
         ).fetchone()[0]
 
+        saved = self.connection.execute(
+            'SELECT COALESCE(SUM(amount_cents), 0) FROM savings_transfers WHERE account_id=?', (account_id,)
+        ).fetchone()[0]
         return {
             "account_id": account_id,
-            "balance_cents": account["opening_balance_cents"] + total,
+            "balance_cents": account["opening_balance_cents"] + total - saved,
             "currency": account["currency"],
         }
+
+    def import_savings_transfers(self, account_id: str, rows: list[dict]) -> None:
+        """Synchronize verified bank transfers without treating them as expenses."""
+        self.get_account_info(account_id)
+        with self.connection:
+            for row in rows:
+                if set(row) != {'transfer_id', 'account_id', 'posted_at', 'amount_cents'}:
+                    raise ValueError('Invalid savings transfer fields')
+                if (not isinstance(row['transfer_id'], str) or not row['transfer_id'].strip()
+                    or row['account_id'] != account_id or type(row['amount_cents']) is not int
+                    or row['amount_cents'] == 0):
+                    raise ValueError('Invalid savings transfer')
+                try:
+                    if date.fromisoformat(row['posted_at']).isoformat() != row['posted_at']:
+                        raise ValueError
+                except (TypeError, ValueError) as exc:
+                    raise ValueError('Invalid savings transfer date') from exc
+                existing = self.connection.execute('SELECT * FROM savings_transfers WHERE transfer_id=?',
+                                                   (row['transfer_id'],)).fetchone()
+                if existing:
+                    if dict(existing) != row:
+                        raise ValueError('Savings transfer ID collision')
+                else:
+                    self.connection.execute('INSERT INTO savings_transfers VALUES (:transfer_id,:account_id,:posted_at,:amount_cents)', row)
 
     def get_transactions(self, account_id: str, start_date: str, end_date: str, category: str | None = None) -> list[dict]:
         self.get_account_info(account_id)

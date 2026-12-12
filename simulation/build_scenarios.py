@@ -31,7 +31,7 @@ from simulation.reference_outputs import DATASET_DIR, PLAN_FILE, QUESTIONS_FILE,
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS_MANIFEST = DATASET_DIR / "documents_manifest.json"
 ORDER = ["bank_outage", "model_outage", "bank_transaction", "file", "upload_document", "balance", "command",
-         "message", "checkin_candidate"]
+         "savings", "message", "proactive_candidate"]
 
 
 def read_json(path: Path):
@@ -79,17 +79,38 @@ def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifes
     for command in own_plan["commands"]:
         for text in command["texts"]:
             add(command["day"], "command", {"type": "message", "text": text})
+    for commitment in own_plan.get('commitments', []):
+        add(commitment['day'], 'message', {'type': 'message', 'text': commitment['text'],
+                                           'simulated_commitment': commitment['spec']})
+        add(commitment['day'], 'message', {'type': 'message', 'text': 'confirm', 'flow': 'commitment_confirmation'})
+    for action in truth.get('savings_actions', []):
+        amount = action['amount_cents']
+        # Clear either the ordinary menu or an optional model-generated proposal before
+        # entering this scripted user request. No proposal is assumed to be delivered.
+        texts = ['/savings', 'cancel', '/savings', action['direction'],
+                 f'{amount // 100}.{amount % 100:02d}',
+                 'cancel' if action['outcome'] == 'cancelled' else 'confirm']
+        for index, text in enumerate(texts):
+            event = {'type': 'message', 'text': text, 'flow': 'savings'}
+            if index == len(texts) - 1:
+                event['expected_savings'] = {key: action[key] for key in
+                    ('balance_cents', 'transfer_count', 'account_balance_cents', 'response_contains')}
+            add(action['day'], 'savings', event)
+        if action['outcome'] == 'insufficient':
+            add(action['day'], 'savings', {'type': 'message', 'text': 'cancel', 'flow': 'savings'})
     for question in questions:
         if question["profile"] == profile_id:
             event = {"type": "message", "text": question["question"]}
             if "simulated_tool" in question:
                 event["simulated_tool"] = question["simulated_tool"]
             add(question["day"], "message", event)
+            if (question.get('simulated_tool') or {}).get('tool') == 'create_financial_reminder':
+                add(question['day'], 'message', {'type': 'message', 'text': 'confirm', 'flow': 'commitment_confirmation'})
     for day in own_plan["balance_check_days"]:
         add(day, "balance", {"type": "message", "text": "/balance", "expected_balance_cents": balances[str(day)]})
     for item in own_plan["manual_candidates"]:
         for day in item["days"]:
-            add(day, "checkin_candidate", {"type": "checkin_candidate", "candidate": item["candidate"]})
+            add(day, "proactive_candidate", {"type": "proactive_candidate", "candidate": item["candidate"]})
 
     # Stable sort: same-day events of the same kind keep the order above (file order, question order).
     events.sort(key=lambda item: (item[0], ORDER.index(item[1])))

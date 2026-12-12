@@ -90,3 +90,7 @@ The goal is a small, observable end-to-end check with the actual local model. Us
 - [ ] Review the report, slides and speech together with the team.
 - [ ] Agree who presents each part of the two projects and divide the slides.
 - [ ] Resolve the final agreed presentation or submission issues and prepare the package for the Monday 14:00 deadline.
+
+## Follow-up: statistical tools
+
+- [ ] Review the professor's requirements and identify useful statistical tools for a later implementation, such as spending averages over comparable periods. Define data requirements and tests before implementation.

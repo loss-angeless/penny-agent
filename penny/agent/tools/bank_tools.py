@@ -64,4 +64,22 @@ def bank_tools(db, session, account_id, clock, stale=None):
             del row["amount_cents"]
         return warning({"transactions": rows, **scope})
 
-    return [get_account_info, get_balance, get_transactions, get_savings_status]
+    @tool
+    async def get_recent_transactions(days: int = 7, limit: int = 5) -> dict:
+        """List up to five recent individual transactions from completed days.
+
+        Use for individual transactions only, not for totals. Days must be 1-90;
+        limit must be 1-5. Amounts, dates, types and descriptions belong together.
+        """
+        if type(days) is not int or not 1 <= days <= 90 or type(limit) is not int or not 1 <= limit <= 5:
+            return warning({'error': 'invalid_range'})
+        end = clock['date']
+        start = end - timedelta(days=days)
+        rows = db.get_transactions(account_id, start.isoformat(), end.isoformat())
+        rows = sorted(rows, key=lambda row: (row['posted_at'], row['transaction_id']), reverse=True)[:limit]
+        for row in rows:
+            row['amount_display'] = money(row.pop('amount_cents'), row['currency'])
+        return warning({'transactions': rows, 'period_start': start.isoformat(),
+                        'period_end_inclusive': (end - timedelta(days=1)).isoformat()})
+
+    return [get_account_info, get_balance, get_transactions, get_recent_transactions, get_savings_status]

@@ -174,6 +174,7 @@ class CentralProactive:
                 from penny.proactive.decision import ProactiveDecision
                 if isinstance(self.decider, ProactiveDecision):
                     from penny.agent.tools.finance_tools import finance_tools
+                    from penny.agent.tools.bank_tools import bank_tools
                     from penny.agent.tools.document_tools import document_tools
                     from penny.agent.tools.skills_tools import read_skill
                     from penny.core.preferences import Preferences
@@ -205,7 +206,9 @@ class CentralProactive:
                         'delivered': [row[0][:240] for row in delivered],
                     }
                     clock = {'date': now.date()}
-                    self.decider.wake_tools = finance_tools(self.db, None, self.account_id, clock) + document_tools(self.db, self.account_id, clock) + [read_skill]
+                    recent = [tool for tool in bank_tools(self.db, None, self.account_id, clock)
+                              if tool.name == 'get_recent_transactions']
+                    self.decider.wake_tools = finance_tools(self.db, None, self.account_id, clock) + recent + document_tools(self.db, self.account_id, clock) + [read_skill]
                     if not budget:
                         self.decider.wake_tools = [t for t in self.decider.wake_tools if t.name != 'get_budget_status']
                 if hasattr(self.decider, 'choose'):

@@ -1,0 +1,28 @@
+[
+  {
+    "transaction_id": "A_CASH_0005",
+    "account_id": "A",
+    "posted_at": "2027-02-21",
+    "amount_cents": -4000,
+    "currency": "EUR",
+    "description": "Farmers market",
+    "merchant": null,
+    "category": "groceries",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "A_CASH_0005"
+  },
+  {
+    "transaction_id": "A_CASH_0006",
+    "account_id": "A",
+    "posted_at": "2027-02-21",
+    "amount_cents": -650,
+    "currency": "EUR",
+    "description": "Taxi",
+    "merchant": null,
+    "category": "transport",
+    "kind": "expense",
+    "source": "json",
+    "external_id": "A_CASH_0006"
+  }
+]

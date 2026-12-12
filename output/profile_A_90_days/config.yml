@@ -1,0 +1,15 @@
+mode: simulation
+model:
+  provider: ollama
+  name: qwen3.5:9b-q4_K_M
+  num_ctx: 8192
+  base_url: http://localhost:11434
+  temperature: 0
+simulation:
+  profile: A
+  scenario: simulation/scenarios/profile_A.yml
+  start_date: '2026-12-01'
+  duration_days: 90
+  history_months: 12
+paths:
+  output: output

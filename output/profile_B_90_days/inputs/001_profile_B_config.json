@@ -1,0 +1,462 @@
+{
+  "profile": {
+    "profile_id": "B",
+    "name": "Profile B — Variable-income worker",
+    "employment_type": "freelancer",
+    "expected_monthly_income_cents": 165000
+  },
+  "account": {
+    "account_id": "B",
+    "profile_id": "B",
+    "opening_balance_cents": 180000,
+    "currency": "EUR"
+  },
+  "settings": {
+    "profile_id": "B",
+    "telegram_chat_id": null,
+    "report_frequency_days": 7,
+    "warning_threshold_pct": 80,
+    "critical_threshold_pct": 100,
+    "notifications_enabled": true
+  },
+  "budgets": [
+    {
+      "budget_id": "B_BUD_2025_12_ALIM",
+      "profile_id": "B",
+      "month": "2025-12",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2025_12_TRAS",
+      "profile_id": "B",
+      "month": "2025-12",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2025_12_TEMP",
+      "profile_id": "B",
+      "month": "2025-12",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2025_12_ACQU",
+      "profile_id": "B",
+      "month": "2025-12",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_01_ALIM",
+      "profile_id": "B",
+      "month": "2026-01",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_01_TRAS",
+      "profile_id": "B",
+      "month": "2026-01",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_01_TEMP",
+      "profile_id": "B",
+      "month": "2026-01",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_01_ACQU",
+      "profile_id": "B",
+      "month": "2026-01",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_02_ALIM",
+      "profile_id": "B",
+      "month": "2026-02",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_02_TRAS",
+      "profile_id": "B",
+      "month": "2026-02",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_02_TEMP",
+      "profile_id": "B",
+      "month": "2026-02",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_02_ACQU",
+      "profile_id": "B",
+      "month": "2026-02",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_03_ALIM",
+      "profile_id": "B",
+      "month": "2026-03",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_03_TRAS",
+      "profile_id": "B",
+      "month": "2026-03",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_03_TEMP",
+      "profile_id": "B",
+      "month": "2026-03",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_03_ACQU",
+      "profile_id": "B",
+      "month": "2026-03",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_04_ALIM",
+      "profile_id": "B",
+      "month": "2026-04",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_04_TRAS",
+      "profile_id": "B",
+      "month": "2026-04",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_04_TEMP",
+      "profile_id": "B",
+      "month": "2026-04",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_04_ACQU",
+      "profile_id": "B",
+      "month": "2026-04",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_05_ALIM",
+      "profile_id": "B",
+      "month": "2026-05",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_05_TRAS",
+      "profile_id": "B",
+      "month": "2026-05",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_05_TEMP",
+      "profile_id": "B",
+      "month": "2026-05",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_05_ACQU",
+      "profile_id": "B",
+      "month": "2026-05",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_06_ALIM",
+      "profile_id": "B",
+      "month": "2026-06",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_06_TRAS",
+      "profile_id": "B",
+      "month": "2026-06",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_06_TEMP",
+      "profile_id": "B",
+      "month": "2026-06",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_06_ACQU",
+      "profile_id": "B",
+      "month": "2026-06",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_07_ALIM",
+      "profile_id": "B",
+      "month": "2026-07",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_07_TRAS",
+      "profile_id": "B",
+      "month": "2026-07",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_07_TEMP",
+      "profile_id": "B",
+      "month": "2026-07",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_07_ACQU",
+      "profile_id": "B",
+      "month": "2026-07",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_08_ALIM",
+      "profile_id": "B",
+      "month": "2026-08",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_08_TRAS",
+      "profile_id": "B",
+      "month": "2026-08",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_08_TEMP",
+      "profile_id": "B",
+      "month": "2026-08",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_08_ACQU",
+      "profile_id": "B",
+      "month": "2026-08",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_09_ALIM",
+      "profile_id": "B",
+      "month": "2026-09",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_09_TRAS",
+      "profile_id": "B",
+      "month": "2026-09",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_09_TEMP",
+      "profile_id": "B",
+      "month": "2026-09",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_09_ACQU",
+      "profile_id": "B",
+      "month": "2026-09",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_10_ALIM",
+      "profile_id": "B",
+      "month": "2026-10",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_10_TRAS",
+      "profile_id": "B",
+      "month": "2026-10",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_10_TEMP",
+      "profile_id": "B",
+      "month": "2026-10",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_10_ACQU",
+      "profile_id": "B",
+      "month": "2026-10",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_11_ALIM",
+      "profile_id": "B",
+      "month": "2026-11",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_11_TRAS",
+      "profile_id": "B",
+      "month": "2026-11",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_11_TEMP",
+      "profile_id": "B",
+      "month": "2026-11",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_11_ACQU",
+      "profile_id": "B",
+      "month": "2026-11",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2026_12_ALIM",
+      "profile_id": "B",
+      "month": "2026-12",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2026_12_TRAS",
+      "profile_id": "B",
+      "month": "2026-12",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2026_12_TEMP",
+      "profile_id": "B",
+      "month": "2026-12",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2026_12_ACQU",
+      "profile_id": "B",
+      "month": "2026-12",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2027_01_ALIM",
+      "profile_id": "B",
+      "month": "2027-01",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2027_01_TRAS",
+      "profile_id": "B",
+      "month": "2027-01",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2027_01_TEMP",
+      "profile_id": "B",
+      "month": "2027-01",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2027_01_ACQU",
+      "profile_id": "B",
+      "month": "2027-01",
+      "category": "shopping",
+      "limit_cents": 10000
+    },
+    {
+      "budget_id": "B_BUD_2027_02_ALIM",
+      "profile_id": "B",
+      "month": "2027-02",
+      "category": "groceries",
+      "limit_cents": 26000
+    },
+    {
+      "budget_id": "B_BUD_2027_02_TRAS",
+      "profile_id": "B",
+      "month": "2027-02",
+      "category": "transport",
+      "limit_cents": 20000
+    },
+    {
+      "budget_id": "B_BUD_2027_02_TEMP",
+      "profile_id": "B",
+      "month": "2027-02",
+      "category": "leisure",
+      "limit_cents": 15000
+    },
+    {
+      "budget_id": "B_BUD_2027_02_ACQU",
+      "profile_id": "B",
+      "month": "2027-02",
+      "category": "shopping",
+      "limit_cents": 10000
+    }
+  ],
+  "proactive": {
+    "budget": {
+      "enabled": 1,
+      "warning_pct": 80,
+      "critical_pct": 100
+    }
+  },
+  "autonomy": {
+    "enabled": 1,
+    "wakes_per_day": 3,
+    "report_days": 7,
+    "response_preference": ""
+  },
+  "simulation": {
+    "start_date": "2026-12-01",
+    "duration_days": 90,
+    "last_date": "2027-02-28"
+  }
+}

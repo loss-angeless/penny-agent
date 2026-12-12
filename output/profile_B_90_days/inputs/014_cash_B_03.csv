@@ -1,0 +1,2 @@
+transaction_id,account_id,posted_at,amount_cents,currency,description,merchant,category,kind,source,external_id
+B_CASH_0007,B,2027-01-15,5000,EUR,Cash payment from a client,,other_income,income,csv,B_CASH_0007

@@ -17,7 +17,10 @@ conda-meta/
 
 # Local data and simulation output
 /data/
-/output/
+/output/*
+!/output/README.md
+!/output/profile_A_90_days/
+!/output/profile_B_90_days/
 /simulation/documents/
 /.tessdata/
 *.db
@@ -32,6 +35,10 @@ conda-meta/
 *.sqlite3-journal
 *.sqlite3-shm
 *.sqlite3-wal
+
+# Preserve the two 90-day simulation runs, including their SQLite databases.
+!/output/profile_A_90_days/**
+!/output/profile_B_90_days/**
 
 # Test and editor files
 .pytest_cache/

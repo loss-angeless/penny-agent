@@ -1,0 +1,9 @@
+{
+  "document_type": "bill",
+  "service_type": "gas",
+  "vendor": "Gas Demo",
+  "amount_cents": 4237,
+  "issue_date": "2026-09-29",
+  "due_date": "2026-10-19",
+  "category": "utilities"
+}

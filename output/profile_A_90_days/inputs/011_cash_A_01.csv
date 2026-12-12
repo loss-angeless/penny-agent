@@ -1,0 +1,2 @@
+transaction_id,account_id,posted_at,amount_cents,currency,description,merchant,category,kind,source,external_id
+A_CASH_0001,A,2026-12-15,-3000,EUR,Cash groceries,Local market,groceries,expense,csv,A_CASH_0001

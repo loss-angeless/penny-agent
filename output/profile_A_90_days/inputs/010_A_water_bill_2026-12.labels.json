@@ -1,0 +1,9 @@
+{
+  "document_type": "bill",
+  "service_type": "water",
+  "vendor": "Water Demo",
+  "amount_cents": 4710,
+  "issue_date": "2026-11-27",
+  "due_date": null,
+  "category": "utilities"
+}

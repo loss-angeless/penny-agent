@@ -1,0 +1,122 @@
+[
+  {
+    "role": "scenario",
+    "source": "C:\\Projects\\penny-agent\\simulation\\scenarios\\profile_B.yml",
+    "copy": "inputs\\000_profile_B.yml",
+    "sha256": "72760b69eccb975df065411c43e4e506bdb536af21b3ec57cb75689bdbae1ebb"
+  },
+  {
+    "role": "profile",
+    "source": "C:\\Projects\\penny-agent\\simulation\\datasets\\profile_B_config.json",
+    "copy": "inputs\\001_profile_B_config.json",
+    "sha256": "c045ccb531da4eb68533e1396bc64d1940f794535dc97d54b2f14f9c1f2a0fa9"
+  },
+  {
+    "role": "history",
+    "source": "C:\\Projects\\penny-agent\\simulation\\datasets\\profile_B.json",
+    "copy": "inputs\\002_profile_B.json",
+    "sha256": "e0cc7ba38d59bb576808cd4a7c31e570b64c1455232212da3efbe8fd02be181d"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_gas_bill_2026-10.pdf",
+    "copy": "inputs\\003_B_gas_bill_2026-10.pdf",
+    "sha256": "d442f869a8b4a2f13c7d0878d010d8b9c91dbbe28fa52960a54ba5639e249ca1"
+  },
+  {
+    "role": "document_labels",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_gas_bill_2026-10.labels.json",
+    "copy": "inputs\\004_B_gas_bill_2026-10.labels.json",
+    "sha256": "f94ee317e2e83e98e50bf68db06387b868c22f5e389ec3ba5791856398aa2df9"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_electricity_bill_2026-11.pdf",
+    "copy": "inputs\\005_B_electricity_bill_2026-11.pdf",
+    "sha256": "8aae89876cb6cca725490d1436632be928be953cad32b2fdedaa5e46fbcce049"
+  },
+  {
+    "role": "document_labels",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_electricity_bill_2026-11.labels.json",
+    "copy": "inputs\\006_B_electricity_bill_2026-11.labels.json",
+    "sha256": "a2705d4c44859402c0772ca4bf1ca3f78ea842db2ab25159b963078c0b151e5b"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_gas_bill_2026-12.pdf",
+    "copy": "inputs\\007_B_gas_bill_2026-12.pdf",
+    "sha256": "3d654bb8bc1f759ef73b0dd2e70f381868fd8755f5809b088c25f569b6d54562"
+  },
+  {
+    "role": "document_labels",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_gas_bill_2026-12.labels.json",
+    "copy": "inputs\\008_B_gas_bill_2026-12.labels.json",
+    "sha256": "49e251e04fa1e1a90373211d56097c20e88e1fc8c69c15ff32bd158b06b78dce"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\datasets\\cash\\cash_B_01.csv",
+    "copy": "inputs\\009_cash_B_01.csv",
+    "sha256": "f467e1023b7d08a3da974970ffa635205debdc1b3a11b90332d63455faa68799"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\datasets\\cash\\cash_B_01.csv",
+    "copy": "inputs\\010_cash_B_01.csv",
+    "sha256": "f467e1023b7d08a3da974970ffa635205debdc1b3a11b90332d63455faa68799"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_electricity_bill_2027-01.pdf",
+    "copy": "inputs\\011_B_electricity_bill_2027-01.pdf",
+    "sha256": "1d12c99bf83c89119e45f417ee5f56a8ef6c4c0d34d7e436d550a7b6cb79a95b"
+  },
+  {
+    "role": "document_labels",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_electricity_bill_2027-01.labels.json",
+    "copy": "inputs\\012_B_electricity_bill_2027-01.labels.json",
+    "sha256": "8ba638b2dfea1b2f4d9ec69a46fd48c8f9bf1d14d6636260a26e249b5cd21155"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\datasets\\cash\\cash_B_02.json",
+    "copy": "inputs\\013_cash_B_02.json",
+    "sha256": "b7f9cd87104a2fe6dbcdaf28a65bb45c3fe1448933539a39d32723a08c230533"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\datasets\\cash\\cash_B_03.csv",
+    "copy": "inputs\\014_cash_B_03.csv",
+    "sha256": "51130f9fbcfdbcb57381fa87f33145daacf9e7a021e292875e22031ee91ff647"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_gas_bill_2027-02.pdf",
+    "copy": "inputs\\015_B_gas_bill_2027-02.pdf",
+    "sha256": "8fe3b022d61ce809bd47ad43c905be43f952095e711c2a63c860cc11ed7159f2"
+  },
+  {
+    "role": "document_labels",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_gas_bill_2027-02.labels.json",
+    "copy": "inputs\\016_B_gas_bill_2027-02.labels.json",
+    "sha256": "c71ec76dccd11ea72cc3249c90c3635da66ac1a66b8097653a04528c6788750b"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\datasets\\cash\\cash_B_04.csv",
+    "copy": "inputs\\017_cash_B_04.csv",
+    "sha256": "e17aed40872b5a62078f45cc583f4bde40ad77a1a8be58f5247d814727b3973c"
+  },
+  {
+    "role": "event_file",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_bill_corrupt.pdf",
+    "copy": "inputs\\018_B_bill_corrupt.pdf",
+    "sha256": "350332999fde520bb360e95988f4481d44cd42dd7e9b3c899ae6caa092c0827d"
+  },
+  {
+    "role": "document_labels",
+    "source": "C:\\Projects\\penny-agent\\simulation\\documents\\B\\B_bill_corrupt.labels.json",
+    "copy": "inputs\\019_B_bill_corrupt.labels.json",
+    "sha256": "f94ee317e2e83e98e50bf68db06387b868c22f5e389ec3ba5791856398aa2df9"
+  }
+]

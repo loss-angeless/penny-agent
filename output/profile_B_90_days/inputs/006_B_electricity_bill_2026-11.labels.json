@@ -1,0 +1,9 @@
+{
+  "document_type": "bill",
+  "service_type": "electricity",
+  "vendor": "Power Demo",
+  "amount_cents": 6806,
+  "issue_date": "2026-10-28",
+  "due_date": "2026-11-17",
+  "category": "utilities"
+}

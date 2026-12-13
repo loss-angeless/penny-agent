@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from penny.finance.budgets import propose_budget, budget_status
+from penny.finance.budgets.budgets import propose_budget, budget_status
 
 DATA = (
     Path(__file__).resolve().parents[1]

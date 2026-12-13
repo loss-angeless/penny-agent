@@ -18,10 +18,10 @@ class PennyService:
                 return {"type": "setup_required", "text": "Set up a profile before checking the balance."}
             return {"type": "balance", **self.db.get_balance(self.account_id)}
         if text.strip() in ("/help", "/menu"):
-            from penny.core.preferences import MENU
+            from penny.core.dialogs.preferences import MENU
             return {"type": "help", "text": MENU}
         if text.strip() == "/start":
-            from penny.core.preferences import MENU
+            from penny.core.dialogs.preferences import MENU
             return {"type": "help", "text": "Hello, I'm Penny!\n\n" + MENU}
         return {"type": "unsupported", "text": "The conversational agent is not connected yet."}
 

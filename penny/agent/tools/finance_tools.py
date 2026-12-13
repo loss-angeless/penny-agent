@@ -10,7 +10,7 @@ from penny.finance.calculations import (
     compare_periods,
     monthly_income,
 )
-from penny.finance.budgets import budget_status, propose_budget
+from penny.finance.budgets.budgets import budget_status, propose_budget
 
 
 def finance_tools(db, session, account_id, clock, stale=None):

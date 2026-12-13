@@ -4,7 +4,7 @@ from datetime import date
 
 from penny.agent.tools.bank_tools import money
 from penny.bank.client import call_bank
-from penny.core.wizard import cents
+from penny.core.dialogs.wizard import cents
 
 
 class Savings:

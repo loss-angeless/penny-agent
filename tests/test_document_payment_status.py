@@ -10,7 +10,7 @@ from penny.agent import evidence
 from penny.agent.graph import Conversation, build_graph
 from penny.agent.guardrails import Guardrail, explicit_bill_payment_status
 from penny.agent.tools.document_tools import document_tools
-from penny.documents.payment_status import (
+from penny.documents.records.payment_status import (
     record_bill_payment_status,
     record_bill_payment_status_by_reference,
 )

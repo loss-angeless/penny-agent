@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from penny.finance.alerts import evaluate_thresholds
+from penny.finance.budgets.alerts import evaluate_thresholds
 
 EDGE = json.loads(
     (Path(__file__).resolve().parents[1]

@@ -30,6 +30,6 @@ dev = [
 include = ["penny", "penny.*", "simulation", "simulation.*", "revoloot", "revoloot.*"]
 
 [tool.setuptools.package-data]
-"penny.resources" = ["*.sql", "*.json", "*.png"]
+"penny.resources" = ["*.sql", "*.json"]
 "penny.agent" = ["skills/*.md"]
 "revoloot" = ["*.png"]

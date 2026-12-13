@@ -11,18 +11,18 @@ import yaml
 from penny.agent.tools.document_tools import document_tools
 from penny.agent.graph import Conversation, build_graph
 from penny.storage.db import PennyDB
-from penny.core.preferences import Preferences
-from penny.proactive.decision import CheckContext, get_providers
-from penny.proactive.scheduler import CentralProactive
+from penny.core.dialogs.preferences import Preferences
+from penny.proactive.cycle.decision import CheckContext, get_providers
+from penny.proactive.cycle.scheduler import CentralProactive
 from penny.core.session import TelegramSession
 from penny.documents.ingestion.pipeline import DocumentPipeline
-from penny.documents.review import DocumentReview
+from penny.documents.review.dialog import DocumentReview
 from penny.telegram_bot.bot import TelegramHandlers
 from tests.test_finance_repository import db
 from simulation.runtime.runner import run
 from tests.test_finance_graph import FakeModel, FakeGuard
-from penny.documents.reminders import DocumentReminderProvider
-from penny.documents.payment_status import record_bill_payment_status
+from penny.documents.records.reminders import DocumentReminderProvider
+from penny.documents.records.payment_status import record_bill_payment_status
 from zoneinfo import ZoneInfo
 
 

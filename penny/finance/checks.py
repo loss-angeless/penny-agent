@@ -1,8 +1,8 @@
 from datetime import date, timedelta
 
 from penny.finance.calculations import compute_expense_report
-from penny.finance.budgets import budget_status
-from penny.finance.alerts import evaluate_thresholds
+from penny.finance.budgets.budgets import budget_status
+from penny.finance.budgets.alerts import evaluate_thresholds
 
 
 def run_financial_check(

@@ -4,9 +4,9 @@ from datetime import datetime
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
-from penny.proactive.commitments import Commitments
-from penny.proactive.commitment_dialog import CommitmentDialog
-from penny.proactive.scheduler import CentralProactive
+from penny.proactive.commitments.store import Commitments
+from penny.proactive.commitments.dialog import CommitmentDialog
+from penny.proactive.cycle.scheduler import CentralProactive
 from penny.storage.db import PennyDB
 
 

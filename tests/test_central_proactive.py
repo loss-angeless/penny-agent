@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from penny.proactive.memory import Autonomy, wake_times
-from penny.proactive.scheduler import CentralProactive
+from penny.proactive.cycle.scheduler import CentralProactive
 from penny.storage.db import PennyDB
 
 
@@ -261,7 +261,7 @@ def test_telegram_handler_proactivity_menu_and_unknown_command(tmp_path):
 
 def test_help_explains_commands_during_setup_and_simulation(tmp_path):
     from types import SimpleNamespace
-    from penny.core.preferences import COMMANDS
+    from penny.core.dialogs.preferences import COMMANDS
     from penny.core.services import PennyService
     from penny.core.session import TelegramSession
     from penny.telegram_bot.bot import TelegramHandlers
@@ -289,7 +289,7 @@ def test_help_explains_commands_during_setup_and_simulation(tmp_path):
 def test_bank_sync_uses_previous_day_and_recovers(tmp_path, monkeypatch):
     from contextlib import asynccontextmanager
     from types import SimpleNamespace
-    from penny.proactive.scheduler import CentralScheduler
+    from penny.proactive.cycle.scheduler import CentralScheduler
     from revoloot.store import MockBankStore
     db = make_db()
     bank = MockBankStore(tmp_path / 'bank.db')

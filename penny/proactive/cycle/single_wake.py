@@ -11,7 +11,7 @@ from ollama import ResponseError
 
 from penny.agent import evidence
 from penny.agent.guardrails import error_code
-from penny.proactive.education import safe_suggestion
+from penny.proactive.cycle.education import safe_suggestion
 
 MAX_TOOL_CALLS = 10
 
@@ -78,7 +78,7 @@ async def run_wake(owner, candidates, day, stale, last_sync, discoveries):
         for fact in evidence.lines(item['facts']):
             register(fact, item['event_id'])
     tools = {t.name:t for t in owner.wake_tools if any(t.name in x for x in AREAS.values())}
-    index = (Path(__file__).resolve().parents[1] / 'agent/skills/README.md').read_text(encoding='utf-8')
+    index = (Path(__file__).resolve().parents[2] / 'agent/skills/README.md').read_text(encoding='utf-8')
     prompt = SystemMessage(content=(
         'You are Penny at a scheduled wake. Before choosing, carefully review recent_checks and delivered messages: '
         'look at the areas, tools, results and times previously checked and what was already communicated. '
@@ -155,7 +155,7 @@ async def run_wake(owner, candidates, day, stale, last_sync, discoveries):
                         else:
                             financial_area = area
                             checked_area = not any(name in tools for name in AREAS[area])
-                        skill_path = Path(__file__).resolve().parents[1] / 'agent/skills' / (area + '.md')
+                        skill_path = Path(__file__).resolve().parents[2] / 'agent/skills' / (area + '.md')
                         content = skill_path.read_text(encoding='utf-8')
                         if area in AREAS and checked_area:
                             content += '\nNo tools are currently available for this area; finish or choose education.'

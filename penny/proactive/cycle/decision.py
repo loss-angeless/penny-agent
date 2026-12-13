@@ -31,7 +31,7 @@ class EventProvider(Protocol):
 def get_providers() -> tuple[EventProvider, ...]:
     """Register production event providers."""
     from penny.finance.provider import FinancialEventProvider
-    from penny.documents.reminders import DocumentReminderProvider
+    from penny.documents.records.reminders import DocumentReminderProvider
 
     return (FinancialEventProvider(), DocumentReminderProvider())
 
@@ -184,5 +184,5 @@ class ProactiveDecision:
         return amount
 
     async def choose(self, candidates, day, stale=False, last_sync=None):
-        from penny.proactive.single_wake import run_wake
+        from penny.proactive.cycle.single_wake import run_wake
         return await run_wake(self, candidates, day, stale, last_sync, discoveries)

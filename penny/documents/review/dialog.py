@@ -1,7 +1,7 @@
 """Persist the user's current document review across Telegram messages."""
 import json
 
-from penny.core.wizard import cents
+from penny.core.dialogs.wizard import cents
 from penny.documents.ingestion.pipeline import EDITABLE_FIELDS, DocumentPipeline
 
 

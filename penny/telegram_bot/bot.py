@@ -17,19 +17,19 @@ from penny.core.config import ROOT, load_config, resolve
 from penny.storage.db import PennyDB
 from penny.core.services import PennyService
 from penny.core.session import TelegramSession, capture_terminal
-from penny.core.wizard import Wizard, today
-from penny.core.preferences import Preferences, MENU, unknown_command, unknown_command_message
-from penny.core.savings import Savings
+from penny.core.dialogs.wizard import Wizard, today
+from penny.core.dialogs.preferences import Preferences, MENU, unknown_command, unknown_command_message
+from penny.core.dialogs.savings import Savings
 from penny.bank.client import connect_bank
 from penny.agent.tools.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
 from penny.agent.tools.finance_tools import finance_tools
 from penny.agent.tools.memory_tools import memory_tools
 from penny.proactive.memory import Autonomy
-from penny.proactive.scheduler import CentralScheduler
+from penny.proactive.cycle.scheduler import CentralScheduler
 from penny.agent.tools.document_tools import document_tools
 from penny.documents.ingestion.pipeline import DocumentPipeline
-from penny.documents.review import DocumentReview, format_proposal
+from penny.documents.review.dialog import DocumentReview, format_proposal
 
 
 def format_response(response):
@@ -88,7 +88,7 @@ class TelegramHandlers:
                 preferences = Preferences(db, self.account_id)
                 review = DocumentReview(db, self.account_id)
                 savings = Savings(db, self.account_id)
-                from penny.proactive.commitment_dialog import CommitmentDialog
+                from penny.proactive.commitments.dialog import CommitmentDialog
                 from penny.agent.guardrails import local_model
                 commitments = CommitmentDialog(db, self.account_id, local_model(self.config['model']) if self.config.get('model') else None)
                 if review.state() and text.strip().lower() in ('/proactive', '/budget', '/savings'):

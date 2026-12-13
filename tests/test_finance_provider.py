@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 
 from penny.storage.db import PennyDB
-from penny.proactive.decision import (
+from penny.proactive.cycle.decision import (
     CheckContext,
     normalize_candidate,
     get_providers,
@@ -12,7 +12,7 @@ from penny.proactive.decision import (
 from penny.finance.provider import FinancialEventProvider
 from penny.finance.repository import FinancialRepository
 from tests.test_finance_repository import db
-from penny.core.preferences import Preferences
+from penny.core.dialogs.preferences import Preferences
 from penny.finance.provider import completed_period
 from penny.finance.calculations import compute_expense_report
 from tests.test_finance_tools import make_tools, invoke

@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from penny.documents.queries import (
+from penny.documents.records.queries import (
     get_document_info,
     get_latest_bill,
     get_upcoming_document_deadlines,

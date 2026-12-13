@@ -7,10 +7,10 @@ from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 from penny.bank.client import connect_bank
-from penny.core.savings import Savings
+from penny.core.dialogs.savings import Savings
 from penny.core.session import TelegramSession
-from penny.proactive.scheduler import CentralProactive
-from penny.proactive.decision import ProactiveDecision
+from penny.proactive.cycle.scheduler import CentralProactive
+from penny.proactive.cycle.decision import ProactiveDecision
 from penny.bank.ingestion import read_transactions
 from penny.storage.db import PennyDB
 from penny.telegram_bot.bot import TelegramHandlers
@@ -145,7 +145,7 @@ def test_uncertain_transfer_cannot_be_changed_or_cancelled(tmp_path):
     savings.set_draft('confirm', 'to_savings', 2000, 'stable-id')
 
     async def exercise():
-        with patch('penny.core.savings.call_bank', new=AsyncMock(side_effect=ConnectionError('lost reply'))):
+        with patch('penny.core.dialogs.savings.call_bank', new=AsyncMock(side_effect=ConnectionError('lost reply'))):
             import pytest
             with pytest.raises(ConnectionError):
                 await savings.handle('confirm', object())

@@ -1,7 +1,7 @@
 from datetime import date
 
 from penny.finance.calculations import group_expenses_by_category
-from penny.finance.alerts import reached_thresholds
+from penny.finance.budgets.alerts import reached_thresholds
 
 
 def propose_budget(

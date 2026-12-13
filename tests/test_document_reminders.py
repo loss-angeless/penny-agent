@@ -8,8 +8,8 @@ import unittest
 from types import SimpleNamespace
 
 from penny.storage.db import PennyDB
-from penny.documents.reminders import DocumentReminderProvider
-from penny.documents.payment_status import record_bill_payment_status
+from penny.documents.records.reminders import DocumentReminderProvider
+from penny.documents.records.payment_status import record_bill_payment_status
 
 
 ROOT = Path(__file__).resolve().parents[1]

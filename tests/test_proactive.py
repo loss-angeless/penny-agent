@@ -6,8 +6,8 @@ from zoneinfo import ZoneInfo
 
 from langchain_core.messages import AIMessage
 from penny.agent.evidence import lines, render
-from penny.proactive.decision import ProactiveDecision
-from penny.proactive.scheduler import CentralProactive
+from penny.proactive.cycle.decision import ProactiveDecision
+from penny.proactive.cycle.scheduler import CentralProactive
 from penny.storage.db import PennyDB
 
 DAY = date(2026, 12, 1)
@@ -213,7 +213,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
     def test_model_error_categories_are_distinct(self):
         import httpx
         from ollama import ResponseError
-        from penny.proactive.single_wake import model_error_details
+        from penny.proactive.cycle.single_wake import model_error_details
         self.assertEqual(model_error_details(httpx.ReadTimeout('timeout'))['category'],'model_timeout')
         self.assertEqual(model_error_details(httpx.ConnectError('connection'))['category'],'model_connection_error')
         self.assertEqual(model_error_details(ResponseError('other',503))['category'],'model_provider_error')
@@ -316,7 +316,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_recent_transactions_keep_amount_type_and_safe_description(self):
         from penny.agent.tools.bank_tools import bank_tools
-        from penny.proactive.decision import discoveries
+        from penny.proactive.cycle.decision import discoveries
         db = PennyDB()
         self.addCleanup(db.close)
         db.initialize()
@@ -335,7 +335,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('description unavailable', discoveries('get_recent_transactions', value, [], DAY.isoformat())[0])
 
     def test_comparison_requires_equal_completed_periods(self):
-        from penny.proactive.decision import discoveries
+        from penny.proactive.cycle.decision import discoveries
         value = {'period_a': {'start':'2026-11-01','end':'2026-11-06','spent_display':'20.00 EUR','spent_by_category':{'groceries':2000}},
                  'period_b': {'start':'2026-12-01','end':'2026-12-06','spent_display':'30.00 EUR','spent_by_category':{'groceries':3000}},
                  'spent_delta_cents':1000, 'spent_delta_display':'10.00 EUR',
@@ -380,7 +380,7 @@ class ProactiveDecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(again['outbox_id'])
 
     async def test_questions_and_personal_claims_are_not_suggestions(self):
-        from penny.proactive.education import safe_suggestion
+        from penny.proactive.cycle.education import safe_suggestion
         self.assertTrue(safe_suggestion('A stock represents a share of ownership in a company.'))
         self.assertTrue(safe_suggestion('Diversification spreads investment risk across assets.'))
         self.assertFalse(safe_suggestion('Would you like to review your budget?'))

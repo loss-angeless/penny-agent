@@ -4,11 +4,11 @@ from datetime import timedelta
 from langchain_core.tools import tool
 
 from penny.agent.tools.bank_tools import money
-from penny.documents.payment_status import (
+from penny.documents.records.payment_status import (
     record_bill_payment_status,
     record_bill_payment_status_by_reference,
 )
-from penny.documents.queries import get_latest_bill, get_upcoming_document_deadlines as find_deadlines
+from penny.documents.records.queries import get_latest_bill, get_upcoming_document_deadlines as find_deadlines
 
 
 def document_tools(db, account_id, clock, *, allow_payment_updates=False):

@@ -14,7 +14,7 @@ import yaml
 
 from penny.storage.db import PennyDB
 from penny.core.session import TelegramSession
-from penny.core.wizard import Wizard
+from penny.core.dialogs.wizard import Wizard
 from penny.telegram_bot.bot import TelegramHandlers
 from penny.agent.graph import build_graph
 from test_agent_graph import FakeGuard, FakeModel
@@ -31,7 +31,7 @@ class WizardTests(unittest.TestCase):
         self.config = yaml.safe_load((ROOT / 'config/normal.yml').read_text(encoding='utf-8'))
         self.config['bank'] = {'profile': str(ROOT / 'simulation/datasets/profiles/profile_A_config.json'),
                                'history': str(ROOT / 'simulation/datasets/profiles/profile_A.csv')}
-        self.clock = patch('penny.core.wizard.today', return_value=date(2026, 12, 1))
+        self.clock = patch('penny.core.dialogs.wizard.today', return_value=date(2026, 12, 1))
         self.clock.start()
         self.addCleanup(self.clock.stop)
 
@@ -80,7 +80,7 @@ class WizardTests(unittest.TestCase):
 
         wizard = Wizard(self.session, 'A', self.config)
         self.fill_profile(wizard)
-        with patch('penny.core.wizard.connect_bank', offline):
+        with patch('penny.core.dialogs.wizard.connect_bank', offline):
             self.assertIn('Could not set up Revoloot', asyncio.run(wizard.message('revoloot')))
         db = PennyDB(self.session.database)
         try:
@@ -96,7 +96,7 @@ import asyncio, contextlib, io, json, tempfile
 from pathlib import Path
 with contextlib.redirect_stderr(io.StringIO()):
     from penny.core.session import TelegramSession
-    from penny.core.wizard import Wizard
+    from penny.core.dialogs.wizard import Wizard
     root = Path.cwd()
     with tempfile.TemporaryDirectory() as temp:
         session = TelegramSession.open(Path(temp) / "output", None, "A")

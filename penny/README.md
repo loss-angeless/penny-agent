@@ -22,6 +22,13 @@ Telegram and each simulation profile.
 | [storage/](storage/) | Penny's SQLite access, data validation and migrations. |
 | [telegram_bot/](telegram_bot/) | Telegram handlers and private chat ID lookup. |
 
+Within these packages, `core/dialogs/` groups setup and user dialogs.
+`documents/ingestion/`, `documents/review/` and `documents/records/` group
+document extraction, review and use of saved records. Budget calculations and
+thresholds are in `finance/budgets/`. The proactive code is grouped into
+`cycle/`, `delivery/` and `commitments/`, with shared settings and history
+in `proactive/memory.py`.
+
 `__main__.py` reads the YAML configuration and starts Telegram or the simulator.
 `__init__.py` marks the directory as a Python package.
 
@@ -44,11 +51,11 @@ are part of Penny's runtime.
 bank transactions into Penny's ledger. Some tools call the bank through MCP,
 while many financial analyses use the synchronized SQLite data.
 
-[core/wizard.py](core/wizard.py) manages the initial Telegram setup.
+[core/dialogs/wizard.py](core/dialogs/wizard.py) manages the initial Telegram setup.
 [core/session.py](core/session.py) creates or resumes a session.
 [core/services.py](core/services.py) exposes shared interactions.
-[core/preferences.py](core/preferences.py) handles settings and budget dialogs,
-and [core/savings.py](core/savings.py) handles savings actions, including
+[core/dialogs/preferences.py](core/dialogs/preferences.py) handles settings and budget dialogs,
+and [core/dialogs/savings.py](core/dialogs/savings.py) handles savings actions, including
 confirmation before a transfer.
 
 ## Documents and finances
@@ -56,23 +63,26 @@ confirmation before a transfer.
 [documents/ingestion/](documents/ingestion/) extracts PDF text or uses OCR for
 scanned pages and images. It proposes document fields and saves them for review.
 The user can correct, confirm or reject a proposal. Confirmation does not pay a bill.
-[documents/review.py](documents/review.py) manages review, while queries,
+[documents/review/dialog.py](documents/review/dialog.py) manages review, while queries,
 payment status and reminders are handled by the corresponding files in
-[documents/](documents/). Run `python -m penny.documents.setup_ocr` to prepare
+[documents/records/](documents/records/). Run `python -m penny.documents.setup_ocr` to prepare
 the English and Italian OCR language data.
 
 [finance/calculations.py](finance/calculations.py) calculates spending, income
-and comparisons. The other files handle budgets, alerts, financial checks,
+and comparisons. [finance/budgets/](finance/budgets/) handles budget proposals
+and thresholds. The other files handle financial checks,
 database queries and candidates for the proactive cycle.
 
 ## Proactive cycle
 
-[proactive/scheduler.py](proactive/scheduler.py) schedules wakes and manages
-delivery through a persistent outbox. At a wake, due confirmed commitments take
+[proactive/cycle/scheduler.py](proactive/cycle/scheduler.py) schedules wakes,
+[proactive/cycle/engine.py](proactive/cycle/engine.py) prepares decisions, and
+[proactive/delivery/outbox.py](proactive/delivery/outbox.py) delivers messages.
+At a wake, due confirmed commitments take
 priority. Otherwise the separate proactive path can use skills, preferences,
 recent history and tools to decide whether to send a message or stay silent.
-[proactive/commitments.py](proactive/commitments.py) and
-[proactive/commitment_dialog.py](proactive/commitment_dialog.py) manage
+[proactive/commitments/store.py](proactive/commitments/store.py) and
+[proactive/commitments/dialog.py](proactive/commitments/dialog.py) manage
 reminders, recurring reports and alerts requested by the user.
 
 ## Storage and Telegram

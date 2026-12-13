@@ -10,21 +10,21 @@ import sys
 from penny.core.config import load_config, resolve
 from penny.storage.db import PennyDB
 from penny.core.services import PennyService
-from penny.core.savings import Savings
-from penny.proactive.commitment_dialog import CommitmentDialog
+from penny.core.dialogs.savings import Savings
+from penny.proactive.commitments.dialog import CommitmentDialog
 from penny.bank.client import connect_bank
 from revoloot.store import MockBankStore
 from penny.bank.sync import sync_transactions
 from penny.agent.tools.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
-from penny.core.preferences import Preferences, FEATURES
-from penny.proactive.decision import ProactiveDecision
+from penny.core.dialogs.preferences import Preferences, FEATURES
+from penny.proactive.cycle.decision import ProactiveDecision
 from simulation.runtime.output import RunOutput
 from simulation.runtime.scenario import load_scenario
 from penny.agent.tools.finance_tools import finance_tools
 from penny.agent.tools.memory_tools import memory_tools
 from penny.proactive.memory import Autonomy, wake_times
-from penny.proactive.scheduler import CentralProactive
+from penny.proactive.cycle.scheduler import CentralProactive
 from penny.agent.tools.document_tools import document_tools
 from penny.documents.ingestion.pipeline import DocumentPipeline
 from simulation.runtime.decisions import ScriptedDecision, UnavailableDecision

@@ -4,7 +4,7 @@ import pytest
 
 from penny.storage.db import PennyDB
 from penny.core.session import TelegramSession
-from penny.core.wizard import Wizard
+from penny.core.dialogs.wizard import Wizard
 
 
 def test_setup_confirms_detected_income(tmp_path):

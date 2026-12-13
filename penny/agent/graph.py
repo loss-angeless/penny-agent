@@ -436,7 +436,7 @@ class Conversation:
                 except (ValueError, TypeError, AttributeError):
                     error = None
                 if error in ('ambiguous_bill', 'invalid_due_date') and explicit_bill_payment_status(text):
-                    from penny.documents.payment_status import DEADLINE_MARKER, DATE_LIKE
+                    from penny.documents.records.payment_status import DEADLINE_MARKER, DATE_LIKE
                     marker = DEADLINE_MARKER.search(text) or DATE_LIKE.search(text)
                     original = text[:marker.start()].rstrip(' ,.-') if marker else text
                     final.additional_kwargs['pending_bill_request'] = original

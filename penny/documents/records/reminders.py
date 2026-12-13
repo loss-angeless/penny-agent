@@ -4,11 +4,11 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from penny.storage.db import PennyDB
-from penny.documents.queries import get_upcoming_document_deadlines
+from penny.documents.records.queries import get_upcoming_document_deadlines
 from penny.agent.tools.bank_tools import money
 
 if TYPE_CHECKING:
-    from penny.proactive.decision import CheckContext
+    from penny.proactive.cycle.decision import CheckContext
 
 
 class DocumentReminderProvider:

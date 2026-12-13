@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from penny.agent.guardrails import Guardrail, rule_check, structured
-from penny.proactive.commitments import Commitments
+from penny.proactive.commitments.store import Commitments
 
 
 REQUEST = re.compile(r'(?is)\b(remind me|ricordami|set (?:a )?reminder|crea un promemoria)\b|'

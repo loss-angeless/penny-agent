@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from penny.storage.db import PennyDB
-from penny.core.preferences import Preferences
+from penny.core.dialogs.preferences import Preferences
 from simulation.runtime import runner
 
 from tests.test_finance_repository import db

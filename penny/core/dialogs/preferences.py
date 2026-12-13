@@ -2,8 +2,8 @@
 from datetime import date, timedelta
 import json
 
-from penny.core.wizard import cents
-from penny.finance.budgets import propose_budget
+from penny.core.dialogs.wizard import cents
+from penny.finance.budgets.budgets import propose_budget
 from penny.finance.calculations import group_expenses_by_category
 
 

@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from penny.storage.db import PennyDB
-from penny.core.preferences import Preferences
+from penny.core.dialogs.preferences import Preferences
 from penny.finance.repository import FinancialRepository
 from tests.test_finance_repository import db
 from simulation.runtime.runner import run

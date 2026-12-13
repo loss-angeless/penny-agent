@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from penny.storage.db import PennyDB
 from penny.agent.tools.bank_tools import money
 from penny.finance.repository import FinancialRepository
-from penny.core.preferences import Preferences
+from penny.core.dialogs.preferences import Preferences
 
 
 def completed_period(current_date: date, frequency: int):

@@ -2,10 +2,46 @@
 
 ![Revoloot logo](logo.png)
 
-Revoloot is Penny's fictional mock bank. It uses synthetic accounts and transactions for development and simulation. It is not connected to a real bank.
+Revoloot is a fictional bank for Penny. It stores synthetic accounts,
+transactions and savings transfers in SQLite and exposes bank operations through
+a local [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server.
+It has no connection to a real bank.
 
-Set `PENNY_BANK_DB_PATH` to an initialized Revoloot database, then run `python -m revoloot.server` for MCP stdio transport. The server reads the bank database, not Penny's ledger. Keep stdout free for the MCP protocol. `penny.bank.client.connect_bank` starts the server and opens a client session.
+## How Penny uses it
 
-The simulated bank clock controls which transactions and balance are visible. The simulation advances it each day. The server offers account information, balance and transaction tools.
+During Telegram setup, Penny creates a bank from the configured synthetic profile
+and transaction history. The simulator creates a separate bank for each run.
+Penny's [MCP client](../penny/bank/client.py) starts the server as a local
+subprocess and selects its database with `PENNY_BANK_DB_PATH`.
 
-The transaction contract keeps `mock_bank` as the source and import channel code. Revoloot is the bank's name; existing datasets and databases do not need migration.
+Penny can call bank tools through MCP. It also synchronizes transactions into
+its own SQLite ledger, which financial analysis tools use. The two databases
+are separate. Savings deposits and withdrawals require user confirmation.
+
+Revoloot stores a bank clock that controls transaction visibility. The simulator
+advances that clock as its scenario progresses.
+
+## MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `get_account_info` | Read account details. |
+| `get_balance` | Read the current balance. |
+| `get_transactions` | List transactions within a date range. |
+| `get_savings` | Read the savings balance and transfer history. |
+| `transfer_savings` | Deposit to or withdraw from savings. |
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| [server.py](server.py) | Defines the five MCP tools and runs the server over standard input and output. |
+| [store.py](store.py) | Manages the bank's SQLite tables, clock, transactions and savings transfers. |
+| [bootstrap.py](bootstrap.py) | Creates a bank database from a synthetic profile and CSV or JSON history. It does not overwrite an existing database. |
+| `__init__.py` | Marks Revoloot as a Python package. |
+| [logo.png](logo.png) | Revoloot logo. |
+| `README.md` | This package guide. |
+
+Penny normally starts the MCP server itself. For a standalone server, set
+`PENNY_BANK_DB_PATH` to an initialized Revoloot database and run
+`python -m revoloot.server`. Standard output is reserved for MCP messages.

@@ -1,21 +1,22 @@
-% Automatic checks on 17 + 19 agent replies, excluding commitment dialogs.
+% Measures on 17 + 19 agent replies, excluding commitment dialogs.
 % Expected tools: (11 + 13) / (14 + 16). Profile A, T04, day 33.
-\begin{frame}{Penny used an expected tool in 24 of 30 cases}
-  \framesubtitle{Each check covers only questions with reference data}
+\begin{frame}{Evaluation results}
   \centering
   {\renewcommand{\arraystretch}{1.25}
   \begin{tabular*}{.88\linewidth}{@{\extracolsep{\fill}}lrr@{}}
     \toprule
-    \textbf{Automatic check} & \textbf{\color{SeriesA}Profile A} & \textbf{\color{SeriesB!85!black}Profile B}\\
+    \textbf{Measure} & \textbf{\color{SeriesA}Profile A} & \textbf{\color{SeriesB!85!black}Profile B}\\
     \midrule
-    Penny called an expected tool & \textbf{11/14} & \textbf{13/16}\\
-    Reply included all expected values & 9/12 & 10/14\\
-    Input guardrail matched the expected decision & 16/17 & 17/19\\
+    At least one expected tool called & \textbf{11/14} & \textbf{13/16}\\
+    All expected facts found & 9/12 & 10/14\\
+    Correct input guardrail decision & 16/17 & 17/19\\
     \bottomrule
   \end{tabular*}\par}
-  \vspace{3mm}
+  \vspace{1.6mm}
+  \sourcehint{Fact checking measures the presence of expected values, not overall semantic accuracy.}
+  \vspace{2.4mm}
   \exchange{User, Profile A}{How much cash did I withdraw in \mbox{December~2026}?}
     {Penny}{I could not verify the answer with the available data.}
   \vspace{2.4mm}
-  {\small The user withdrew \textbf{200~EUR}. Penny skipped the lookup, so the output check blocked the draft.\par}
+  {\small Expected: \textbf{200.00~EUR}. No tool was called; the output check withheld the unverified amount.\par}
 \end{frame}

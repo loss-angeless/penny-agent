@@ -1,9 +1,11 @@
 \begin{tikzpicture}[slide flow]
-  \node[start] (day) at (0,0) {Simulated day};
-  \node[block] (events) at (45,0) {All daily events\\Chat, bank, CSV and PDF};
-  \node[action] (wake) at (94,0) {Scheduled wakes};
-  \node[block] (log) at (136,0) {Run logs};
+  \node[start] (profile) at (0,0) {Profile A or B};
+  \node[block] (day) at (34,0) {Simulated day};
+  \node[block] (events) at (76,0) {All daily events\\Chat, bank, CSV and PDF};
+  \node[action] (wake) at (119,0) {Proactive wakes};
+  \node[block] (eval) at (156,0) {Evaluation};
+  \draw[arrow] (profile) -- (day);
   \draw[arrow] (day) -- (events);
   \draw[arrow] (events) -- (wake);
-  \draw[arrow] (wake) -- (log);
+  \draw[arrow] (wake) -- (eval);
 \end{tikzpicture}

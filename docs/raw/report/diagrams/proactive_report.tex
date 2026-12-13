@@ -1,19 +1,20 @@
+% Conceptual flow; detailed validation outcomes are covered by the guardrails diagram.
 \begin{tikzpicture}[report flow]
   \node[start] (wake) at (0,0) {Scheduled wake};
   \node[check] (due) at (34,0) {Commitment due?};
-  \node[block] (prepare) at (73,15) {Prepare reminder, report or alert};
-  \node[action] (inspect) at (73,-15) {Load skill and context\\Use read-only tools as needed};
-  \node[action] (decide) at (114,-15) {LLM decision};
-  \node[check] (check) at (114,0) {Validate message};
-  \node[block,minimum width=27mm] (outbox) at (155,15) {Queue for delivery};
+  \node[block,fill=green!8] (facts) at (72,15) {Retrieve required facts};
+  \node[action] (prepare) at (113,15) {LLM prepares\\commitment};
+  \node[block,fill=green!8] (inspect) at (72,-15) {Skills, context, \ldots};
+  \node[action] (decide) at (113,-15) {LLM decision};
+  \node[check] (message) at (155,7) {Message};
   \node[block,minimum width=27mm] (silent) at (155,-15) {Stay silent};
 
   \draw[arrow] (wake.east) -- (due.west);
-  \draw[arrow] (due.north) -- node[tag,right] {Yes} (due.center |- prepare.west) -- (prepare.west);
+  \draw[arrow] (due.north) -- node[tag,right] {Yes} (due.center |- facts.west) -- (facts.west);
   \draw[arrow] (due.south) -- node[tag,right] {No} (due.center |- inspect.west) -- (inspect.west);
-  \draw[arrow] (prepare.east) -- node[tag,above] {Ready} (outbox.west);
+  \draw[arrow] (facts.east) -- (prepare.west);
+  \draw[arrow] (prepare.east) -| (message.north);
   \draw[arrow] (inspect.east) -- (decide.west);
-  \draw[arrow] (decide.north) -- node[tag,left] {Inform or suggest} (check.south);
-  \draw[arrow] (check.east) -| node[tag,pos=.25,above] {Approved} (outbox.south);
+  \draw[arrow] (decide.north) -- (decide.center |- message.west) -- (message.west);
   \draw[arrow] (decide.east) -- (silent.west);
 \end{tikzpicture}

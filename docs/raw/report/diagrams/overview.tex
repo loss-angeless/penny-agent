@@ -9,20 +9,21 @@
   % Center the wordmark on the capital letters in the surrounding label.
   \node[smallblock,fill=white,inner sep=1.5pt] (bank) at (135,-5.5)
     {\textbf{4} \raisebox{\dimexpr.34em-.5\height\relax}{\includegraphics[width=17mm]{assets/revoloot-transparent.png}} (MCP)};
-  \node[smallblock,fill=green!8] (pro) at (70,-19) {\textbf{6} Proactive cycle};
+  \node[smallblock,fill=green!8] (pro) at (135,-21) {\textbf{6} Proactive cycle};
   \node[smallblock,fill=green!8] (docs) at (32,-28) {\textbf{7} Documents};
   \node[smallblock,fill=green!8] (cash) at (32,-39) {Cash CSV / JSON};
-  \node[smallblock,fill=PennyNavy!8] (db) at (106,-32) {\textbf{5} Database};
+  \node[smallblock,fill=PennyNavy!8] (db) at (70,-33.5) {\textbf{5} Database};
   \draw[flow arrow] (tg) -- (interactions);
   \draw[flow arrow] (sim) -- (interactions);
   \draw[both arrow] (interactions) -- (llm);
   \draw[both arrow] (llm) -- (guard);
-  \draw[flow arrow] (pro) -- (llm);
+  \draw[both arrow] (pro.west) -- (llm.south east);
   \draw[flow arrow] (interactions) -- (docs);
   \draw[flow arrow] (interactions.south west) -- ++(-7,-2) |- (cash.west);
   \draw[flow arrow] (docs) -- (db);
   \draw[flow arrow] (cash) -- (db);
-  \draw[both arrow] (pro) -- (db);
-  \draw[both arrow] (llm.north) |- ([yshift=4mm]bank.north) -- (bank.north);
-  \draw[flow arrow] (bank) -- (db);
+  \draw[both arrow] (pro.south west) -- (db.east);
+  \draw[both arrow] (llm.south) -- (db.north);
+  \draw[both arrow,dashed,draw=PennyTeal!85!black] (llm.north) |- ([yshift=3mm]bank.north) -- (bank.north);
+  \draw[both arrow,dashed,draw=PennyTeal!85!black] (pro.north) -- (bank.south);
 \end{tikzpicture}

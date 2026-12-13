@@ -1,26 +1,29 @@
-% The LLM is shared, but conversation and scheduled wakes run separately.
+% Compact conceptual overview. Numbers refer to the report's explanations.
 \begin{tikzpicture}[slide flow]
-  \node[start,minimum width=24mm] (tg) at (0,0) {Telegram bot};
-  \node[start,minimum width=24mm] (sim) at (0,-19) {Simulation};
-  \node[block,fill=UserGreen] (shared) at (36,-9.5) {Shared\\interactions};
-  \node[action,minimum width=23mm] (model) at (75,-9.5) {Local LLM};
-  \node[check] (guard) at (111,-9.5) {Guardrails};
-  \node[block,fill=white] (bank) at (151,-9.5)
-    {\raisebox{\dimexpr.34em-.5\height\relax}{\includegraphics[width=20mm]{assets/revoloot-transparent.png}} (MCP)};
-  \node[action] (wake) at (75,-30) {Proactive cycle};
-  \node[block] (docs) at (36,-36) {Documents};
-  \node[block] (cash) at (36,-51) {Cash CSV / JSON};
-  \node[block,fill=PennyNavy!9] (db) at (126,-44) {Penny database};
-  \draw[arrow] (tg.east) -- ++(5,0) |- ([yshift=2.4mm]shared.west);
-  \draw[arrow] (sim.east) -- ++(5,0) |- ([yshift=-2.4mm]shared.west);
-  \draw[both arrow] (shared) -- (model);
-  \draw[both arrow] (model) -- (guard);
-  \draw[both arrow] (model.north) -- ++(0,7) -| (bank.north);
-  \draw[arrow] (wake.north) -- (model.south);
-  \draw[arrow] (shared.south) -- (docs.north);
-  \draw[arrow] ([xshift=-7mm]shared.south) -- ++(0,-8) -- ++(-15,0) |- (cash.west);
-  \draw[arrow] (docs.east) -- ++(45,0) |- ([yshift=1.8mm]db.west);
-  \draw[arrow] (cash.east) -- ++(48,0) |- ([yshift=-1.8mm]db.west);
-  \draw[both arrow] (wake.east) -| (db.north);
-  \draw[arrow] (bank.south) |- (db.east);
+  \tikzset{smallblock/.style={flow box,font=\fontsize{9.5}{11}\selectfont,inner xsep=2pt,inner ysep=1.5pt,minimum height=8mm}}
+  \node[smallblock,fill=SeriesA!10] (tg) at (0,0) {Telegram bot};
+  \node[smallblock,fill=SeriesA!10] (sim) at (0,-14) {Simulation};
+  \node[smallblock,fill=green!8] (interactions) at (35,-7) {Shared\\interactions};
+  \node[smallblock,fill=PennyTeal!14] (llm) at (75,-7) {Local LLM};
+  \node[smallblock,fill=SeriesB!12] (guard) at (109,-7) {Guardrails};
+  % Center the wordmark on the capital letters in the surrounding label.
+  \node[smallblock,fill=white,inner sep=1.5pt] (bank) at (149,-7)
+    {\raisebox{\dimexpr.34em-.5\height\relax}{\includegraphics[width=19mm]{assets/revoloot-transparent.png}} (MCP)};
+  \node[smallblock,fill=green!8] (pro) at (149,-25) {Proactive cycle};
+  \node[smallblock,fill=green!8] (docs) at (35,-30) {Documents};
+  \node[smallblock,fill=green!8] (cash) at (35,-44) {Cash CSV / JSON};
+  \node[smallblock,fill=PennyNavy!8] (db) at (75,-37) {Penny database};
+  \draw[flow arrow] (tg) -- (interactions);
+  \draw[flow arrow] (sim) -- (interactions);
+  \draw[both arrow] (interactions) -- (llm);
+  \draw[both arrow] (llm) -- (guard);
+  \draw[both arrow] (pro.west) -- (llm.south east);
+  \draw[flow arrow] (interactions) -- (docs);
+  \draw[flow arrow] (interactions.south west) -- ++(-7,-2) |- (cash.west);
+  \draw[flow arrow] (docs) -- (db);
+  \draw[flow arrow] (cash) -- (db);
+  \draw[both arrow] (pro.south west) -- (db.east);
+  \draw[both arrow] (llm.south) -- (db.north);
+  \draw[both arrow,dashed,draw=PennyTeal!85!black] (llm.north) |- ([yshift=5mm]bank.north) -- (bank.north);
+  \draw[both arrow,dashed,draw=PennyTeal!85!black] (pro.north) -- (bank.south);
 \end{tikzpicture}

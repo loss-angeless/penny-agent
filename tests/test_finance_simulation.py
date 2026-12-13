@@ -7,7 +7,7 @@ import pytest
 
 from penny.storage.db import PennyDB
 from penny.core.preferences import Preferences
-from simulation import runner
+from simulation.runtime import runner
 
 from tests.test_finance_repository import db
 

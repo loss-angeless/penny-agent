@@ -14,7 +14,7 @@ import yaml
 from penny.storage.db import PennyDB
 from penny.core.session import TelegramSession
 from penny.telegram_bot.bot import TelegramHandlers
-from simulation.runner import run
+from simulation.runtime.runner import run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +32,7 @@ class CheckinTests(unittest.TestCase):
     def test_telegram_command_uses_fake_message(self):
         with tempfile.TemporaryDirectory() as temp:
             session = TelegramSession.open(Path(temp) / 'output', None, 'A')
-            profile = json.loads((ROOT / 'simulation/datasets/profile_A_config.json').read_text(encoding='utf-8'))
+            profile = json.loads((ROOT / 'simulation/datasets/profiles/profile_A_config.json').read_text(encoding='utf-8'))
             db = PennyDB(session.database)
             db.create_profile(profile, profile['account'])
             db.close()
@@ -49,9 +49,9 @@ class CheckinTests(unittest.TestCase):
             events = []
             for day, event in ((1,'first'), (2,'first'), (3,'second'), (7,'second')):
                 events.append({'day':day,'type':'proactive_candidate','candidate':{'event_id':event,'facts':{'note':'synthetic'}}})
-            profile = json.loads((ROOT/'simulation/datasets/profile_A_config.json').read_text(encoding='utf-8'))
+            profile = json.loads((ROOT/'simulation/datasets/profiles/profile_A_config.json').read_text(encoding='utf-8'))
             profile_path = folder/'profile.json'; profile_path.write_text(json.dumps(profile), encoding='utf-8')
-            scenario={'profile':'A','profile_file':str(profile_path), 'history_file':str(ROOT/'simulation/datasets/profile_A.csv'), 'events':events}
+            scenario={'profile':'A','profile_file':str(profile_path), 'history_file':str(ROOT/'simulation/datasets/profiles/profile_A.csv'), 'events':events}
             sp=folder/'scenario.yml'; sp.write_text(yaml.safe_dump(scenario),encoding='utf-8')
             config=yaml.safe_load((ROOT/'config/simulation_profile_A.yml').read_text(encoding='utf-8'))
             config['paths']['output']=str(folder/'out'); config['simulation'].update({'scenario':str(sp),'duration_days':7})
@@ -73,7 +73,7 @@ class CheckinTests(unittest.TestCase):
             events = []
             for source in ('finance', 'documents'):
                 events.append({'day':1, 'type':'proactive_candidate', 'candidate':{'source':source, 'event_id':'same', 'facts':{'note':'synthetic'}}})
-            scenario = {'profile':'A','profile_file':str(ROOT/'simulation/datasets/profile_A_config.json'), 'history_file':str(ROOT/'simulation/datasets/profile_A.csv'), 'events':events}
+            scenario = {'profile':'A','profile_file':str(ROOT/'simulation/datasets/profiles/profile_A_config.json'), 'history_file':str(ROOT/'simulation/datasets/profiles/profile_A.csv'), 'events':events}
             sp=folder/'scenario.yml'; sp.write_text(yaml.safe_dump(scenario),encoding='utf-8')
             config=yaml.safe_load((ROOT/'config/simulation_profile_A.yml').read_text(encoding='utf-8'))
             config['paths']['output']=str(folder/'out'); config['simulation'].update({'scenario':str(sp),'duration_days':1})

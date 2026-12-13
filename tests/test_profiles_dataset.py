@@ -12,9 +12,10 @@ from unittest.mock import patch
 import yaml
 
 from penny.storage.contracts import validate_budget, validate_transaction
-from simulation import build_scenarios, check_run, generate_documents, generate_profiles as gen, reference_outputs as ref
-from simulation.decisions import ScriptedDecision
-from simulation.runner import pdf_route, run
+from simulation.generation import build_scenarios, generate_documents, generate_profiles as gen
+from simulation.evaluation import check_run, reference_outputs as ref
+from simulation.runtime.decisions import ScriptedDecision
+from simulation.runtime.runner import pdf_route, run
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "simulation/datasets"
@@ -42,13 +43,13 @@ class DatasetTest(unittest.TestCase):
         """Files in simulation/datasets come from the default seed and were not edited by hand."""
         for pid in PROFILES:
             with self.subTest(pid):
-                self.assertEqual(read_json(DATA / f"profile_{pid}.json"), self.dataset[pid]["transactions"])
-                self.assertEqual(read_json(DATA / f"profile_{pid}_config.json"), self.dataset[pid]["config"])
-                self.assertEqual(read_json(DATA / f"timeline_{pid}.json"), self.dataset[pid]["timeline"])
-        self.assertEqual(read_json(DATA / "cash_uploads.json"), gen.cash_uploads())
+                self.assertEqual(read_json(DATA / "profiles" / f"profile_{pid}.json"), self.dataset[pid]["transactions"])
+                self.assertEqual(read_json(DATA / "profiles" / f"profile_{pid}_config.json"), self.dataset[pid]["config"])
+                self.assertEqual(read_json(DATA / "profiles" / f"timeline_{pid}.json"), self.dataset[pid]["timeline"])
+        self.assertEqual(read_json(DATA / "cash" / "cash_uploads.json"), gen.cash_uploads())
 
     def test_manifest_hashes(self):
-        manifest = read_json(DATA / "profiles_manifest.json")
+        manifest = read_json(DATA / "profiles" / "profiles_manifest.json")
         self.assertEqual(manifest["seed"], gen.DEFAULT_SEED)
         self.assertEqual(manifest["simulation_period"], {"start": SIM_START, "end_exclusive": SIM_END, "days": 90})
         for name, digest in manifest["files_sha256"].items():
@@ -58,9 +59,9 @@ class DatasetTest(unittest.TestCase):
         for pid in PROFILES:
             for stem in (f"profile_{pid}", f"timeline_{pid}"):
                 with self.subTest(stem):
-                    with (DATA / f"{stem}.csv").open(encoding="utf-8", newline="") as handle:
+                    with (DATA / "profiles" / f"{stem}.csv").open(encoding="utf-8", newline="") as handle:
                         self.assertEqual(next(csv.reader(handle)), gen.CSV_FIELDS)
-                    self.assertEqual(ref.load_transactions_csv(DATA / f"{stem}.csv"), read_json(DATA / f"{stem}.json"))
+                    self.assertEqual(ref.load_transactions_csv(DATA / "profiles" / f"{stem}.csv"), read_json(DATA / "profiles" / f"{stem}.json"))
 
     def test_contract_validation(self):
         gen.validate_dataset(self.dataset)
@@ -128,11 +129,11 @@ class DatasetTest(unittest.TestCase):
             self.assertNotEqual(coffees[0]["external_id"], coffees[1]["external_id"])
 
     def test_expected_files_up_to_date(self):
-        self.assertEqual(read_json(DATA / "expected_results.json"), json.loads(json.dumps(self.expected)))
-        questions = read_json(ROOT / "simulation/llm_questions.json")
+        self.assertEqual(read_json(DATA / "references" / "expected_results.json"), json.loads(json.dumps(self.expected)))
+        questions = read_json(ROOT / "simulation/evaluation/llm_questions.json")
         resolved = ref.resolve_questions(self.expected, questions)
         self.assertEqual(len({q["id"] for q in questions}), len(questions))
-        self.assertEqual(read_json(DATA / "llm_questions_expected.json"), json.loads(json.dumps(resolved)))
+        self.assertEqual(read_json(DATA / "references" / "llm_questions_expected.json"), json.loads(json.dumps(resolved)))
         self.assertTrue(all(1 <= q["day"] <= 90 for q in questions))
 
     def test_history_properties(self):
@@ -215,7 +216,7 @@ class DocumentsTest(unittest.TestCase):
         return Path(self.temp.name) / doc["profile_id"] / Path(doc["file"]).name
 
     def test_manifest_up_to_date(self):
-        self.assertEqual(read_json(DATA / "documents_manifest.json"), self.manifest)
+        self.assertEqual(read_json(DATA / "documents" / "documents_manifest.json"), self.manifest)
 
     def test_bills_only_and_balanced_routes(self):
         documents = self.manifest["documents"]
@@ -245,8 +246,8 @@ class DocumentsTest(unittest.TestCase):
                     self.assertIn("Totale da pagare", generate_documents.pdf_text(data))
 
     def test_labels_match_ledger(self):
-        ledgers = {pid: {t["transaction_id"]: t for t in read_json(DATA / f"profile_{pid}.json")
-                         + read_json(DATA / f"timeline_{pid}.json")} for pid in PROFILES}
+        ledgers = {pid: {t["transaction_id"]: t for t in read_json(DATA / "profiles" / f"profile_{pid}.json")
+                         + read_json(DATA / "profiles" / f"timeline_{pid}.json")} for pid in PROFILES}
         for doc in self.manifest["documents"]:
             with self.subTest(doc["file"]):
                 tx = ledgers[doc["profile_id"]][doc["linked_transaction_id"]]
@@ -273,7 +274,7 @@ class DocumentsTest(unittest.TestCase):
                     self.assertLess(doc["upload_day"], due_day, doc["file"])
 
     def test_latest_bills_cover_the_document_questions(self):
-        expected = read_json(DATA / "expected_results.json")
+        expected = read_json(DATA / "references" / "expected_results.json")
         for pid, service in (("A", "gas"), ("B", "electricity")):
             latest = expected["profiles"][pid]["documents"]["latest_bill_by_service"][service]
             self.assertIn(latest["transaction_id"],
@@ -282,7 +283,7 @@ class DocumentsTest(unittest.TestCase):
 
 def ocr_from_lines():
     """Deterministic stand-in for Tesseract: returns the text each scanned bill was drawn from."""
-    candidates = read_json(DATA / "document_candidates.json")
+    candidates = read_json(DATA / "documents" / "document_candidates.json")
     lines = {f"{d['name']}.pdf": "\n".join(d["lines"]) for d in generate_documents.select_documents(candidates)}
     # The runner copies each input as `<nnn>_<name>`, so match on the original name.
     return lambda path: [lines[Path(path).name.split("_", 1)[1] if Path(path).name not in lines else Path(path).name]]
@@ -290,8 +291,8 @@ def ocr_from_lines():
 
 class ScenarioRunTest(unittest.TestCase):
     def test_scenarios_up_to_date(self):
-        questions = read_json(ROOT / "simulation/llm_questions.json")
-        expected = read_json(DATA / "expected_results.json")
+        questions = read_json(ROOT / "simulation/evaluation/llm_questions.json")
+        expected = read_json(DATA / "references" / "expected_results.json")
         for pid in PROFILES:
             stored = yaml.safe_load((ROOT / f"simulation/scenarios/profile_{pid}.yml").read_text(encoding="utf-8"))
             self.assertEqual(stored, build_scenarios.scenario_for(pid, expected, questions))
@@ -300,8 +301,8 @@ class ScenarioRunTest(unittest.TestCase):
             self.assertEqual(config["simulation"]["duration_days"], 90)
 
     def test_scenarios_differ_and_cover_days_1_to_90(self):
-        scenarios = {pid: build_scenarios.scenario_for(pid, read_json(DATA / "expected_results.json"),
-                                                       read_json(ROOT / "simulation/llm_questions.json"))
+        scenarios = {pid: build_scenarios.scenario_for(pid, read_json(DATA / "references" / "expected_results.json"),
+                                                       read_json(ROOT / "simulation/evaluation/llm_questions.json"))
                      for pid in PROFILES}
         for pid, scenario in scenarios.items():
             days = {event["day"] for event in scenario["events"]}
@@ -314,7 +315,7 @@ class ScenarioRunTest(unittest.TestCase):
         self.assertLess(len(set(texts["A"]) & set(texts["B"])), 5)
 
     def test_events_outside_the_period_are_rejected(self):
-        from simulation.scenario import _group_events
+        from simulation.runtime.scenario import _group_events
         from datetime import date
         with self.assertRaises(ValueError):
             _group_events([{"day": 91, "type": "message", "text": "x"}], date(2026, 12, 1), 90)
@@ -324,10 +325,10 @@ class ScenarioRunTest(unittest.TestCase):
 
     def test_full_runs_match_ground_truth(self):
         """Run both 90-day scenarios with scripted decisions and no LLM: every check of
-        `simulation.check_run` must pass. OCR is replaced by the text each scan was drawn from,
+        `simulation.evaluation.check_run` must pass. OCR is replaced by the text each scan was drawn from,
         so this test needs neither Tesseract nor Ollama (they are tested separately)."""
         generate_documents.generate(manifest_path=None)  # the scenarios upload these files
-        truth = read_json(DATA / "expected_results.json")
+        truth = read_json(DATA / "references" / "expected_results.json")
         with tempfile.TemporaryDirectory() as temp, \
                 patch("penny.documents.ingestion.extract._extract_pdf_with_ocr", side_effect=ocr_from_lines()):
             for pid in PROFILES:

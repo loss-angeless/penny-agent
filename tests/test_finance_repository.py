@@ -10,7 +10,7 @@ from penny.finance.checks import run_financial_check
 
 DATA = (
     Path(__file__).resolve().parents[1]
-    / "simulation" / "datasets"
+    / "simulation" / "datasets" / "profiles"
 )
 
 

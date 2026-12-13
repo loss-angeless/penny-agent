@@ -19,8 +19,8 @@ from revoloot.store import MockBankStore
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE = ROOT / 'simulation/datasets/profile_A_config.json'
-HISTORY = ROOT / 'simulation/datasets/profile_A.json'
+PROFILE = ROOT / 'simulation/datasets/profiles/profile_A_config.json'
+HISTORY = ROOT / 'simulation/datasets/profiles/profile_A.json'
 
 
 def make_session(tmp_path):

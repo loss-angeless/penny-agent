@@ -12,8 +12,8 @@ class DatabaseTests(unittest.TestCase):
     def setUp(self):
         self.db = PennyDB()
         self.db.initialize()
-        profile = json.loads((ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8"))
-        self.rows = json.loads((ROOT / "simulation/datasets/profile_A.json").read_text(encoding="utf-8"))
+        profile = json.loads((ROOT / "simulation/datasets/profiles/profile_A_config.json").read_text(encoding="utf-8"))
+        self.rows = json.loads((ROOT / "simulation/datasets/profiles/profile_A.json").read_text(encoding="utf-8"))
         self.doc = {"document_id": "A_DOC_001", "profile_id": "A", "document_type": "bill",
                     "service_type": "gas", "vendor": "Gas Demo", "amount_cents": 9600,
                     "issue_date": "2026-11-10", "due_date": "2026-12-10", "category": "utilities",
@@ -28,7 +28,7 @@ class DatabaseTests(unittest.TestCase):
         self.db.close()
 
     def test_create_profile_rolls_back_if_settings_are_invalid(self):
-        profile_data = json.loads((ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8"))
+        profile_data = json.loads((ROOT / "simulation/datasets/profiles/profile_A_config.json").read_text(encoding="utf-8"))
         profile_data["budgets"][0]["limit_cents"] = -1
         db = PennyDB()
         self.addCleanup(db.close)

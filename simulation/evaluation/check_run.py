@@ -2,10 +2,10 @@
 
 Run from the project root:
 
-    python -m simulation.check_run output/<run_A> output/<run_B> [--json output/run_checks.json]
+    python -m simulation.evaluation.check_run output/<run_A> output/<run_B> [--json output/run_checks.json]
 
 Each check reads only the run folder (`events.json`, `state.db`, `config.yml`) and
-`datasets/expected_results.json`, and reports PASS, FAIL or SKIP with the evidence:
+`datasets/references/expected_results.json`, and reports PASS, FAIL or SKIP with the evidence:
 
 - balances: every `expected_balance_cents` check of the scenario;
 - cash_imports: imported, skipped and rejected rows of each cash file;
@@ -35,8 +35,8 @@ import sqlite3
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-TRUTH = ROOT / "simulation" / "datasets" / "expected_results.json"
+ROOT = Path(__file__).resolve().parents[2]
+TRUTH = ROOT / "simulation" / "datasets" / "references" / "expected_results.json"
 
 
 def load(run_dir: Path) -> tuple[str, list[dict], dict]:

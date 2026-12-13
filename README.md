@@ -135,31 +135,12 @@ set `session.resume` in `config/normal.yml` to that session’s folder name unde
 The [simulator](docs/diagrams/03_Simulation.md) sends events directly to Penny.
 Each simulated day runs **all user and bank events before the scheduled checks**.
 Messages, cash imports, PDF uploads and service outages follow the selected scenario.
+The [simulation guide](simulation/README.md) explains the folders and evaluation tools.
 
-For a **one-day trial**, generate the synthetic bills and run the first day of Profile A.
-
-```powershell
-python -m simulation.generate_documents
-python -m simulation.runner --config config/simulation_profile_A.yml --last-day 1
-```
-
-For **both 90-day runs**, use the command below. It generates the bills, runs A and B
-in sequence, scores the answers and writes `summary.md` and `question_eval.json` in `output/`.
+Generate the synthetic PDFs first, then start the profile you want with its YAML configuration.
 
 ```powershell
-python -m simulation.run_all
-```
-
-Each run gets a new folder under `output/`. The saved runs took about 1 hour 50 minutes
-for A and 1 hour 29 minutes for B. Run time depends on your hardware.
-
-<details>
-<summary>Run just one profile for 90 days</summary>
-
-Generate the synthetic PDFs first, then choose one configuration.
-
-```powershell
-python -m simulation.generate_documents
+python -m simulation.generation.generate_documents
 
 # Profile A
 python -m penny --config config/simulation_profile_A.yml
@@ -168,7 +149,8 @@ python -m penny --config config/simulation_profile_A.yml
 python -m penny --config config/simulation_profile_B.yml
 ```
 
-</details>
+Each run gets a new folder under `output/`. The saved 90-day runs took about 1 hour 50 minutes
+for A and 1 hour 29 minutes for B. Run time depends on your hardware.
 
 <details>
 <summary>Check OCR on a generated bill</summary>
@@ -176,7 +158,7 @@ python -m penny --config config/simulation_profile_B.yml
 After generating the PDFs, run this check in the active environment.
 
 ```powershell
-python -c "from penny.documents.ingestion.extract import extract_text; print(extract_text('simulation/documents/A/A_electricity_bill_2026-11.pdf'))"
+python -c "from penny.documents.ingestion.extract import extract_text; print(extract_text('simulation/datasets/documents/A/A_electricity_bill_2026-11.pdf'))"
 ```
 
 Look for **Power Demo**, **91,59 EUR** and the due date **22/11/2026** in the Italian text.
@@ -221,7 +203,7 @@ python scripts/extract_profile_comparison.py --output output/profile_monthly.jso
 ```
 
 The [results script](scripts/extract_results.py) scores recorded replies against the
-[test questions](simulation/llm_questions.json) and [reference data](simulation/datasets/expected_results.json).
+[test questions](simulation/evaluation/llm_questions.json) and [reference data](simulation/datasets/references/expected_results.json).
 The [profile script](scripts/extract_profile_comparison.py) reads the original bank histories.
 
 </details>

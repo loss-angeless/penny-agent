@@ -29,8 +29,8 @@ class WizardTests(unittest.TestCase):
         self.folder = Path(self.temp.name)
         self.session = TelegramSession.open(self.folder / 'output', None, 'A')
         self.config = yaml.safe_load((ROOT / 'config/normal.yml').read_text(encoding='utf-8'))
-        self.config['bank'] = {'profile': str(ROOT / 'simulation/datasets/profile_A_config.json'),
-                               'history': str(ROOT / 'simulation/datasets/profile_A.csv')}
+        self.config['bank'] = {'profile': str(ROOT / 'simulation/datasets/profiles/profile_A_config.json'),
+                               'history': str(ROOT / 'simulation/datasets/profiles/profile_A.csv')}
         self.clock = patch('penny.core.wizard.today', return_value=date(2026, 12, 1))
         self.clock.start()
         self.addCleanup(self.clock.stop)
@@ -100,7 +100,7 @@ with contextlib.redirect_stderr(io.StringIO()):
     root = Path.cwd()
     with tempfile.TemporaryDirectory() as temp:
         session = TelegramSession.open(Path(temp) / "output", None, "A")
-        config = {"bank": {"profile": str(root / "simulation/datasets/profile_A_config.json"), "history": str(root / "simulation/datasets/profile_A.csv")}}
+        config = {"bank": {"profile": str(root / "simulation/datasets/profiles/profile_A_config.json"), "history": str(root / "simulation/datasets/profiles/profile_A.csv")}}
         wizard = Wizard(session, "A", config)
         async def run():
             for value in ("Test", "employee", "revoloot", "confirm"):

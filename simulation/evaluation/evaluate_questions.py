@@ -1,7 +1,7 @@
 """Score Penny's answers to the standard questions of a simulation run.
 
 Each `message` event whose text matches a question in `llm_questions.json` (same
-profile) is compared with `datasets/expected_results.json`:
+profile) is compared with `datasets/references/expected_results.json`:
 
 - tool_ok: at least one expected tool was called; for questions without expected
   tools, no tool was called;
@@ -20,7 +20,7 @@ wrong sentence still counts, so read the answers before reporting results.
 
 Run from the project root:
 
-    python -m simulation.evaluate_questions output/<run_A> output/<run_B> --json output/question_eval.json
+    python -m simulation.evaluation.evaluate_questions output/<run_A> output/<run_B> --json output/question_eval.json
 """
 import argparse
 import json
@@ -29,9 +29,9 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-QUESTIONS = ROOT / "simulation" / "llm_questions.json"
-TRUTH = ROOT / "simulation" / "datasets" / "expected_results.json"
+ROOT = Path(__file__).resolve().parents[2]
+QUESTIONS = ROOT / "simulation" / "evaluation" / "llm_questions.json"
+TRUTH = ROOT / "simulation" / "datasets" / "references" / "expected_results.json"
 
 
 def lookup(truth, path):

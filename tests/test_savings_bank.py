@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_savings_mcp_sync_and_accounting(tmp_path):
-    profile_file = ROOT / 'simulation/datasets/profile_A_config.json'
-    history_file = ROOT / 'simulation/datasets/profile_A.json'
+    profile_file = ROOT / 'simulation/datasets/profiles/profile_A_config.json'
+    history_file = ROOT / 'simulation/datasets/profiles/profile_A.json'
     profile = json.loads(profile_file.read_text(encoding='utf-8'))
     rows, _ = read_transactions(history_file)
     bank_path = tmp_path / 'bank.db'
@@ -80,8 +80,8 @@ def test_savings_mcp_sync_and_accounting(tmp_path):
 
 def test_concurrent_transfers_cannot_overspend(tmp_path):
     from concurrent.futures import ThreadPoolExecutor
-    profile_file = ROOT / 'simulation/datasets/profile_A_config.json'
-    history_file = ROOT / 'simulation/datasets/profile_A.json'
+    profile_file = ROOT / 'simulation/datasets/profiles/profile_A_config.json'
+    history_file = ROOT / 'simulation/datasets/profiles/profile_A.json'
     path = tmp_path / 'bank.db'
     create_bank(path, profile_file, history_file, date(2026, 12, 1))
 

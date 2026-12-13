@@ -14,7 +14,7 @@ from penny.finance.calculations import monthly_income
 SIM = Path(__file__).resolve().parents[1] / "simulation"
 
 EDGE = json.loads(
-    (SIM / "edge_cases.json").read_text(encoding="utf-8")
+    (SIM / "evaluation" / "edge_cases.json").read_text(encoding="utf-8")
 )
 
 CASES = [
@@ -47,7 +47,7 @@ def test_expense_report(case):
 def test_profile_totals(profile):
     datasets = SIM / "datasets"
 
-    with (datasets / f"profile_{profile}.csv").open(
+    with (datasets / "profiles" / f"profile_{profile}.csv").open(
         encoding="utf-8", newline=""
     ) as file:
         rows = list(csv.DictReader(file))
@@ -56,7 +56,7 @@ def test_profile_totals(profile):
         row["amount_cents"] = int(row["amount_cents"])
 
     expected = json.loads(
-        (datasets / "expected_results.json")
+        (datasets / "references" / "expected_results.json")
         .read_text(encoding="utf-8")
     )["profiles"][profile]["totals"]
 

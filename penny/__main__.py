@@ -13,7 +13,7 @@ def main(argv=None):
     try:
         config = load_config(args.config)
         if config["mode"] == "simulation":
-            from simulation.runner import run
+            from simulation.runtime.runner import run
         else:
             from penny.telegram_bot.bot import run
         run(args.config)

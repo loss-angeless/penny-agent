@@ -2,7 +2,7 @@
 
 Run from the project root:
 
-    python -m simulation.generate_profiles --seed 20261201
+    python -m simulation.generation.generate_profiles --seed 20261201
 
 Profile A: public employee, fixed salary and predictable spending.
 Profile B: variable-income worker, low-cash months and budgets that are exceeded.
@@ -35,7 +35,7 @@ from penny.storage.contracts import validate_budget, validate_transaction
 
 GENERATOR_VERSION = "2.0"
 DEFAULT_SEED = 20261201
-DATASET_DIR = Path(__file__).resolve().parent / "datasets"
+DATASET_DIR = Path(__file__).resolve().parents[1] / "datasets"
 CASH_DIR = DATASET_DIR / "cash"
 PERIOD_START = date(2025, 12, 1)          # included
 PERIOD_END = date(2026, 12, 1)            # excluded
@@ -571,7 +571,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 
 def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "cash").mkdir(exist_ok=True)
+    [(out_dir / name).mkdir(exist_ok=True) for name in ("profiles", "cash", "documents", "references")]
     written = []
     for profile_id, data in dataset.items():
         outputs = {
@@ -582,8 +582,8 @@ def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
             f"timeline_{profile_id}.json": lambda p, d=data: _write_text(p, json_text(d["timeline"])),
         }
         for name, writer in outputs.items():
-            writer(out_dir / name)
-            written.append(name)
+            writer(out_dir / "profiles" / name)
+            written.append(f"profiles/{name}")
     for name in CASH_FILES:
         path = out_dir / "cash" / name
         if name.endswith(".csv"):
@@ -591,14 +591,14 @@ def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
         else:
             _write_text(path, json_text(cash_rows(name)))
         written.append(f"cash/{name}")
-    _write_text(out_dir / "cash_uploads.json", json_text(cash_uploads()))
-    written.append("cash_uploads.json")
+    _write_text(out_dir / "cash" / "cash_uploads.json", json_text(cash_uploads()))
+    written.append("cash/cash_uploads.json")
     documents = [doc for data in dataset.values() for doc in data["documents"]]
-    _write_text(out_dir / "document_candidates.json", json_text(documents))
-    written.append("document_candidates.json")
+    _write_text(out_dir / "documents" / "document_candidates.json", json_text(documents))
+    written.append("documents/document_candidates.json")
 
     manifest = {
-        "generator": "simulation/generate_profiles.py",
+        "generator": "simulation/generation/generate_profiles.py",
         "generator_version": GENERATOR_VERSION,
         "contract_version": "2.0",
         "seed": seed,
@@ -620,7 +620,7 @@ def export(dataset: dict[str, dict], out_dir: Path, seed: int) -> dict:
         "files_sha256": {name: hashlib.sha256((out_dir / name).read_bytes()).hexdigest()
                          for name in sorted(written)},
     }
-    _write_text(out_dir / "profiles_manifest.json", json_text(manifest))
+    _write_text(out_dir / "profiles" / "profiles_manifest.json", json_text(manifest))
     return manifest
 
 

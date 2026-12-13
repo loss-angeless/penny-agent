@@ -2,12 +2,12 @@
 
 Run from the project root, after `generate_profiles` and `generate_documents`:
 
-    python -m simulation.reference_outputs
+    python -m simulation.evaluation.reference_outputs
 
 It reads ONLY exported or hand-written files (history and timeline CSV, config, cash
 files and their upload days, the document manifest, `scenario_plan.json` and
 `llm_questions.json`) and writes `expected_results.json` and
-`llm_questions_expected.json` to `simulation/datasets/`. It imports nothing from the
+`llm_questions_expected.json` to `simulation/datasets/references/`. It imports nothing from the
 generator or from Penny, so the expected numbers do not inherit their bugs, and it
 never uses LLM output.
 
@@ -42,10 +42,10 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, Iterable
 
-ROOT = Path(__file__).resolve().parents[1]
-DATASET_DIR = Path(__file__).resolve().parent / "datasets"
+ROOT = Path(__file__).resolve().parents[2]
+DATASET_DIR = Path(__file__).resolve().parents[1] / "datasets"
 QUESTIONS_FILE = Path(__file__).resolve().parent / "llm_questions.json"
-PLAN_FILE = Path(__file__).resolve().parent / "scenario_plan.json"
+PLAN_FILE = Path(__file__).resolve().parents[1] / "generation" / "scenario_plan.json"
 CATEGORIES_FILE = ROOT / "penny" / "resources" / "categories.json"
 HISTORY_START = "2025-12-01"
 HISTORY_END = "2026-12-01"   # excluded
@@ -499,19 +499,19 @@ def timeline_results(profile_id: str, config: dict, history: list[dict], timelin
 
 def expected_results(data_dir: Path = DATASET_DIR, questions: list[dict] | None = None,
                      plan: dict | None = None) -> dict:
-    manifest = json.loads((data_dir / "profiles_manifest.json").read_text(encoding="utf-8"))
-    documents = json.loads((data_dir / "document_candidates.json").read_text(encoding="utf-8"))
-    bills = json.loads((data_dir / "documents_manifest.json").read_text(encoding="utf-8"))["documents"]
-    uploads = json.loads((data_dir / "cash_uploads.json").read_text(encoding="utf-8"))
+    manifest = json.loads((data_dir / "profiles" / "profiles_manifest.json").read_text(encoding="utf-8"))
+    documents = json.loads((data_dir / "documents" / "document_candidates.json").read_text(encoding="utf-8"))
+    bills = json.loads((data_dir / "documents" / "documents_manifest.json").read_text(encoding="utf-8"))["documents"]
+    uploads = json.loads((data_dir / "cash" / "cash_uploads.json").read_text(encoding="utf-8"))
     if questions is None:
         questions = json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
     if plan is None:
         plan = json.loads(PLAN_FILE.read_text(encoding="utf-8"))
     profiles = {}
     for profile_id in sorted(manifest["profiles"]):
-        config = json.loads((data_dir / f"profile_{profile_id}_config.json").read_text(encoding="utf-8"))
-        history = load_transactions_csv(data_dir / f"profile_{profile_id}.csv")
-        timeline = load_transactions_csv(data_dir / f"timeline_{profile_id}.csv")
+        config = json.loads((data_dir / "profiles" / f"profile_{profile_id}_config.json").read_text(encoding="utf-8"))
+        history = load_transactions_csv(data_dir / "profiles" / f"profile_{profile_id}.csv")
+        timeline = load_transactions_csv(data_dir / "profiles" / f"timeline_{profile_id}.csv")
         own_bills = [b for b in bills if b["profile_id"] == profile_id]
         profiles[profile_id] = {
             **history_results(profile_id, config, history, documents),
@@ -519,7 +519,7 @@ def expected_results(data_dir: Path = DATASET_DIR, questions: list[dict] | None 
                                          questions),
         }
     return {
-        "generated_by": "simulation/reference_outputs.py",
+        "generated_by": "simulation/evaluation/reference_outputs.py",
         "source_seed": manifest["seed"],
         "source_files_sha256": manifest["files_sha256"],
         "definitions": __doc__.split("Definitions (data contract v2.0 proposal):")[1].strip(),
@@ -553,8 +553,8 @@ def main() -> None:
 
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
     results = expected_results(args.data, questions)
-    (args.data / "expected_results.json").write_text(json_text(results), encoding="utf-8", newline="\n")
-    (args.data / "llm_questions_expected.json").write_text(
+    (args.data / "references" / "expected_results.json").write_text(json_text(results), encoding="utf-8", newline="\n")
+    (args.data / "references" / "llm_questions_expected.json").write_text(
         json_text(resolve_questions(results, questions)), encoding="utf-8", newline="\n")
     for pid, p in results["profiles"].items():
         t = p["timeline"]

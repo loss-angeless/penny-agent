@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from simulation import regression
+from simulation.evaluation import regression
 
 ROOT = Path(__file__).resolve().parents[1]
 SESSION = ROOT / "docs" / "plans" / "2026-12-08_11-31-16_0f83cc6c.zip"

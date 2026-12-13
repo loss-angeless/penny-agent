@@ -51,15 +51,15 @@ class MockBankMCPTests(unittest.TestCase):
                 repeated = await sync_transactions(session, db, "A", date(2026, 12, 7))
                 self.assertEqual((repeated["imported"], repeated["skipped_duplicates"]), (0, 265))
 
-                csv_rows, channel = read_transactions(ROOT / "simulation/datasets/profile_A.csv")
+                csv_rows, channel = read_transactions(ROOT / "simulation/datasets/profiles/profile_A.csv")
                 self.assertEqual(db.import_transactions("A", csv_rows, channel)["skipped_duplicates"], 264)
                 with self.assertRaises(RuntimeError):
                     await call_bank(session, "get_transactions", {**params, "category": "unknown"})
 
         with tempfile.TemporaryDirectory() as temp:
             bank_path = Path(temp) / "bank.db"
-            profile_path = ROOT / "simulation/datasets/profile_A_config.json"
-            history_path = ROOT / "simulation/datasets/profile_A.json"
+            profile_path = ROOT / "simulation/datasets/profiles/profile_A_config.json"
+            history_path = ROOT / "simulation/datasets/profiles/profile_A.json"
             profile = json.loads(profile_path.read_text(encoding="utf-8"))
             rows, _ = read_transactions(history_path)
             create_bank(bank_path, profile_path, history_path, date(2026, 12, 1))

@@ -19,15 +19,15 @@ from penny.agent.tools.bank_tools import bank_tools
 from penny.agent.graph import Conversation, build_graph
 from penny.core.preferences import Preferences, FEATURES
 from penny.proactive.decision import ProactiveDecision
-from simulation.output import RunOutput
-from simulation.scenario import load_scenario
+from simulation.runtime.output import RunOutput
+from simulation.runtime.scenario import load_scenario
 from penny.agent.tools.finance_tools import finance_tools
 from penny.agent.tools.memory_tools import memory_tools
 from penny.proactive.memory import Autonomy, wake_times
 from penny.proactive.scheduler import CentralProactive
 from penny.agent.tools.document_tools import document_tools
 from penny.documents.ingestion.pipeline import DocumentPipeline
-from simulation.decisions import ScriptedDecision, UnavailableDecision
+from simulation.runtime.decisions import ScriptedDecision, UnavailableDecision
 
 
 def evaluate_document(service, response, labels, review, result):

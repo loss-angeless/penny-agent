@@ -4,11 +4,11 @@ from pathlib import Path
 import unittest
 
 from penny.storage.db import PennyDB
-from simulation.reference_outputs import load_transactions_csv
+from simulation.evaluation.reference_outputs import load_transactions_csv
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "simulation/datasets"
-TRUTH = json.loads((DATA / "expected_results.json").read_text(encoding="utf-8"))["profiles"]
+DATA = ROOT / "simulation/datasets/profiles"
+TRUTH = json.loads((DATA.parent / "references" / "expected_results.json").read_text(encoding="utf-8"))["profiles"]
 
 
 class MatrixChecks(unittest.TestCase):

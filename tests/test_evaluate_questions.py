@@ -6,7 +6,7 @@ import unittest
 
 import yaml
 
-from simulation import evaluate_questions as ev
+from simulation.evaluation import evaluate_questions as ev
 
 QUESTIONS = [
     {"id": "Q01", "profile": "A", "question": "What is my current balance?", "intent": "balance",

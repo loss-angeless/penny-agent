@@ -20,9 +20,9 @@ Automatic verdict of one answer:
 
 The verdict is a first pass. Read the answers (`regression.md`) before reporting.
 
-    python -m simulation.regression <session>
-    python -m simulation.regression <session> --cases 06,21,22 --no-paraphrases
-    python -m simulation.regression output/regression_<time> --rescore
+    python -m simulation.evaluation.regression <session>
+    python -m simulation.evaluation.regression <session> --cases 06,21,22 --no-paraphrases
+    python -m simulation.evaluation.regression output/regression_<time> --rescore
 """
 import argparse
 import asyncio
@@ -35,10 +35,10 @@ import zipfile
 from datetime import date, datetime
 from pathlib import Path
 
-from simulation.evaluate_questions import amount_forms, numbers_in
+from simulation.evaluation.evaluate_questions import amount_forms, numbers_in
 
-ROOT = Path(__file__).resolve().parents[1]
-CASES = ROOT / "simulation" / "regression_cases.json"
+ROOT = Path(__file__).resolve().parents[2]
+CASES = ROOT / "simulation" / "evaluation" / "regression_cases.json"
 CONFIG = ROOT / "config" / "simulation_profile_A.yml"
 ITALIAN = {"il", "di", "non", "ho", "hai", "è", "per", "sono", "nessun", "nessuna", "che", "del", "della", "le", "spese", "questo"}
 ENGLISH = {"the", "you", "your", "is", "are", "i", "can", "with", "and", "please", "this", "have"}

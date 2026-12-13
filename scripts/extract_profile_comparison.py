@@ -66,9 +66,9 @@ def read_history(path, profile, start, end):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile-a", type=Path, default=DATA / "profile_A.csv")
-    parser.add_argument("--profile-b", type=Path, default=DATA / "profile_B.csv")
-    parser.add_argument("--manifest", type=Path, default=DATA / "profiles_manifest.json")
+    parser.add_argument("--profile-a", type=Path, default=DATA / "profiles" / "profile_A.csv")
+    parser.add_argument("--profile-b", type=Path, default=DATA / "profiles" / "profile_B.csv")
+    parser.add_argument("--manifest", type=Path, default=DATA / "profiles" / "profiles_manifest.json")
     parser.add_argument("--output", type=Path, default=ASSETS / "profile_monthly.json")
     args = parser.parse_args()
     sources = [args.profile_a.resolve(), args.profile_b.resolve(), args.manifest.resolve()]

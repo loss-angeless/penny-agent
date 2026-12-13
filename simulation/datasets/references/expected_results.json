@@ -1,5 +1,5 @@
 {
-  "generated_by": "simulation/reference_outputs.py",
+  "generated_by": "simulation/evaluation/reference_outputs.py",
   "source_seed": 20261201,
   "source_files_sha256": {
     "cash/cash_A_01.csv": "ffa3734ffa1738839f6cff66b9f95f643b0f6360d103d6bffaba821c52560700",
@@ -10,18 +10,18 @@
     "cash/cash_B_02.json": "b7f9cd87104a2fe6dbcdaf28a65bb45c3fe1448933539a39d32723a08c230533",
     "cash/cash_B_03.csv": "51130f9fbcfdbcb57381fa87f33145daacf9e7a021e292875e22031ee91ff647",
     "cash/cash_B_04.csv": "e17aed40872b5a62078f45cc583f4bde40ad77a1a8be58f5247d814727b3973c",
-    "cash_uploads.json": "062788561d6967c5593cebedb9c0aa270eeff15924ccd8d820e80ba2caa75c18",
-    "document_candidates.json": "e5f942f7e3382ed7cf0febd2c6c257a8628e4f4e35ca8c0d810064541c4d6a3d",
-    "profile_A.csv": "439ee7050fa260ddf34b6c864e7141e99e67951a8658b9454afeef2862e0bb71",
-    "profile_A.json": "d741d124956104a71b016cbcfe9b30e639042541ea47269d13ceac5ff8ea05db",
-    "profile_A_config.json": "5396c8771f42b1777a063165a43280a1b072e0bf2ef1402e965e7a4831b15011",
-    "profile_B.csv": "cd69fa6e4b48d8b585f1fc33acf4bcd5ea9b091b27956fd2d0ac812837667dc3",
-    "profile_B.json": "e0cc7ba38d59bb576808cd4a7c31e570b64c1455232212da3efbe8fd02be181d",
-    "profile_B_config.json": "c045ccb531da4eb68533e1396bc64d1940f794535dc97d54b2f14f9c1f2a0fa9",
-    "timeline_A.csv": "82d532d4d606542db8ac399122e33f039cdf27333493be5ec061dea3d2273724",
-    "timeline_A.json": "305bdb62f91fa105e09eaf630fb88d6826cd2cbff6748bf0169e115ed2cbf0e6",
-    "timeline_B.csv": "25862e23a3f55dd7e9b1f302ea415292910649acd4ad80435757669f327abd29",
-    "timeline_B.json": "a4cfd43a32c8cf83c620aeb3e30a6d33e2099b2a74a56c633fc254d8596b7493"
+    "cash/cash_uploads.json": "062788561d6967c5593cebedb9c0aa270eeff15924ccd8d820e80ba2caa75c18",
+    "documents/document_candidates.json": "e5f942f7e3382ed7cf0febd2c6c257a8628e4f4e35ca8c0d810064541c4d6a3d",
+    "profiles/profile_A.csv": "439ee7050fa260ddf34b6c864e7141e99e67951a8658b9454afeef2862e0bb71",
+    "profiles/profile_A.json": "d741d124956104a71b016cbcfe9b30e639042541ea47269d13ceac5ff8ea05db",
+    "profiles/profile_A_config.json": "5396c8771f42b1777a063165a43280a1b072e0bf2ef1402e965e7a4831b15011",
+    "profiles/profile_B.csv": "cd69fa6e4b48d8b585f1fc33acf4bcd5ea9b091b27956fd2d0ac812837667dc3",
+    "profiles/profile_B.json": "e0cc7ba38d59bb576808cd4a7c31e570b64c1455232212da3efbe8fd02be181d",
+    "profiles/profile_B_config.json": "c045ccb531da4eb68533e1396bc64d1940f794535dc97d54b2f14f9c1f2a0fa9",
+    "profiles/timeline_A.csv": "82d532d4d606542db8ac399122e33f039cdf27333493be5ec061dea3d2273724",
+    "profiles/timeline_A.json": "305bdb62f91fa105e09eaf630fb88d6826cd2cbff6748bf0169e115ed2cbf0e6",
+    "profiles/timeline_B.csv": "25862e23a3f55dd7e9b1f302ea415292910649acd4ad80435757669f327abd29",
+    "profiles/timeline_B.json": "a4cfd43a32c8cf83c620aeb3e30a6d33e2099b2a74a56c633fc254d8596b7493"
   },
   "definitions": "- ranges are [start, end): start included, end excluded;\n- spent_cents = -(sum of expense + refund rows): positive when money is spent,\n  refunds reduce it and it can become negative; income is never spending;\n- income_cents = sum of `income` rows; net_cents = income minus net spending;\n- withdrawals are shown separately and are not expenses;\n- bank balance = opening balance plus bank transactions before the date; cash expenses do not debit the bank;\n- cash files may contain expenses only: a file with any other kind is rejected whole; a row with an\n  unknown category or a non-negative amount is an error and the other rows are still imported; a\n  repeated identical row is skipped; a reused ID with different data is an error (conflict);\n- what Penny sees on day d: bank rows synchronized through the previous day (a bank outage day keeps\n  the previous day's data and makes it stale) plus cash rows uploaded up to day d;\n- a paused proactive cycle collects no candidates, so a threshold reached only during a pause,\n  in a month that ends before the resume, is never offered (listed separately);\n- budget level: critical if spent*100 >= limit*critical_pct, warning if\n  spent*100 >= limit*warning_pct, otherwise ok (integer arithmetic only);\n- threshold event_key: \"<profile>:<YYYY-MM>:<category>:<threshold>\"; during the simulation a\n  threshold can become a candidate only for the current month and not on a stale (bank outage) day;\n- wakes: N evenly spaced from 09:00 to 21:00 (15:00 if N = 1); a reminder is delivered at the first\n  wake at or after its due time on a day when proactive messages are enabled.",
   "profiles": {
@@ -4113,7 +4113,7 @@
         ],
         "bills": [
           {
-            "file": "simulation/documents/A/A_gas_bill_2026-10.pdf",
+            "file": "simulation/datasets/documents/A/A_gas_bill_2026-10.pdf",
             "upload_day": 2,
             "route": "text",
             "case": "normal",
@@ -4121,7 +4121,7 @@
             "amount_cents": 6157
           },
           {
-            "file": "simulation/documents/A/A_electricity_bill_2026-11.pdf",
+            "file": "simulation/datasets/documents/A/A_electricity_bill_2026-11.pdf",
             "upload_day": 3,
             "route": "ocr",
             "case": "normal",
@@ -4129,7 +4129,7 @@
             "amount_cents": 9159
           },
           {
-            "file": "simulation/documents/A/A_gas_bill_2026-12.pdf",
+            "file": "simulation/datasets/documents/A/A_gas_bill_2026-12.pdf",
             "upload_day": 4,
             "route": "ocr",
             "case": "normal",
@@ -4137,7 +4137,7 @@
             "amount_cents": 14775
           },
           {
-            "file": "simulation/documents/A/A_water_bill_2026-12.pdf",
+            "file": "simulation/datasets/documents/A/A_water_bill_2026-12.pdf",
             "upload_day": 4,
             "route": "text",
             "case": "missing_due_date",
@@ -4145,7 +4145,7 @@
             "amount_cents": 4710
           },
           {
-            "file": "simulation/documents/A/A_electricity_bill_2027-01.pdf",
+            "file": "simulation/datasets/documents/A/A_electricity_bill_2027-01.pdf",
             "upload_day": 32,
             "route": "text",
             "case": "normal",
@@ -4153,7 +4153,7 @@
             "amount_cents": 6970
           },
           {
-            "file": "simulation/documents/A/A_gas_bill_2027-02.pdf",
+            "file": "simulation/datasets/documents/A/A_gas_bill_2027-02.pdf",
             "upload_day": 62,
             "route": "ocr",
             "case": "normal",
@@ -8202,7 +8202,7 @@
         ],
         "bills": [
           {
-            "file": "simulation/documents/B/B_gas_bill_2026-10.pdf",
+            "file": "simulation/datasets/documents/B/B_gas_bill_2026-10.pdf",
             "upload_day": 2,
             "route": "text",
             "case": "normal",
@@ -8210,7 +8210,7 @@
             "amount_cents": 4237
           },
           {
-            "file": "simulation/documents/B/B_electricity_bill_2026-11.pdf",
+            "file": "simulation/datasets/documents/B/B_electricity_bill_2026-11.pdf",
             "upload_day": 3,
             "route": "ocr",
             "case": "normal",
@@ -8218,7 +8218,7 @@
             "amount_cents": 6806
           },
           {
-            "file": "simulation/documents/B/B_gas_bill_2026-12.pdf",
+            "file": "simulation/datasets/documents/B/B_gas_bill_2026-12.pdf",
             "upload_day": 5,
             "route": "text",
             "case": "normal",
@@ -8226,7 +8226,7 @@
             "amount_cents": 9521
           },
           {
-            "file": "simulation/documents/B/B_electricity_bill_2027-01.pdf",
+            "file": "simulation/datasets/documents/B/B_electricity_bill_2027-01.pdf",
             "upload_day": 31,
             "route": "ocr",
             "case": "normal",
@@ -8234,7 +8234,7 @@
             "amount_cents": 6247
           },
           {
-            "file": "simulation/documents/B/B_gas_bill_2027-02.pdf",
+            "file": "simulation/datasets/documents/B/B_gas_bill_2027-02.pdf",
             "upload_day": 67,
             "route": "text",
             "case": "normal",
@@ -8242,7 +8242,7 @@
             "amount_cents": 11479
           },
           {
-            "file": "simulation/documents/B/B_bill_corrupt.pdf",
+            "file": "simulation/datasets/documents/B/B_bill_corrupt.pdf",
             "upload_day": 75,
             "route": "invalid",
             "case": "corrupt",

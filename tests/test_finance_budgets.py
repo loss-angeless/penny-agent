@@ -8,7 +8,7 @@ from penny.finance.budgets import propose_budget, budget_status
 
 DATA = (
     Path(__file__).resolve().parents[1]
-    / "simulation" / "datasets"
+    / "simulation" / "datasets" / "profiles"
 )
 
 
@@ -110,7 +110,7 @@ def test_profile_budgets(profile):
     )
 
     expected = json.loads(
-        (DATA / "expected_results.json")
+        (DATA.parent / "references" / "expected_results.json")
         .read_text(encoding="utf-8")
     )["profiles"][profile]["budget_status"]
 

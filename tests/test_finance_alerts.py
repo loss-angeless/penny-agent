@@ -7,7 +7,7 @@ from penny.finance.alerts import evaluate_thresholds
 
 EDGE = json.loads(
     (Path(__file__).resolve().parents[1]
-     / "simulation" / "edge_cases.json")
+     / "simulation" / "evaluation" / "edge_cases.json")
     .read_text(encoding="utf-8")
 )
 

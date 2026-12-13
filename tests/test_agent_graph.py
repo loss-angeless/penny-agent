@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 import yaml
 
 from penny.agent.graph import Conversation, build_graph
-from simulation.runner import run
+from simulation.runtime.runner import run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,8 +60,8 @@ class GraphIntegrationTests(unittest.TestCase):
             folder = Path(temp)
             scenario = {
                 "profile": "A",
-                "profile_file": str(ROOT / "simulation/datasets/profile_A_config.json"),
-                "history_file": str(ROOT / "simulation/datasets/profile_A.csv"),
+                "profile_file": str(ROOT / "simulation/datasets/profiles/profile_A_config.json"),
+                "history_file": str(ROOT / "simulation/datasets/profiles/profile_A.csv"),
                 "events": [{"day": 1, "type": "message", "text": "What is my balance?"},
                            {"day": 1, "type": "message", "text": "Show my movements"}],
             }

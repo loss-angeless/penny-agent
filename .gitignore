@@ -21,7 +21,8 @@ conda-meta/
 !/output/README.md
 !/output/profile_A_90_days/
 !/output/profile_B_90_days/
-/simulation/documents/
+/simulation/datasets/documents/A/
+/simulation/datasets/documents/B/
 /.tessdata/
 *.db
 *.db-journal

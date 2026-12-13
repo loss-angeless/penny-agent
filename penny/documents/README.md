@@ -1,6 +1,6 @@
 # Documents
 
-Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/documents/` (ignored by Git). The shared pipeline is connected to Telegram, simulation and scoped document tools.
+Lorenzo owns extraction, classification and structured retrieval. Luca and Lorenzo share synthetic documents and JSON labels separately in `simulation/datasets/documents/` (ignored by Git). The shared pipeline is connected to Telegram, simulation and scoped document tools.
 
 ## Extraction and parsing pipeline
 
@@ -8,10 +8,10 @@ Lorenzo owns extraction, classification and structured retrieval. Luca and Loren
 
 The Conda environment installs the Tesseract executable. After activating it, run `python -m penny.documents.setup_ocr` once to download the English and Italian models into the ignored project-local `.tessdata/` directory. The extraction functions use these models automatically, including for scanned PDFs.
 
-To run a real OCR check, generate the synthetic documents with `python -m simulation.generate_documents`, then run:
+To run a real OCR check, generate the synthetic documents with `python -m simulation.generation.generate_documents`, then run:
 
 ```powershell
-python -c "from penny.documents.ingestion.extract import extract_text_from_image; print(extract_text_from_image(r'simulation\documents\A\A_gas_bill_previous_scan.png'))"
+python -c "from penny.documents.ingestion.extract import extract_text; print(extract_text('simulation/datasets/documents/A/A_electricity_bill_2026-11.pdf'))"
 ```
 
 The output should contain readable Italian bill text. This is a live OCR check; the automated extraction tests mock OCR and do not test model accuracy.

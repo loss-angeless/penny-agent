@@ -9,7 +9,7 @@ from penny.storage.db import PennyDB
 from penny.core.preferences import Preferences
 from penny.finance.repository import FinancialRepository
 from tests.test_finance_repository import db
-from simulation.runner import run
+from simulation.runtime.runner import run
 
 
 def configure(prefs, feature, **values):
@@ -61,7 +61,7 @@ def test_full_simulation_preloads_categories_and_records_events(tmp_path, profil
     root = Path(__file__).resolve().parents[1]
 
     expected = json.loads(
-        (root / 'simulation/datasets/expected_results.json')
+        (root / 'simulation/datasets/references/expected_results.json')
         .read_text(encoding='utf-8')
     )
 

@@ -19,7 +19,7 @@ from penny.documents.ingestion.pipeline import DocumentPipeline
 from penny.documents.review import DocumentReview
 from penny.telegram_bot.bot import TelegramHandlers
 from tests.test_finance_repository import db
-from simulation.runner import run
+from simulation.runtime.runner import run
 from tests.test_finance_graph import FakeModel, FakeGuard
 from penny.documents.reminders import DocumentReminderProvider
 from penny.documents.payment_status import record_bill_payment_status
@@ -349,8 +349,8 @@ def test_simulation_uses_real_document_pipeline_and_deadline_provider(tmp_path):
                                   'amount_cents': 9600, 'issue_date': '2026-12-01',
                                   'due_date': '2026-12-05', 'service_type': 'gas',
                                   'category': 'utilities'}), encoding='utf-8')
-    scenario = {'profile': 'A', 'profile_file': str(root / 'simulation/datasets/profile_A_config.json'),
-                'history_file': str(root / 'simulation/datasets/profile_A.json'),
+    scenario = {'profile': 'A', 'profile_file': str(root / 'simulation/datasets/profiles/profile_A_config.json'),
+                'history_file': str(root / 'simulation/datasets/profiles/profile_A.json'),
                 'events': [{'day': 1, 'type': 'upload_document', 'file': str(doc),
                             'expected': str(labels), 'review': True}]}
     scenario_path = tmp_path / 'scenario.yml'
@@ -397,8 +397,8 @@ def test_simulation_records_bill_payment_updates_with_shared_agent(tmp_path):
     }), encoding='utf-8')
     scenario = {
         'profile': 'A',
-        'profile_file': str(root / 'simulation/datasets/profile_A_config.json'),
-        'history_file': str(root / 'simulation/datasets/profile_A.json'),
+        'profile_file': str(root / 'simulation/datasets/profiles/profile_A_config.json'),
+        'history_file': str(root / 'simulation/datasets/profiles/profile_A.json'),
         'events': [
             {'day': 1, 'type': 'upload_document', 'file': str(doc),
              'expected': str(labels), 'review': True},

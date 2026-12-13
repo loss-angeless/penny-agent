@@ -1,11 +1,11 @@
 {
-  "generated_by": "simulation/generate_documents.py",
-  "documents_dir": "simulation/documents",
+  "generated_by": "simulation/generation/generate_documents.py",
+  "documents_dir": "simulation/datasets/documents",
   "note": "Bills only. Labels come from the ledger (document_candidates.json), not from extraction. route=text: selectable text layer; route=ocr: image-only scan; route=invalid: corrupt file. Scan bytes depend on the PyMuPDF version.",
   "documents": [
     {
-      "file": "simulation/documents/A/A_gas_bill_2026-10.pdf",
-      "labels_file": "simulation/documents/A/A_gas_bill_2026-10.labels.json",
+      "file": "simulation/datasets/documents/A/A_gas_bill_2026-10.pdf",
+      "labels_file": "simulation/datasets/documents/A/A_gas_bill_2026-10.labels.json",
       "profile_id": "A",
       "route": "text",
       "case": "normal",
@@ -24,8 +24,8 @@
       "sha256": "3c18cf342964c5ee4037a3fc0f634d335ef08c371625b66efe549698e1d55d01"
     },
     {
-      "file": "simulation/documents/A/A_electricity_bill_2026-11.pdf",
-      "labels_file": "simulation/documents/A/A_electricity_bill_2026-11.labels.json",
+      "file": "simulation/datasets/documents/A/A_electricity_bill_2026-11.pdf",
+      "labels_file": "simulation/datasets/documents/A/A_electricity_bill_2026-11.labels.json",
       "profile_id": "A",
       "route": "ocr",
       "case": "normal",
@@ -44,8 +44,8 @@
       "sha256": null
     },
     {
-      "file": "simulation/documents/A/A_gas_bill_2026-12.pdf",
-      "labels_file": "simulation/documents/A/A_gas_bill_2026-12.labels.json",
+      "file": "simulation/datasets/documents/A/A_gas_bill_2026-12.pdf",
+      "labels_file": "simulation/datasets/documents/A/A_gas_bill_2026-12.labels.json",
       "profile_id": "A",
       "route": "ocr",
       "case": "normal",
@@ -64,8 +64,8 @@
       "sha256": null
     },
     {
-      "file": "simulation/documents/A/A_water_bill_2026-12.pdf",
-      "labels_file": "simulation/documents/A/A_water_bill_2026-12.labels.json",
+      "file": "simulation/datasets/documents/A/A_water_bill_2026-12.pdf",
+      "labels_file": "simulation/datasets/documents/A/A_water_bill_2026-12.labels.json",
       "profile_id": "A",
       "route": "text",
       "case": "missing_due_date",
@@ -84,8 +84,8 @@
       "sha256": "58ec7e9b4e4e174a8d7811bd8842415038befe123046537b50b214589cb56cce"
     },
     {
-      "file": "simulation/documents/A/A_electricity_bill_2027-01.pdf",
-      "labels_file": "simulation/documents/A/A_electricity_bill_2027-01.labels.json",
+      "file": "simulation/datasets/documents/A/A_electricity_bill_2027-01.pdf",
+      "labels_file": "simulation/datasets/documents/A/A_electricity_bill_2027-01.labels.json",
       "profile_id": "A",
       "route": "text",
       "case": "normal",
@@ -104,8 +104,8 @@
       "sha256": "7c669a58679a0a1e478ffc002889cc5d2d70af33fc7e12cec9a78fd90d692ba3"
     },
     {
-      "file": "simulation/documents/A/A_gas_bill_2027-02.pdf",
-      "labels_file": "simulation/documents/A/A_gas_bill_2027-02.labels.json",
+      "file": "simulation/datasets/documents/A/A_gas_bill_2027-02.pdf",
+      "labels_file": "simulation/datasets/documents/A/A_gas_bill_2027-02.labels.json",
       "profile_id": "A",
       "route": "ocr",
       "case": "normal",
@@ -124,8 +124,8 @@
       "sha256": null
     },
     {
-      "file": "simulation/documents/B/B_gas_bill_2026-10.pdf",
-      "labels_file": "simulation/documents/B/B_gas_bill_2026-10.labels.json",
+      "file": "simulation/datasets/documents/B/B_gas_bill_2026-10.pdf",
+      "labels_file": "simulation/datasets/documents/B/B_gas_bill_2026-10.labels.json",
       "profile_id": "B",
       "route": "text",
       "case": "normal",
@@ -144,8 +144,8 @@
       "sha256": "d442f869a8b4a2f13c7d0878d010d8b9c91dbbe28fa52960a54ba5639e249ca1"
     },
     {
-      "file": "simulation/documents/B/B_electricity_bill_2026-11.pdf",
-      "labels_file": "simulation/documents/B/B_electricity_bill_2026-11.labels.json",
+      "file": "simulation/datasets/documents/B/B_electricity_bill_2026-11.pdf",
+      "labels_file": "simulation/datasets/documents/B/B_electricity_bill_2026-11.labels.json",
       "profile_id": "B",
       "route": "ocr",
       "case": "normal",
@@ -164,8 +164,8 @@
       "sha256": null
     },
     {
-      "file": "simulation/documents/B/B_gas_bill_2026-12.pdf",
-      "labels_file": "simulation/documents/B/B_gas_bill_2026-12.labels.json",
+      "file": "simulation/datasets/documents/B/B_gas_bill_2026-12.pdf",
+      "labels_file": "simulation/datasets/documents/B/B_gas_bill_2026-12.labels.json",
       "profile_id": "B",
       "route": "text",
       "case": "normal",
@@ -184,8 +184,8 @@
       "sha256": "3d654bb8bc1f759ef73b0dd2e70f381868fd8755f5809b088c25f569b6d54562"
     },
     {
-      "file": "simulation/documents/B/B_electricity_bill_2027-01.pdf",
-      "labels_file": "simulation/documents/B/B_electricity_bill_2027-01.labels.json",
+      "file": "simulation/datasets/documents/B/B_electricity_bill_2027-01.pdf",
+      "labels_file": "simulation/datasets/documents/B/B_electricity_bill_2027-01.labels.json",
       "profile_id": "B",
       "route": "ocr",
       "case": "normal",
@@ -204,8 +204,8 @@
       "sha256": null
     },
     {
-      "file": "simulation/documents/B/B_gas_bill_2027-02.pdf",
-      "labels_file": "simulation/documents/B/B_gas_bill_2027-02.labels.json",
+      "file": "simulation/datasets/documents/B/B_gas_bill_2027-02.pdf",
+      "labels_file": "simulation/datasets/documents/B/B_gas_bill_2027-02.labels.json",
       "profile_id": "B",
       "route": "text",
       "case": "normal",
@@ -224,8 +224,8 @@
       "sha256": "8fe3b022d61ce809bd47ad43c905be43f952095e711c2a63c860cc11ed7159f2"
     },
     {
-      "file": "simulation/documents/B/B_bill_corrupt.pdf",
-      "labels_file": "simulation/documents/B/B_bill_corrupt.labels.json",
+      "file": "simulation/datasets/documents/B/B_bill_corrupt.pdf",
+      "labels_file": "simulation/datasets/documents/B/B_bill_corrupt.labels.json",
       "profile_id": "B",
       "route": "invalid",
       "case": "corrupt",

@@ -1,6 +1,6 @@
 """Synthetic bill PDFs with independent labels, for the 90-day A/B scenarios.
 
-Every bill comes from the A/B ledger (`datasets/document_candidates.json`), so its amount
+Every bill comes from the A/B ledger (`datasets/documents/document_candidates.json`), so its amount
 and due date match a posted bank transaction (the bill is paid by direct debit on its due
 date). Labels hold the fields the evaluator compares (document_type, service_type, vendor,
 amount_cents, issue_date, due_date, category); they are written from the ledger, never
@@ -17,12 +17,12 @@ Two special cases check error handling with Lorenzo's pipeline:
 
 Run from the project root, after `generate_profiles`:
 
-    python -m simulation.generate_documents
+    python -m simulation.generation.generate_documents
 
 Outputs:
-- `simulation/documents/<profile>/<name>.pdf` and `<name>.labels.json`
+- `simulation/datasets/documents/<profile>/<name>.pdf` and `<name>.labels.json`
   (ignored by Git: regenerate them on every machine);
-- `simulation/datasets/documents_manifest.json` (committed): files, routes, upload days,
+- `simulation/datasets/documents/documents_manifest.json` (committed): files, routes, upload days,
   labels, linked transactions and hashes.
 
 Text PDFs are written without external libraries and are byte-for-byte reproducible.
@@ -38,9 +38,9 @@ import io
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DATASET_DIR = ROOT / "simulation" / "datasets"
-DOCUMENTS_DIR = ROOT / "simulation" / "documents"
+ROOT = Path(__file__).resolve().parents[2]
+DATASET_DIR = ROOT / "simulation" / "datasets" / "documents"
+DOCUMENTS_DIR = DATASET_DIR
 MANIFEST = DATASET_DIR / "documents_manifest.json"
 FOOTER = "Documento sintetico per test - nessun dato reale"
 SIM_START = date(2026, 12, 1)
@@ -196,14 +196,14 @@ def select_documents(candidates: list[dict]) -> list[dict]:
 
 def build_manifest(documents: list[dict], hashes: dict[str, str]) -> dict:
     return {
-        "generated_by": "simulation/generate_documents.py",
-        "documents_dir": "simulation/documents",
+        "generated_by": "simulation/generation/generate_documents.py",
+        "documents_dir": "simulation/datasets/documents",
         "note": "Bills only. Labels come from the ledger (document_candidates.json), not from extraction. "
                 "route=text: selectable text layer; route=ocr: image-only scan; route=invalid: corrupt file. "
                 "Scan bytes depend on the PyMuPDF version.",
         "documents": [
-            {"file": f"simulation/documents/{d['profile_id']}/{d['name']}.pdf",
-             "labels_file": f"simulation/documents/{d['profile_id']}/{d['name']}.labels.json",
+            {"file": f"simulation/datasets/documents/{d['profile_id']}/{d['name']}.pdf",
+             "labels_file": f"simulation/datasets/documents/{d['profile_id']}/{d['name']}.labels.json",
              "profile_id": d["profile_id"], "route": d["route"], "case": d["case"],
              "upload_day": d["upload_day"], "review": d["case"] != "corrupt",
              "linked_transaction_id": d["transaction_id"], "labels": d["labels"],

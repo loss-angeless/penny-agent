@@ -1,7 +1,7 @@
 """Independent savings checks must detect missing, altered and duplicate actions."""
 import sqlite3
 
-from simulation.check_run import check_savings
+from simulation.evaluation.check_run import check_savings
 
 
 def test_savings_check_detects_missing_action_and_unexpected_transfer(tmp_path):

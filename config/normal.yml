@@ -11,5 +11,5 @@ paths:
 session:
   resume: null
 bank:
-  profile: simulation/datasets/profile_A_config.json
-  history: simulation/datasets/profile_A.csv
+  profile: simulation/datasets/profiles/profile_A_config.json
+  history: simulation/datasets/profiles/profile_A.csv

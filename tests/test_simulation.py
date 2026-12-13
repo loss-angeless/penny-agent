@@ -10,8 +10,8 @@ import yaml
 
 from penny.storage.db import PennyDB
 from penny.core.services import PennyService
-from simulation.runner import evaluate_document, run
-from simulation.output import _run_identity
+from simulation.runtime.runner import evaluate_document, run
+from simulation.runtime.output import _run_identity
 
 class SilentDecision:
     async def choose(self, candidates, day, stale, last_sync):
@@ -42,7 +42,7 @@ class SimulationTests(unittest.TestCase):
             config["paths"]["output"] = str(folder / "runs")
             config["simulation"]["duration_days"] = 1
             scenario = folder / "one_day.yml"
-            scenario.write_text(yaml.safe_dump({"profile": "A", "profile_file": str(ROOT / "simulation/datasets/profile_A_config.json"), "history_file": str(ROOT / "simulation/datasets/profile_A.json"), "events": [{"day": 1, "type": "message", "text": "/balance", "expected_balance_cents": 1293497}]}), encoding="utf-8")
+            scenario.write_text(yaml.safe_dump({"profile": "A", "profile_file": str(ROOT / "simulation/datasets/profiles/profile_A_config.json"), "history_file": str(ROOT / "simulation/datasets/profiles/profile_A.json"), "events": [{"day": 1, "type": "message", "text": "/balance", "expected_balance_cents": 1293497}]}), encoding="utf-8")
             config["simulation"]["scenario"] = str(scenario)
             config_path = folder / "config.yml"
             config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
@@ -99,8 +99,8 @@ class SimulationTests(unittest.TestCase):
             config["simulation"]["duration_days"] = 1
             scenario = folder / "outside.yml"
             scenario.write_text(yaml.safe_dump({
-                "profile": "A", "profile_file": str(ROOT / "simulation/datasets/profile_A_config.json"),
-                "history_file": str(ROOT / "simulation/datasets/profile_A.json"),
+                "profile": "A", "profile_file": str(ROOT / "simulation/datasets/profiles/profile_A_config.json"),
+                "history_file": str(ROOT / "simulation/datasets/profiles/profile_A.json"),
                 "events": [{"day": 2, "type": "message", "text": "/balance"}],
             }), encoding="utf-8")
             config["simulation"]["scenario"] = str(scenario)
@@ -160,8 +160,8 @@ class SimulationTests(unittest.TestCase):
                                "expected": str(labels), "review": True})
             events.append({"day": 7, "type": "message", "text": "check"})
             scenario = folder / "scenario.yml"
-            scenario.write_text(yaml.safe_dump({"profile": "A", "profile_file": str(ROOT / "simulation/datasets/profile_A_config.json"),
-                "history_file": str(ROOT / "simulation/datasets/profile_A.json"), "events": events}), encoding="utf-8")
+            scenario.write_text(yaml.safe_dump({"profile": "A", "profile_file": str(ROOT / "simulation/datasets/profiles/profile_A_config.json"),
+                "history_file": str(ROOT / "simulation/datasets/profiles/profile_A.json"), "events": events}), encoding="utf-8")
             config["simulation"]["scenario"] = str(scenario)
             config_file = folder / "config.yml"
             config_file.write_text(yaml.safe_dump(config), encoding="utf-8")
@@ -183,7 +183,7 @@ class SimulationTests(unittest.TestCase):
     def test_missing_pipeline_is_reported_and_profile_b_is_separate(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            profile = json.loads((ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8"))
+            profile = json.loads((ROOT / "simulation/datasets/profiles/profile_A_config.json").read_text(encoding="utf-8"))
             profile["profile"]["profile_id"] = "B"
             profile["account"]["account_id"] = "B"
             profile["account"]["profile_id"] = "B"
@@ -221,12 +221,12 @@ class SimulationTests(unittest.TestCase):
         db = PennyDB()
         self.addCleanup(db.close)
         db.initialize()
-        data = json.loads((ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8"))
+        data = json.loads((ROOT / "simulation/datasets/profiles/profile_A_config.json").read_text(encoding="utf-8"))
         with db.connection:
             db.connection.execute("INSERT INTO profiles VALUES (:profile_id,:name,:employment_type,:expected_monthly_income_cents)", data["profile"])
             db.connection.execute("INSERT INTO accounts VALUES (:account_id,:profile_id,:opening_balance_cents,:currency)", data["account"])
         service = PennyService(db, "A")
-        transactions = json.loads((ROOT / 'simulation/datasets/profile_A.json').read_text(encoding='utf-8'))
+        transactions = json.loads((ROOT / 'simulation/datasets/profiles/profile_A.json').read_text(encoding='utf-8'))
         cash = next(row for row in transactions if row['kind'] == 'expense')
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'cash.json'

@@ -18,10 +18,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from simulation.evaluate_questions import evaluate, summary  # noqa: E402
+from simulation.evaluation.evaluate_questions import evaluate, summary  # noqa: E402
 
-QUESTIONS = ROOT / "simulation" / "llm_questions.json"
-TRUTH = ROOT / "simulation" / "datasets" / "expected_results.json"
+QUESTIONS = ROOT / "simulation" / "evaluation" / "llm_questions.json"
+TRUTH = ROOT / "simulation" / "datasets" / "references" / "expected_results.json"
 DEFAULT_OUTPUT = ROOT / "docs" / "raw" / "report" / "assets" / "results_summary.json"
 
 

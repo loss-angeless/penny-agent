@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from simulation.check_run import check_proactive_delivery
+from simulation.evaluation.check_run import check_proactive_delivery
 
 
 @pytest.mark.parametrize('case', [

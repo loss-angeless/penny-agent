@@ -23,7 +23,7 @@ class DocumentReminderTests(unittest.TestCase):
         self.db = PennyDB(self.database)
         self.db.initialize()
         profile = json.loads(
-            (ROOT / "simulation/datasets/profile_A_config.json").read_text(encoding="utf-8")
+            (ROOT / "simulation/datasets/profiles/profile_A_config.json").read_text(encoding="utf-8")
         )
         self.db.create_profile(profile, profile["account"])
         self.profile_id = profile["profile"]["profile_id"]

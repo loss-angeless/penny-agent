@@ -52,6 +52,7 @@ conda activate penny-agent
 
 [environment.yml](environment.yml) installs Python 3.11, Tesseract and the project dependencies.
 Run the remaining commands from the repository root.
+The [configuration reference](config/example.yaml) explains the normal and simulation YAML settings.
 
 <details>
 <summary>Already have the penny-agent environment?</summary>

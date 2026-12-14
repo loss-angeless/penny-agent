@@ -42,6 +42,7 @@ class Savings:
         return command == '/savings' or (not command.startswith('/') and self.draft() is not None)
 
     async def handle(self, text, bank, day=None):
+        # The draft keeps the menu, amount and confirmation steps across messages.
         text = text.strip().lower()
         draft = self.draft()
         if text == '/savings':
@@ -108,6 +109,7 @@ class Savings:
                     self.set_draft('confirm', draft['direction'], draft['amount_cents'], draft['transfer_id'], draft['week'])
                 raise
             savings = await call_bank(bank, 'get_savings', {'account_id': self.account_id})
+            # Sync the bank's transfer history before clearing the pending action.
             self.db.import_savings_transfers(self.account_id, savings['transfers'])
             self.clear()
             return (f"Transfer completed. Bank balance: {money(result['account_balance_cents'])}. "

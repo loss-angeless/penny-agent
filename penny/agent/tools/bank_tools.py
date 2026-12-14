@@ -50,6 +50,7 @@ def bank_tools(db, session, account_id, clock, stale=None):
         For any question asking how much was spent or earned, use get_expense_report instead.
         Both dates are inclusive. For one day, pass only start_date. Use YYYY-MM-DD.
         """
+        # Users give inclusive dates, while the database expects an exclusive end.
         end = min(date.fromisoformat(end_date or start_date) + timedelta(days=1), clock["date"] + timedelta(days=1))
         start = date.fromisoformat(start_date)
         if start >= end:

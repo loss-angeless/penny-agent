@@ -16,6 +16,7 @@ def today():
 
 
 def cents(text):
+    # Use Decimal so we can reject fractions of a cent without float rounding.
     try:
         value = Decimal(text.replace(",", ".")) * 100
         if not value.is_finite() or value != value.to_integral_value():
@@ -43,6 +44,7 @@ class Wizard:
         return self.data["step"] == "done"
 
     async def message(self, text):
+        # Save the current step so setup can resume after a restart.
         text = text.strip()
         step = self.data["step"]
         if text in ("/start", "/help"):
@@ -95,6 +97,7 @@ class Wizard:
                 "employment_type": self.data["employment"], "expected_monthly_income_cents": self.data["income"]}}
 
     async def setup_revoloot(self):
+        # Create the session's mock bank once, then read it through MCP.
         bank_config = self.config["bank"]
         bank_path = self.session.path / "bank.db"
         profile_path = resolve(bank_config["profile"])
@@ -116,6 +119,7 @@ class Wizard:
                 rows = response.get("result")
                 if bank_account != account or not isinstance(rows, list):
                     raise ValueError("Bank data does not match the configured account")
+            # Suggest the most recent salary from the last year for confirmation.
             try:
                 history_start = today().replace(year=today().year - 1)
             except ValueError:

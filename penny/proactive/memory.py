@@ -6,6 +6,7 @@ from uuid import uuid4
 
 
 def wake_times(count):
+    # Spread the wakes between 09:00 and 21:00; a single wake is at 15:00.
     if type(count) is not int or not 1 <= count <= 5:
         raise ValueError('Wake count must be between 1 and 5')
     if count == 1:
@@ -48,6 +49,7 @@ class Autonomy:
         with self.db.connection:
             self.db.connection.execute('UPDATE autonomy_settings SET ' + ','.join(k + '=?' for k in values) + ' WHERE account_id=?', (*values.values(), self.account_id))
         if 'response_preference' in values:
+            # Keep a readable copy of the preference beside the database.
             db_path = self.db.connection.execute('PRAGMA database_list').fetchone()[2]
             if db_path:
                 path = Path(db_path).parent / 'preferences.md'

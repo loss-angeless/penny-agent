@@ -26,6 +26,7 @@ class PennyService:
         return {"type": "unsupported", "text": "The conversational agent is not connected yet."}
 
     def handle_file(self, path):
+        # Cash files and documents use different validation and storage paths.
         path = Path(path)
         if path.suffix.lower() in (".csv", ".json"):
             try:

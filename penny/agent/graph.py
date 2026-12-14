@@ -53,6 +53,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
     "set_response_preference",
     )
 
+    # Bind only the tools allowed for this graph and keep writes separate for checks.
     allowed = set(
         default_tools
         if allowed_tool_names is None
@@ -112,6 +113,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
         return evidence.current(state['messages'])[0].content.partition('\nUser message: ')[2]
 
     async def execute(state):
+        # Check the model's calls before the tool node can execute them.
         calls = state['messages'][-1].tool_calls
         turn = evidence.current(state['messages'])
         checks = list(state['guardrail_trace'])
@@ -144,6 +146,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
 
 
     async def check_input(state):
+        # Recent messages help the guardrail understand follow-up questions.
         previous = [str(m.content) for m in state["messages"][-5:-1]]
         result = await guard.classify("input", request(state), previous)
         return {"input_decision": result["decision"], "input_intent": result.get("intent", "unknown"),
@@ -207,6 +210,8 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             if action:
                 return {'messages': [AIMessage(content='', tool_calls=[
                     {'name': action, 'args': args, 'id': uuid4().hex}])]}
+
+        # Write results and tool errors use fixed replies instead of model guesses.
         if isinstance(turn[-1], ToolMessage):
             last = turn[-1]
             if last.name in WRITES:
@@ -276,6 +281,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
 
         if facts and isinstance(model, ChatOllama):
             try:
+                # The model selects fact keys; the output check expands their values.
                 draft = await evidence.select_facts(model, dict(request=request(state), style=preference), facts)
             except Exception as exc:
                 return {'messages': [AIMessage(content='')], 'guardrail_trace': [
@@ -305,6 +311,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
                                         {'phase': 'model', 'decision': 'unavailable', 'reason': error_code(exc)}]}
 
     async def check_output(state):
+        # Only facts from this turn can support a new personal-data answer.
         turn = evidence.current(state['messages'])
         final = turn[-1]
         trace = list(state['guardrail_trace'])
@@ -335,6 +342,8 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
                 text = final.content
         elif state.get('input_intent') == 'account_data' and not facts:
             result = {'decision': 'block', 'reason': 'missing_evidence'}
+
+            # Allow one read-only retry when there is no evidence yet.
             if (read_names and not state.get('recovery_attempts')
                     and not any(evidence.tool_failed(m) for m in turn)):
                 return {'guardrail_trace': [*trace, {'phase': 'output', **result}],
@@ -367,6 +376,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
                 except Exception as exc:
                     result = {'decision':'block', 'reason':error_code(exc)}
                     break
+        # If checks or recovery fail, return a safe response instead of the draft.
         if not text:
             text = localized(state, 'Non posso fornire questa risposta. Posso aiutarti con le tue finanze personali.',
                              'I cannot provide that response. Please ask about your personal finances.')
@@ -384,6 +394,7 @@ def build_graph(model_config, tools, model=None, guard_model=None, allowed_tool_
             return END
         return "tools" if tools_condition(state) == "tools" else "output_guard"
 
+    # Tool results go back to the model. Output recovery can also return there.
     graph = StateGraph(State)
     graph.add_node("input_guard", check_input)
     graph.add_node("model", call_model)

@@ -14,6 +14,7 @@ CLAIM = re.compile(r'(?i)\b(?:saved|scheduled|cancelled|updated|deleted|salvato|
 
 
 def current(messages):
+    # Evidence from an earlier user request must not support this answer.
     start = max(i for i, item in enumerate(messages) if isinstance(item, HumanMessage))
     return messages[start:]
 
@@ -22,6 +23,7 @@ def period(row):
     if 'period_end_inclusive' in row:
         return f"{row['period_start']} – {row['period_end_inclusive']}"
     if 'start' in row and 'end' in row:
+        # Storage uses an exclusive end; show the last included day instead.
         last = date.fromisoformat(row['end']) - timedelta(days=1)
         return f"{row['start']} – {last.isoformat()}"
     return row.get('month', '')
@@ -123,6 +125,7 @@ def empty_result(msg, data, args, request=''):
 
 
 def collect(messages):
+    # Turn successful tool results into labelled facts for the current turn.
     calls = {c['id']: c for m in messages for c in getattr(m, 'tool_calls', [])}
     facts = []
     request = str(messages[0].content).partition('\nUser message: ')[2] if messages else ''
@@ -141,6 +144,7 @@ def collect(messages):
 
 
 def write_receipt(msg):
+    # A successful write can get a fixed reply without asking the model to invent one.
     data = result_data(msg)
     if not isinstance(data, dict):
         return None
@@ -195,6 +199,7 @@ async def select_facts(model, context, facts, allow_comment=True):
 
 def render(draft, facts, *, require_reference=False):
     """Numbers and personal dates can only be inserted by expanding an entire labelled fact."""
+    # Keep model-written text separate from the values supplied by tools.
     rest = REFERENCE.sub('', draft)
     if not draft.strip() or INTERNAL.search(draft) or rule_check(draft) or CLAIM.search(rest):
         raise ValueError('unsafe_or_unsupported_claim')

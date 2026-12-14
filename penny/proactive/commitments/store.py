@@ -51,6 +51,8 @@ class Commitments:
         if kind == 'reminder' and not str(spec.get('description', '')).strip():
             raise ValueError('Reminder description is required')
         ident = ident or uuid4().hex
+
+        # Reusing the same ID is safe only when it describes the same commitment.
         with self.db.connection:
             existing = self.db.connection.execute('SELECT account_id,kind,payload FROM user_commitments WHERE id=?', (ident,)).fetchone()
             if existing:
@@ -59,6 +61,8 @@ class Commitments:
                 if clear_draft:
                     self.db.connection.execute('DELETE FROM commitment_drafts WHERE account_id=?', (self.account_id,))
                 return ident
+
+            # Replace the old commitment and save the new one in one transaction.
             if replace_id:
                 if replace_id.startswith('legacy-'):
                     result = self.db.connection.execute("UPDATE autonomy_reminders SET status='cancelled' WHERE reminder_id=? AND account_id=? AND status='pending'", (replace_id[7:], self.account_id))
@@ -75,6 +79,8 @@ class Commitments:
     def list(self):
         rows = self.db.connection.execute("SELECT * FROM user_commitments WHERE account_id=? AND status='active' ORDER BY rowid", (self.account_id,)).fetchall()
         items = [{**dict(row), 'payload': json.loads(row['payload'])} for row in rows]
+
+        # Older reminders still have their own table and remain visible here.
         if self.db.connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='autonomy_reminders'").fetchone():
             old = self.db.connection.execute("SELECT reminder_id,description,due_at FROM autonomy_reminders WHERE account_id=? AND status='pending'", (self.account_id,)).fetchall()
             items.extend({'id': 'legacy-' + row['reminder_id'], 'kind': 'reminder', 'payload': {'kind': 'reminder', 'description': row['description'], 'due_at': row['due_at']}} for row in old)
@@ -89,6 +95,7 @@ class Commitments:
         return bool(changed.rowcount)
 
     def due(self, now, budget_status):
+        # Build occurrences that can be handled at this wake.
         local_now = now.replace(tzinfo=None)
         results = []
         for item in self.list():
@@ -109,6 +116,7 @@ class Commitments:
                 if due > local_now:
                     continue
                 if kind == 'report':
+                    # After missed wakes, use the latest due occurrence, not every past one.
                     interval = spec['interval_days']
                     due += timedelta(days=((local_now - due).days // interval) * interval)
                 occurrence = due.isoformat()

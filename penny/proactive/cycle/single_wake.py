@@ -55,6 +55,7 @@ def finish_wake(action: str, references: list[str], comment: str, suggestion: st
 
 
 async def run_wake(owner, candidates, day, stale, last_sync, discoveries):
+    # Keep one trace of the model's choices, tool calls and final decision.
     items, trace, checks, facts, owners = list(candidates), [], [], [], []
     selected_area = None
     financial_area = None
@@ -62,18 +63,22 @@ async def run_wake(owner, candidates, day, stale, last_sync, discoveries):
     education_loaded = False
     skills_read = []
     diagnostic = {}
+
     def result(status, reason, **extra):
         return {'status': status, 'reason': reason, 'tool_trace': trace, 'checks': checks,
                 'discovery_summary': {'initial_candidates': len(candidates),
                     'discovered_candidates': len(items)-len(candidates), 'tool_calls': len(trace),
                     'skills_read': skills_read}, 'selection_diagnostics': diagnostic,
                 'discoveries': items[len(candidates):], **extra}
+
+    # Fact keys let the model select complete values instead of rewriting them.
     def register(fact, ident):
         for index, (existing, owner_id) in enumerate(zip(facts, owners)):
             if existing == fact and owner_id == ident:
                 return 'F' + str(index)
         facts.append(fact); owners.append(ident)
         return 'F' + str(len(facts) - 1)
+
     for item in candidates:
         for fact in evidence.lines(item['facts']):
             register(fact, item['event_id'])

@@ -15,6 +15,7 @@ from penny.storage.db import PennyDB
 
 
 def run_identity(instant):
+    # Use Rome time in the folder name and keep both timezones in metadata.
     if instant.tzinfo is None:
         raise ValueError("An aware timestamp is required")
 
@@ -70,6 +71,7 @@ class TelegramSession:
     def open(cls, output_root: Path, resume: str | None, account_id: str):
         output_root = output_root.resolve()
 
+        # A resumed session must stay inside the configured output folder.
         if resume:
             path = Path(resume)
             path = path.resolve() if path.is_absolute() else (output_root / path).resolve()
@@ -85,6 +87,7 @@ class TelegramSession:
         session.path.mkdir()
         session.uploads.mkdir()
 
+        # Each new session starts with its own empty Penny database.
         db = PennyDB(session.database)
         try:
             db.initialize()

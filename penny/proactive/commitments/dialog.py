@@ -25,6 +25,7 @@ class CommitmentDialog:
             (self.store.draft() is not None or (not rule_check(value) and bool(REQUEST.search(value)))))
 
     async def handle(self, text, day):
+        # Keep a draft until the user confirms or cancels the request.
         value = text.strip()
         draft = self.store.draft()
         if value.lower().startswith('/commitments'):
@@ -73,6 +74,7 @@ class CommitmentDialog:
                 if assessment['decision'] == 'clarify':
                     return 'Please clarify the personal-finance task.'
                 return 'I could not safely check this request. Please try again.'
+        # Send recent draft messages to the model to fill in missing details.
         messages = [*draft['messages'], value][-8:]
         fields = {
             'kind': {'type': 'string', 'enum': ['report', 'threshold', 'reminder', 'unknown']},

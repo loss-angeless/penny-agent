@@ -1,5 +1,5 @@
 """Schedule bank refresh, proactive wakes and delivery."""
-from datetime import datetime, timedelta, time
+from datetime import datetime, timedelta, time, timezone
 import asyncio
 import json
 
@@ -17,10 +17,12 @@ class CentralScheduler:
         self.decider = decider or ProactiveDecision(config['model'])
 
     async def sync(self, db, now):
+        # Return whether the ledger is stale and the last successful sync date.
         from penny.bank.client import connect_bank
         from penny.bank.sync import sync_transactions
         from revoloot.store import MockBankStore
         store = Autonomy(db, self.account_id)
+        # Sync bank transactions through yesterday.
         cutoff = now.date() - timedelta(days=1)
         try:
             bank_path = self.session.path / 'bank.db'
@@ -40,6 +42,7 @@ class CentralScheduler:
             return True, store.state()['last_sync_day']
 
     async def run(self):
+        # The bot starts this loop at launch; it waits for setup to finish.
         from zoneinfo import ZoneInfo
         from penny.proactive.memory import wake_times
         from penny.storage.db import PennyDB
@@ -62,6 +65,7 @@ class CentralScheduler:
                         else:
                             last = state['last_sync_day']
                             stale = not last or last < (now.date() - timedelta(days=1)).isoformat()
+                        # Check today's slots and allow a catch-up on session resume.
                         last_wake = datetime.fromisoformat(state['last_wake']) if state['last_wake'] else None
                         slots = [datetime.combine(now.date(), t, rome) for t in wake_times(state['wakes_per_day'])]
                         due = any(slot <= now and (last_wake is None or slot > last_wake) for slot in slots)
@@ -73,6 +77,7 @@ class CentralScheduler:
                             result = await engine.wake(now, stale, last)
                             with (self.session.path / 'proactive_events.jsonl').open('a', encoding='utf-8') as log:
                                 log.write(json.dumps({'time': now.isoformat(), **result}, ensure_ascii=False) + '\n')
+                        # Delivery is checked even when no new wake is due.
                         deliveries = await engine.deliver(now, lambda text: self.bot.send_message(chat_id=self.chat_id, text=text))
                         if deliveries:
                             with (self.session.path / 'proactive_events.jsonl').open('a', encoding='utf-8') as log:

@@ -37,6 +37,7 @@ def get_providers() -> tuple[EventProvider, ...]:
 
 
 def normalize_candidate(value, *, allow_legacy=False):
+    # Prefix provider IDs with their source so different providers do not clash.
     if not isinstance(value, dict) or not isinstance(value.get("event_id"), str) or not value["event_id"].strip() or not isinstance(value.get("facts"), dict):
         raise ValueError("Invalid candidate")
     source = value.get("source")
@@ -79,6 +80,7 @@ def discoveries(name, value, facts, today):
     a, b = value['period_a'], value['period_b']
     a_start, a_end = date.fromisoformat(a['start']), date.fromisoformat(a['end'])
     b_start, b_end = date.fromisoformat(b['start']), date.fromisoformat(b['end'])
+    # Only compare complete, non-overlapping periods of the same length.
     if not (a_start < a_end <= b_start < b_end <= date.fromisoformat(today)):
         return []
     if a_end - a_start != b_end - b_start:
@@ -120,6 +122,8 @@ class ProactiveDecision:
             facts = [f"Budget {spec['category']} has reached the requested {spec['threshold_pct']}% threshold for {item['occurrence']}; spent {money(b['spent_cents'])}, limit {money(b['limit_cents'])}."]
         elif kind == 'report':
             tools = {t.name: t for t in finance_tools(db, None, account_id, {'date': day})}
+
+            # A requested report ends on the day before its scheduled occurrence.
             end = date.fromisoformat(item['occurrence'][:10]) - timedelta(days=1)
             start = end - timedelta(days=item['payload']['report_days'] - 1)
             data = await tools['get_expense_report'].ainvoke({'start_date': start.isoformat(), 'end_date': end.isoformat()})
@@ -130,6 +134,7 @@ class ProactiveDecision:
             return {'status': 'error', 'reason': 'unsupported_commitment'}
         if not facts:
             return {'status': 'error', 'reason': 'missing_evidence'}
+        # Only queue a commitment after its selected facts pass the output check.
         checks = []
         context = {'request': 'Prepare the explicitly requested financial commitment'}
         try:

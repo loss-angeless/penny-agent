@@ -85,6 +85,7 @@ class CentralProactive(DeliveryMixin):
         return False
 
     async def wake(self, now, stale=False, last_sync=None, manual_candidates=()):
+        # One wake returns its decision and records anything queued for delivery.
         settings = self.store.state()
         if not settings['enabled']:
             return {'status': 'paused'}
@@ -123,6 +124,7 @@ class CentralProactive(DeliveryMixin):
                       'checks': prepared.get('checks', [])}
             self.store.record(now, result)
             return result
+        # With no due commitment, collect candidates from the registered providers.
         context = CheckContext(self.account_id, now.date(), self.database, stale, last_sync, stale)
         candidates, errors = [], []
         for provider in self.providers:
@@ -161,6 +163,7 @@ class CentralProactive(DeliveryMixin):
                     from penny.agent.tools.skills_tools import read_skill
                     from penny.core.dialogs.preferences import Preferences
                     budget = Preferences(self.db, self.account_id).state('budget')['enabled']
+                    # Give the model recent checks and messages to help avoid repeats.
                     history = self.store.history()
                     delivered = self.db.connection.execute(
                         "SELECT message FROM central_outbox WHERE account_id=? AND status='sent' ORDER BY rowid DESC LIMIT 15",
@@ -232,6 +235,7 @@ class CentralProactive(DeliveryMixin):
         if reminders:
             parts.append('Financial reminders:\n' + '\n'.join('- ' + item['description'] + ' (' + item['due_at'].replace('T', ' ') + ')' for item in reminders))
         ids = selected_ids + ['reminder:' + r['reminder_id'] for r in reminders]
+        # Reserve selected identities in the same transaction as the queue entry.
         with self.db.connection:
             if decision.get('status') in ('ready', 'skipped'):
                 for item in items:

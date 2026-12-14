@@ -6,6 +6,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 def load_config(path):
+    # Check the shared settings first, then the fields needed by each mode.
     with Path(path).open(encoding="utf-8") as f:
         config = yaml.safe_load(f)
     if not isinstance(config, dict) or config.get("mode") not in ("normal", "simulation"):
@@ -40,5 +41,6 @@ def load_config(path):
     return config
 
 def resolve(path):
+    # Config paths are relative to the project root unless already absolute.
     path = Path(path)
     return path if path.is_absolute() else ROOT / path

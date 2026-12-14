@@ -65,6 +65,7 @@ class TelegramHandlers:
         return chat is not None and str(chat.id) == self.authorized_chat_id and chat.type == "private"
 
     async def message(self, update, context):
+        # Ignore messages outside the one private chat configured for this bot.
         if not self.authorized(update):
             return
 
@@ -75,6 +76,7 @@ class TelegramHandlers:
         if text.strip().lower() == '/help':
             await update.effective_message.reply_text(MENU)
             return
+        # Finish setup before routing messages to dialogs or the agent.
         if self.config is not None:
             wizard = Wizard(self.session, self.account_id, self.config)
             if not wizard.done:
@@ -91,6 +93,7 @@ class TelegramHandlers:
                 from penny.proactive.commitments.dialog import CommitmentDialog
                 from penny.agent.guardrails import local_model
                 commitments = CommitmentDialog(db, self.account_id, local_model(self.config['model']) if self.config.get('model') else None)
+                # Block conflicting drafts so "confirm" reaches the right flow.
                 if review.state() and text.strip().lower() in ('/proactive', '/budget', '/savings'):
                     reply = 'Finish the current document review with confirm or cancel before changing settings.'
                 elif commitments.store.draft() and text.strip().lower() in ('/proactive', '/budget', '/income', '/savings'):
@@ -119,6 +122,7 @@ class TelegramHandlers:
             if reply is not None:
                 await update.effective_message.reply_text(reply)
                 return
+            # Questions and /balance go through the conversational graph.
             if not text.startswith("/") or text.strip() == "/balance":
                 question = "What is my current account balance?" if text.strip() == "/balance" else text
                 await update.effective_message.reply_text(await self.ask_agent(question, wizard))
@@ -133,6 +137,7 @@ class TelegramHandlers:
         await update.effective_message.reply_text(format_response(response))
 
     async def file(self, update, context):
+        # Telegram photos and uploaded documents arrive through different fields.
         if not self.authorized(update):
             return
 
@@ -164,6 +169,7 @@ class TelegramHandlers:
                         return
                 finally:
                     db.close()
+        # Keep a local copy for the shared document or cash-import service.
         destination = self.session.uploads / (uuid.uuid4().hex + suffix)
         telegram_file = await context.bot.get_file(file_id)
         await telegram_file.download_to_drive(custom_path=str(destination))
@@ -196,6 +202,7 @@ class TelegramHandlers:
         await update.effective_message.reply_text(format_response(response))
 
     async def ask_agent(self, text, wizard):
+        # Restore the conversation and build tools for this account and date.
         db = PennyDB(self.session.database)
         history_file = self.session.path / "conversation.json"
         history = messages_from_dict(json.loads(history_file.read_text(encoding="utf-8"))) if history_file.exists() else []
@@ -229,6 +236,7 @@ class TelegramHandlers:
                         raise FileNotFoundError('Bank database is missing')
                     mcp = await stack.enter_async_context(connect_bank(bank_path))
                 except (OSError, RuntimeError, ValueError, ExceptionGroup):
+                    # The local ledger can still answer, but the data may be stale.
                     warning = f"Bank unavailable; data may be out of date. Last sync: {last_sync or 'unknown'}."
                     return warning + "\n" + await answer(None, warning)
                 stale = not last_sync or last_sync < (clock['date'] - timedelta(days=1)).isoformat()

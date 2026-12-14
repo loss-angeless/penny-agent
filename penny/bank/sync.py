@@ -5,6 +5,7 @@ from penny.bank.client import call_bank
 
 
 async def sync_transactions(session, db, account_id: str, current_date: date):
+    # The bank uses an exclusive end date, so include current_date by adding a day.
     response = await call_bank(session, "get_transactions", {
         "account_id": account_id,
         "start_date": "0001-01-01",
@@ -20,6 +21,7 @@ async def sync_transactions(session, db, account_id: str, current_date: date):
     transfers = savings.get('transfers')
     if not isinstance(transfers, list):
         raise ValueError('The bank returned an invalid savings transfer list')
+    # Keep savings transfers on the same date boundary as the transactions.
     visible = []
     for row in transfers:
         try:
@@ -31,6 +33,7 @@ async def sync_transactions(session, db, account_id: str, current_date: date):
         if posted <= current_date:
             visible.append(row)
 
+    # The ledger handles duplicate transactions, so a sync can fetch the full history.
     imported = db.import_transactions(account_id, rows, "mock_bank")
     if imported["errors"]:
         raise ValueError(f"Bank synchronization failed: {imported['errors']}")

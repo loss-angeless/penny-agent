@@ -5,6 +5,7 @@ import json
 
 class DeliveryMixin:
     def _obsolete_document_events(self, event_ids, current_date):
+        # A bill may have changed, been paid or expired while its message was queued.
         profile_id = self.db.get_account_info(self.account_id)['profile_id']
         obsolete = {}
         for event_id in event_ids:
@@ -26,6 +27,7 @@ class DeliveryMixin:
         return obsolete
 
     async def deliver(self, now, send):
+        # Return delivery results for queued messages that can be sent now.
         if not self.store.state()['enabled']:
             return []
         utc = now.astimezone(timezone.utc)
@@ -146,9 +148,11 @@ class DeliveryMixin:
                     continue
             with self.db.connection:
                 self.db.connection.execute("UPDATE central_outbox SET status='in_flight',attempts=attempts+1,next_attempt_at=?,possibly_sent=CASE WHEN status='in_flight' THEN 1 ELSE possibly_sent END WHERE id=?", ((utc + timedelta(seconds=120)).isoformat(), row['id']))
+            # Once an attempt starts, an error may mean Telegram got the message.
             try:
                 await send(message)
             except Exception as exc:
+                # Keep the outcome uncertain rather than automatically sending twice.
                 status = 'uncertain'
                 with self.db.connection:
                     self.db.connection.execute('UPDATE central_outbox SET status=?,next_attempt_at=?,possibly_sent=1 WHERE id=?', (status, (utc + timedelta(seconds=30)).isoformat(), row['id']))

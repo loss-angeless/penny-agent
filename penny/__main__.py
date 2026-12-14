@@ -12,6 +12,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         config = load_config(args.config)
+
+        # Both modes share the config format, but start different entry points.
         if config["mode"] == "simulation":
             from simulation.runtime.runner import run
         else:

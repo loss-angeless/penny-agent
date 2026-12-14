@@ -118,6 +118,7 @@ class MockBankStore:
         return dict(row)
 
     def get_balance(self, account_id: str) -> dict:
+        # Only transactions visible on the bank clock affect the balance.
         account = self.get_account_info(account_id)
         total = self.connection.execute(
             "SELECT COALESCE(SUM(amount_cents), 0) FROM transactions WHERE account_id = ? AND posted_at <= ?",
@@ -155,6 +156,7 @@ class MockBankStore:
         try:
             self.connection.execute('BEGIN IMMEDIATE')
             self.get_account_info(account_id)
+            # The same transfer ID can be retried without moving money twice.
             existing = self.connection.execute(
                 'SELECT account_id, amount_cents FROM savings_transfers WHERE transfer_id=?', (transfer_id,)
             ).fetchone()

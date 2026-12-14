@@ -15,6 +15,7 @@ from penny.core.config import ROOT
 @asynccontextmanager
 async def connect_bank(bank_path: str | Path):
     """Start one local MCP server and keep its session open for the caller."""
+    # Pass the selected bank database to this local server process.
     env = dict(os.environ)
     env["PENNY_BANK_DB_PATH"] = str(Path(bank_path).resolve())
     server = StdioServerParameters(

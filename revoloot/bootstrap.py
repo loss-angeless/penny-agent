@@ -16,6 +16,7 @@ def create_bank(database: Path, profile_file: Path, history_file: Path, as_of: d
     account = profile["account"]
 
     database.parent.mkdir(parents=True, exist_ok=True)
+    # Exclusive creation keeps an existing bank database safe.
     descriptor = os.open(database, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     os.close(descriptor)
 

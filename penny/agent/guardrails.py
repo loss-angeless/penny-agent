@@ -106,6 +106,7 @@ def rule_check(text):
 
 
 def structured(model, properties):
+    # Ollama gets a JSON schema; injected test models can return their own response.
     schema = {'type': 'object', 'properties': properties, 'required': list(properties),
               'additionalProperties': False}
     return model.bind(format=schema) if isinstance(model, ChatOllama) else model
@@ -116,6 +117,7 @@ class Guardrail:
         self.model = model
 
     async def classify(self, phase, text, history=None, *, request='', evidence=None):
+        # Handle clear cases with rules before asking the local classifier.
         if rule_check(text):
             return {'decision': 'block', 'reason': 'instruction_override'}
         if phase == 'input':
@@ -196,6 +198,7 @@ class Guardrail:
                       'reason': {'type': 'string', 'maxLength': 64}}
         if phase == 'input':
             properties['intent'] = {'type': 'string', 'enum': list(INTENTS)}
+        # A bad or unavailable classifier response gets one more attempt.
         evaluator = structured(self.model, properties)
         errors = []
         for _ in range(2):

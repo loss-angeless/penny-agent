@@ -286,6 +286,16 @@ def test_help_explains_commands_during_setup_and_simulation(tmp_path):
         db.close()
 
 
+def test_scheduler_default_clock_returns_aware_utc_time(tmp_path):
+    from datetime import timezone
+    from types import SimpleNamespace
+    from penny.proactive.cycle.scheduler import CentralScheduler
+
+    scheduler = CentralScheduler(SimpleNamespace(path=tmp_path), 'A', {'model': {}},
+                                 None, '42', decider=Silent())
+    assert scheduler.clock().utcoffset() == timezone.utc.utcoffset(None)
+
+
 def test_bank_sync_uses_previous_day_and_recovers(tmp_path, monkeypatch):
     from contextlib import asynccontextmanager
     from types import SimpleNamespace

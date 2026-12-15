@@ -124,6 +124,7 @@ def _dates(value: str) -> list[str]:
 
 
 def _field_date(lines: list[str], labels: tuple[str, ...], excluded: tuple[str, ...] = ()) -> tuple[str | None, bool]:
+    """Return a date only when matching labelled lines yield one unambiguous value."""
     candidates = []
     for line in lines:
         normalized = _normalize(line)
@@ -165,6 +166,7 @@ def _money_to_cents(value: str) -> int | None:
 
 
 def _extract_amount(lines: list[str]) -> tuple[int | None, bool]:
+    """Use labelled totals only; multiple values are reported as ambiguous."""
     candidate_values = []
     for line in lines:
         normalized = _normalize(line)
@@ -253,6 +255,7 @@ def extract_fields(text: str, document_type: str | None = None) -> dict:
     """Extract conservative, structured document fields without guessing values.
 
     Dates in DD/MM/YYYY form are interpreted using the Italian/European convention.
+    Missing or conflicting values are left unresolved rather than guessed.
     The returned billing period fields retain the names used by Penny's simulation
     data; document identity and source-file metadata belong to the ingestion layer.
     """

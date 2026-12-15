@@ -18,6 +18,7 @@ class DocumentReminderProvider:
         self.days = days
 
     async def collect(self, context: CheckContext) -> list[dict[str, Any]]:
+        """Create shared-cycle candidates at the 7-, 3- and 1-day bill milestones."""
         db = PennyDB(context.database)
         try:
             profile_id = db.get_account_info(context.account_id)["profile_id"]
@@ -43,6 +44,7 @@ class DocumentReminderProvider:
             document_id = document["document_id"]
             due_date = date.fromisoformat(document["due_date"])
             days_until_due = (due_date - context.current_date).days
+            # If earlier milestones were missed, use the closest one now due.
             stage_days = next(
                 (stage for stage in (1, 3, 7)
                  if days_until_due <= stage <= self.days),

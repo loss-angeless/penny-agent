@@ -12,6 +12,7 @@ TESSDATA_URL = "https://raw.githubusercontent.com/tesseract-ocr/tessdata/main"
 
 
 def _download_model(language: str, destination: Path) -> None:
+    """Download to a temporary sibling and replace the target only when complete."""
     temporary_path = None
     try:
         with NamedTemporaryFile(
@@ -33,6 +34,7 @@ def _download_model(language: str, destination: Path) -> None:
 
 
 def setup_tessdata(tessdata_dir: Path = TESSDATA_DIR) -> None:
+    """Install missing non-empty language models without replacing valid ones."""
     tessdata_dir.mkdir(parents=True, exist_ok=True)
     for language in LANGUAGES:
         model_path = tessdata_dir / f"{language}.traineddata"

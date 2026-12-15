@@ -17,7 +17,8 @@ _ALIASES = {
 }
 
 def resolve_category(category: str, categories: Mapping[str, str]) -> str | None:
-    """Resolve an English or shared Italian category name to an available code."""
+    """Resolve an English or shared Italian alias to a code enabled by the profile."""
+    # Return the configured spelling, not the alias spelling supplied by OCR.
     aliases = _ALIASES.get(category.casefold(), {category.casefold()})
     for available in categories:
         if available.casefold() in aliases:

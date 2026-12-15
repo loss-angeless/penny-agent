@@ -68,6 +68,7 @@ def get_upcoming_document_deadlines(
         raise ValueError("days must be a non-negative integer")
     end = start + timedelta(days=days)
 
+    # A document with review state is actionable only after confirmation.
     upcoming = []
     for document in documents:
         if not _is_available(document):

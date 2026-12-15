@@ -63,6 +63,7 @@ def extract_text(path: str | Path) -> str:
     if not any(not page for page in pages):
         return "\n\n".join(pages).strip()
 
+    # Prefer embedded text page by page, using OCR only where it is missing.
     ocr_pages = _extract_pdf_with_ocr(pdf_path)
     if len(ocr_pages) != len(pages):
         raise RuntimeError(f"OCR page count did not match PDF '{pdf_path}'")
@@ -72,6 +73,7 @@ def extract_text(path: str | Path) -> str:
 
 
 def _extract_pdf_with_ocr(pdf_path: Path) -> list[str]:
+    """Render each PDF page to an image and recognize its Italian/English text."""
     fitz = _optional_module("pymupdf")
     Image = _optional_module("PIL.Image")
     _configure_tessdata()

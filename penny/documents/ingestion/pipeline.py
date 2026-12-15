@@ -24,6 +24,7 @@ class DocumentPipeline:
         self.profile_id = profile_id
 
     def propose(self, path, profile_id):
+        """Extract a proposal, reusing file-hash matches instead of duplicating records."""
         if self.profile_id is not None and profile_id != self.profile_id:
             raise ValueError('Document profile does not match the session')
         path = Path(path)
@@ -62,6 +63,7 @@ class DocumentPipeline:
                 'fields': fields, 'needs_confirmation': True}
 
     def confirm(self, document_id, corrections, profile_id=None):
+        """Validate user corrections and atomically confirm a pending document."""
         profile_id = profile_id or self.profile_id
         row = self.db.get_document(document_id)
         if row is None or (profile_id is not None and row['profile_id'] != profile_id):
@@ -85,6 +87,7 @@ class DocumentPipeline:
         return {'type': 'document_confirmed', 'document_id': document_id, 'fields': {key: row[key] for key in EDITABLE_FIELDS}}
 
     def reject(self, document_id, profile_id):
+        """Reject only a pending document owned by the requested profile."""
         with self.db.connection:
             result = self.db.connection.execute(
                 "UPDATE documents SET status='rejected' WHERE document_id=? AND profile_id=? AND status='pending_review'",

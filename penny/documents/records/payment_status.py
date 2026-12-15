@@ -38,6 +38,7 @@ DATE_LIKE = re.compile(r"\b\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}\b")
 
 
 def _referenced_due_date(text):
+    """Parse an explicitly labelled due date; a missing year stays optional."""
     match = DEADLINE_DATE.search(text)
     if not match:
         if DEADLINE_MARKER.search(text) or DATE_LIKE.search(text):
@@ -66,6 +67,7 @@ def _referenced_due_date(text):
 
 
 def record_bill_payment_status(db, profile_id, document_id, payment_status):
+    """Update only a confirmed bill belonging to this profile, in one transaction."""
     if not isinstance(document_id, str) or not document_id.strip():
         return {"error": "invalid_document_id"}
     if payment_status not in ("paid", "unpaid"):
@@ -92,6 +94,11 @@ def record_bill_payment_status(db, profile_id, document_id, payment_status):
 
 
 def record_bill_payment_status_by_reference(db, profile_id, reference, payment_status):
+    """Resolve a clear bill reference; refuse missing or ambiguous matches safely.
+
+    Service, vendor and any explicitly stated due date narrow the candidate set.
+    The status is changed only when exactly one confirmed bill remains.
+    """
     if not isinstance(reference, str) or not reference.strip() or len(reference) > 500:
         return {"error": "bill_reference_required"}
     if payment_status not in ("paid", "unpaid"):

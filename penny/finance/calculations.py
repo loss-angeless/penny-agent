@@ -9,12 +9,16 @@ def compute_expense_report(
 ) -> dict:
     """Compute financial totals for the period [start_date, end_date)."""
 
+    # Monetary values are stored as integer cents.
     income = spent = withdrawals = count = 0
 
+    # Missing dictionary keys are automatically initialized to zero.
     spent_by_category = defaultdict(int)
     income_by_category = defaultdict(int)
 
     for tx in transactions:
+
+        # Include the starting date and exclude the ending date.
         if not start_date <= tx["posted_at"] < end_date:
             continue
 
@@ -22,21 +26,27 @@ def compute_expense_report(
         kind = tx["kind"]
         count += 1
 
+        # Income increases the total available money.
         if kind == "income":
             category = tx.get("category") or "other_income"
             income += amount
             income_by_category[category] += amount
 
+        # Expenses are negative and refunds are positive.
+        # Subtracting both produces the correct net spending.
         elif kind in ("expense", "refund"):
             category = tx.get("category") or "other"
             spent -= amount
             spent_by_category[category] -= amount
 
+        # Track cash withdrawals separately from spending.
         elif kind == "withdrawal":
             withdrawals -= amount
+
         else:
             raise ValueError(f"Unknown transaction kind: {kind}")
 
+    # Return structured results rather than natural-language text.
     return {
         "start": start_date,
         "end": end_date,

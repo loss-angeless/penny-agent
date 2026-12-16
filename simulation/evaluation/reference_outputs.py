@@ -112,6 +112,7 @@ def balance(opening_cents: int, transactions: Iterable[dict], before: str | None
 
 
 def reached_thresholds(spent: int, limit: int, thresholds: Iterable[int]) -> list[int]:
+    # Compare spent*100 with limit*t instead of a float percentage, so 80% is exact.
     return [t for t in sorted(thresholds) if spent * 100 >= limit * t]
 
 
@@ -312,6 +313,7 @@ class Timeline:
         self.cutoff: dict[int, date] = {}
         cutoff = self.start - timedelta(days=1)       # the history is loaded before day 1
         for day in range(1, self.days + 1):
+            # On an outage day the sync fails, so Penny keeps the data of the day before.
             if day not in self.outages:
                 cutoff = self.date(day) - timedelta(days=1)
             self.cutoff[day] = cutoff
@@ -353,6 +355,7 @@ class Timeline:
         return {k: bill["labels"][k] for k in ("vendor", "service_type", "amount_cents", "due_date")}
 
     def checkpoint(self, day: int) -> dict:
+        """What Penny should be able to answer on that day: balance, month so far, budgets, next bill."""
         month = self.date(day).isoformat()[:7]
         start, end = month_bounds(month)
         visible = self.visible(day)
@@ -389,6 +392,7 @@ class Timeline:
         return offered, missed
 
     def months(self) -> dict:
+        """Totals of each simulated month, complete and as Penny sees them on the last day."""
         everything = self.timeline + self.cash
         result = {}
         end_date = (self.start + timedelta(days=self.days)).isoformat()
@@ -430,6 +434,7 @@ def proactive_schedule(profile_id: str, config: dict, plan: dict) -> dict[int, d
 
 
 def expected_reminders(profile_id: str, questions: list[dict], schedule: dict[int, dict], start: date) -> list[dict]:
+    """Each reminder goes out at the first wake at or after its due time, skipping paused or offline days."""
     result = []
     for question in questions:
         tool = question.get("simulated_tool") or {}
@@ -455,8 +460,10 @@ def expected_reminders(profile_id: str, questions: list[dict], schedule: dict[in
 
 def timeline_results(profile_id: str, config: dict, history: list[dict], timeline: list[dict],
                      uploads: list[dict], bills: list[dict], plan: dict, questions: list[dict]) -> dict:
+    """Ground truth of one profile's 90 days, read later by build_scenarios and check_run."""
     cash, outcomes = cash_imports(profile_id, uploads)
     view = Timeline(profile_id, config, history, timeline, cash, bills, plan)
+    # Checkpoints only on days with a balance check, an upload or a question, not on all 90.
     days = set(plan["extra_checkpoint_days"]) | set(plan["profiles"][profile_id]["balance_check_days"])
     days |= {u["day"] for u in uploads if u["profile_id"] == profile_id}
     days |= {q["day"] for q in questions if q["profile"] == profile_id and q.get("day")}

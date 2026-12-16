@@ -44,6 +44,7 @@ def day_of(posted_at: str, start: str) -> int:
 
 def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifest: dict | None = None,
                  plan: dict | None = None) -> dict:
+    """Collect every event of one profile, attach the expected values and sort them by day."""
     manifest = read_json(DOCUMENTS_MANIFEST) if manifest is None else manifest
     plan = read_json(PLAN_FILE) if plan is None else plan
     truth = expected["profiles"][profile_id]["timeline"]
@@ -52,6 +53,7 @@ def scenario_for(profile_id: str, expected: dict, questions: list[dict], manifes
     events: list[tuple[int, str, dict]] = []   # (day, order key, event)
 
     def add(day: int, key: str, event: dict) -> None:
+        # The key decides the order inside a day (see ORDER), e.g. outages before transactions.
         if not 1 <= day <= plan["duration_days"]:
             raise ValueError(f"Profile {profile_id}: event outside days 1-{plan['duration_days']}: {event}")
         events.append((day, key, {"day": day, **event}))

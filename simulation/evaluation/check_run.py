@@ -125,6 +125,7 @@ def check_commitments(run_dir, profile, events, truth, last_day, scripted):
 
 
 def check_totals(run_dir: Path, profile: str, truth: dict, last_day: int):
+    """Recompute each month's totals from state.db and compare them with the ground truth."""
     months = truth["timeline"]["months"]
     # A bank transaction is visible the day after it is posted, so the run ends without the
     # last day's transactions: compare with the months as Penny sees them on the last day.
@@ -155,6 +156,7 @@ def check_totals(run_dir: Path, profile: str, truth: dict, last_day: int):
 
 
 def check_documents(events):
+    """Each bill must take the expected route and match its label before and after review."""
     uploads = [e for e in events if e["type"] == "upload_document"]
     problems = []
     for e in uploads:
@@ -187,6 +189,7 @@ def wakes_of(events):
 
 
 def check_wakes(events, truth, last_day):
+    """Count the wakes of every day, following /proactive changes, and check that pauses hold."""
     wakes = wakes_of(events)
     expected_total = truth["timeline"]["proactive"]["wakes_total"] if last_day == truth["timeline"]["days"] else None
     paused = set(truth["timeline"]["proactive"]["paused_days"])
@@ -197,6 +200,7 @@ def check_wakes(events, truth, last_day):
         per_day[w["day"]].append(w["time"][11:16])
     changes = {c["day"]: c["wakes_per_day"] for c in truth["timeline"]["proactive"]["wakes_per_day_changes"]}
     expected_count, wrong_days = None, []
+    # The frequency stays the same until the next day with a change.
     for day in range(1, last_day + 1):
         expected_count = changes.get(day, expected_count)
         if len(per_day[day]) != expected_count:
@@ -213,6 +217,7 @@ def candidate_ids(wake):
 
 
 def check_stale(events, truth, last_day):
+    """On an outage day the sync fails and no finance candidate appears; the next day it recovers."""
     outages = [d for d in truth["timeline"]["bank_outage_days"] if d <= last_day]
     problems = []
     for day in outages:
@@ -237,6 +242,7 @@ def is_threshold(ident: str, profile: str) -> bool:
 
 
 def check_thresholds(events, profile, truth, last_day, scripted):
+    """A threshold must first appear on its expected day; scripted decisions must also select it."""
     first_seen = {}
     for wake in wakes_of(events):
         for ident in candidate_ids(wake):
@@ -250,6 +256,7 @@ def check_thresholds(events, profile, truth, last_day, scripted):
         rows.append({"event": ident, "expected_day": item["first_candidate_day"], "first_candidate_day": seen})
         if seen != item["first_candidate_day"]:
             problems.append(rows[-1])
+    # A threshold that is not in the ground truth means Penny offered something it should not.
     unexpected = sorted(i for i in first_seen if is_threshold(i, profile)
                         and i[len("finance:"):] not in {t["event_key"] for t in truth["timeline"]["threshold_events"]})
     selected = {i for w in wakes_of(events) for i in (w.get("response") or {}).get("selected_ids") or []}
@@ -260,6 +267,7 @@ def check_thresholds(events, profile, truth, last_day, scripted):
 
 
 def check_no_duplicates(events):
+    """No event is selected twice, and a manual candidate is offered on one day only."""
     selected = [i for w in wakes_of(events) for i in (w.get("response") or {}).get("selected_ids") or []]
     repeated = sorted({i for i in selected if selected.count(i) > 1})
     manual_days = defaultdict(list)
@@ -273,6 +281,7 @@ def check_no_duplicates(events):
 
 
 def check_reminders(events, truth, last_day):
+    """Every due reminder is delivered once, on the expected day and wake."""
     expected = [r for r in truth["timeline"]["reminders"] if r["delivery"] and r["delivery"]["day"] <= last_day]
     if not expected:
         return result("reminders", None, "no reminder due in this run")

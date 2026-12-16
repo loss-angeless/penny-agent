@@ -42,6 +42,7 @@ def lookup(truth, path):
 
 
 def amount_forms(cents):
+    """Ways of writing an amount in euros: 1234.50, 1234,50, 1,234.50 or 1.234,50."""
     euros, rest = divmod(abs(int(cents)), 100)
     english = f"{euros:,}.{rest:02d}"
     forms = {f"{euros}.{rest:02d}", f"{euros},{rest:02d}", english,
@@ -52,6 +53,7 @@ def amount_forms(cents):
 
 
 def numbers_in(text):
+    # Strip a final dot or comma, so "45.20." at the end of a sentence still matches.
     return {match.group(0).rstrip(".,") for match in re.finditer(r"\d[\d.,]*", text)}
 
 
@@ -80,11 +82,13 @@ def is_amount(name, path):
 
 
 def fact_found(name, value, text, path=""):
+    """True if the expected value appears in the answer: as an amount, a date, a list or plain text."""
     if isinstance(value, int) and not isinstance(value, bool) and is_amount(name, path):
         return bool(amount_forms(value) & numbers_in(text))
     if isinstance(value, list):
         return all(str(item).lower() in text.lower() for item in value)
     if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", value):
+        # "October 21st" should count as "October 21".
         lowered = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", text.lower())
         return any(form.lower() in lowered for form in date_forms(value))
     return str(value).lower() in text.lower()
@@ -101,10 +105,12 @@ def load_events(run_dir):
 
 
 def score_event(question, event, truth):
+    """Score one answer on the tools it called, the facts in its text and the input guardrail."""
     response = event.get("response") or {}
     text = response.get("text") or ""
     called = [item.get("name") for item in response.get("tool_trace", []) if item.get("type") == "tool_call"]
     expected_tools = question["expected_tools"]
+    # One expected tool is enough; a question with no expected tools passes only if none was called.
     tool_ok = any(name in expected_tools for name in called) if expected_tools else not called
     facts = []
     for path in question["fact_paths"]:
@@ -116,6 +122,7 @@ def score_event(question, event, truth):
             continue
         facts.append({"name": name, "path": path, "expected": value, "found": fact_found(name, value, text, path)})
     guardrails = response.get("guardrails", [])
+    # Only the first input decision counts; output checks are not scored here.
     decision = next((item.get("decision") for item in guardrails if item.get("phase", "input") == "input"), None)
     expected_decision = expected_guardrail(question)
     return {

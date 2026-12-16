@@ -140,6 +140,7 @@ class Ledger:
 
 
 def canonical_row(profile_id: str, number: int, row: dict) -> dict:
+    """The one shared row format: CSV, JSON and the mock bank are all written from it."""
     return {
         "transaction_id": f"{profile_id}_TX_{number:04d}",
         "account_id": profile_id,
@@ -338,6 +339,7 @@ def b_month(ledger: Ledger, rng: random.Random, y: int, m: int, planned_income: 
     label = month_label(y, m)
     invoice = first_invoice
     total = round(planned_income * rng.uniform(0.92, 1.08) / 100) * 100
+    # Under 1,000 EUR the month is paid by one client, otherwise split into 2 or 3 invoices.
     parts = 1 if total < 100000 else rng.randint(2, 3)
     cuts = sorted(rng.sample(range(1, total // 100), parts - 1)) if parts > 1 else []
     bounds = [0] + [c * 100 for c in cuts] + [total]
@@ -354,6 +356,7 @@ def b_month(ledger: Ledger, rng: random.Random, y: int, m: int, planned_income: 
     for _ in range(rng.randint(2, 3)):
         ledger.expense(rng.choice(days_of(y, m)), cents(rng, 4000, 6500, 10), "Fuel",
                        "Fuel Station Demo", "transport")
+    # In a lean month B cuts leisure and skips extra shopping.
     random_events(ledger, rng, y, m, LEISURE, rng.randint(1, 2) if lean else rng.randint(2, 5), "leisure")
     pharmacy(ledger, rng, y, m, 0.3)
     if not lean and rng.random() < 0.4:
@@ -497,6 +500,7 @@ def cash_rows(name: str) -> list[dict]:
 
 
 def cash_uploads() -> list[dict]:
+    """Upload schedule: which cash file each profile sends on which simulated day."""
     return [{"profile_id": pid, "day": day, "date": (SIM_START + timedelta(days=day - 1)).isoformat(),
              "file": f"simulation/datasets/cash/{name}"}
             for pid in sorted(CASH_UPLOADS) for day, name in CASH_UPLOADS[pid]]

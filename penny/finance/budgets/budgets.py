@@ -11,12 +11,15 @@ def propose_budget(
 ) -> dict:
     """Propose an allocation based on monthly spending history."""
 
+    # Reject invalid negative inputs before computing an allocation.
     if income_cents < 0 or any(v < 0 for v in fixed_expenses.values()):
         raise ValueError("Negative income or fixed expenses")
 
+    # Reserve fixed expenses first; the remaining income funds discretionary categories.
     allocations = dict(fixed_expenses)
     available = income_cents - sum(allocations.values())
 
+    # Only positive historical spending in non-fixed categories provides a weight.
     weights = {
         category: amount
         for category, amount in history.items()
@@ -25,9 +28,11 @@ def propose_budget(
 
     total_weight = sum(weights.values())
 
+    # Allocate the remainder proportionally when usable spending history exists.
     if available > 0 and total_weight > 0:
         remainders = {}
 
+        # Largest remainder method: divide in integer cents, retaining the fractional remainder.
         for category, weight in weights.items():
             amount, remainder = divmod(
                 available * weight, total_weight
@@ -38,14 +43,17 @@ def propose_budget(
         # Distribute leftover cents deterministically.
         leftover = income_cents - sum(allocations.values())
 
+        # Order by decreasing remainder, then category name for deterministic tie-breaking.
         ordered = sorted(
             remainders,
             key=lambda c: (-remainders[c], c),
         )
 
+        # Distribute one cent per highest remainder so rounding does not lose available money.
         for category in ordered[:leftover]:
             allocations[category] += 1
 
+    # Without usable weights, leftover income stays unallocated; a shortfall is explicit.
     allocated = sum(allocations.values())
 
     return {
@@ -68,9 +76,11 @@ def budget_status(
 ) -> list[dict]:
     """Monitor approved budgets for a YYYY-MM period."""
 
+    # The warning threshold must be positive and strictly lower than the critical one.
     if not 0 < warning_pct < critical_pct:
         raise ValueError("Invalid thresholds")
 
+    # Build the monthly half-open interval, including the December-to-January rollover.
     start = date.fromisoformat(f"{period}-01")
 
     if start.month == 12:
@@ -78,6 +88,7 @@ def budget_status(
     else:
         end = date(start.year, start.month + 1, 1)
 
+    # Reuse net category spending, including refunds, for budget monitoring.
     spending = group_expenses_by_category(
         transactions,
         start.isoformat(),
@@ -86,6 +97,7 @@ def budget_status(
 
     results = []
 
+    # Only approved allocations belonging to the requested month are evaluated.
     for budget in budgets:
         if budget["month"] != period:
             continue
@@ -94,8 +106,10 @@ def budget_status(
         limit = budget["limit_cents"]
         spent = spending.get(category, 0)
 
+        # Use exact integer comparisons for decisions; the percentage below is for display.
         reached = reached_thresholds(spent, limit, warning_pct, critical_pct)
 
+        # Critical takes precedence if both thresholds have been reached.
         if critical_pct in reached:
             level = "critical"
         elif warning_pct in reached:
@@ -103,6 +117,7 @@ def budget_status(
         else:
             level = "ok"
 
+        # A negative remaining amount represents overspending; a zero limit has no usage ratio.
         results.append({
             "profile_id": budget["profile_id"],
             "month": period,

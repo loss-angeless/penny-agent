@@ -6,10 +6,12 @@ import json
 class DeliveryMixin:
     def _obsolete_document_events(self, event_ids, current_date):
         # A bill may have changed, been paid or expired while its message was queued.
+        # Revalidate against the current profile before sending a previously queued bill alert.
         profile_id = self.db.get_account_info(self.account_id)['profile_id']
         obsolete = {}
         for event_id in event_ids:
             parts = event_id.split(':')
+            # Only document deadline identities carry the document and date needed for this check.
             if len(parts) != 5 or parts[:2] != ['documents', 'deadline']:
                 continue
             _, _, document_id, due_date, _ = parts
@@ -30,10 +32,13 @@ class DeliveryMixin:
         # Return delivery results for queued messages that can be sent now.
         if not self.store.state()['enabled']:
             return []
+        # Use UTC timestamps for persistent delivery scheduling.
         utc = now.astimezone(timezone.utc)
+        # A previous in-flight attempt may already have reached Telegram; avoid blind retries.
         with self.db.connection:
             self.db.connection.execute("UPDATE central_outbox SET status='uncertain',possibly_sent=1 WHERE account_id=? AND status='in_flight'", (self.account_id,))
             self.db.connection.execute("UPDATE central_outbox SET status='uncertain' WHERE account_id=? AND status='retry' AND possibly_sent=1", (self.account_id,))
+        # Select eligible pending or retry rows, respecting their retry time and attempt limit.
         rows = self.db.connection.execute("SELECT * FROM central_outbox WHERE account_id=? AND status IN ('pending','retry') AND attempts<3 AND (next_attempt_at IS NULL OR next_attempt_at<=?) ORDER BY rowid", (self.account_id, utc.isoformat())).fetchall()
         results = []
         for row in rows:
@@ -67,6 +72,7 @@ class DeliveryMixin:
                         self.db.connection.execute("DELETE FROM central_handled WHERE account_id=? AND event_id=? AND status='reserved'", (self.account_id, 'reminder:' + ident))
                 results.append({'id': row['id'], 'status': 'cancelled', 'reason': 'legacy_report_disabled'})
                 continue
+            # Recheck user consent: commitments can be cancelled after message reservation.
             obsolete_commitments = []
             for ident in event_ids:
                 if ident.startswith('commitment:'):
@@ -84,6 +90,7 @@ class DeliveryMixin:
                         self.db.connection.execute("DELETE FROM central_handled WHERE account_id=? AND event_id=? AND status='reserved'", (self.account_id, ident))
                 results.append({'id': row['id'], 'status': 'cancelled', 'reason': 'commitment_cancelled'})
                 continue
+            # Do not deliver a savings idea from an expired proposal week.
             savings_ids = [ident for ident in event_ids if ident.startswith('savings:proposal:')]
             if savings_ids and savings_ids[0].rsplit(':', 1)[-1] != now.date().strftime('%G-W%V'):
                 with self.db.connection:
@@ -92,6 +99,7 @@ class DeliveryMixin:
                                                (self.account_id, savings_ids[0].rsplit(':', 1)[-1]))
                 results.append({'id': row['id'], 'status': 'cancelled', 'reason': 'savings_proposal_expired'})
                 continue
+            # Revalidate bill status and due date immediately before delivery.
             obsolete = self._obsolete_document_events(event_ids, now.date())
             if obsolete:
                 # The outbox stores one combined message; requeue valid items for a fresh decision.
@@ -146,6 +154,7 @@ class DeliveryMixin:
                 if not message:
                     results.append({'id': row['id'], 'status': 'cancelled'})
                     continue
+            # Persist the delivery attempt before calling the external send function.
             with self.db.connection:
                 self.db.connection.execute("UPDATE central_outbox SET status='in_flight',attempts=attempts+1,next_attempt_at=?,possibly_sent=CASE WHEN status='in_flight' THEN 1 ELSE possibly_sent END WHERE id=?", ((utc + timedelta(seconds=120)).isoformat(), row['id']))
             # Once an attempt starts, an error may mean Telegram got the message.
@@ -158,10 +167,12 @@ class DeliveryMixin:
                     self.db.connection.execute('UPDATE central_outbox SET status=?,next_attempt_at=?,possibly_sent=1 WHERE id=?', (status, (utc + timedelta(seconds=30)).isoformat(), row['id']))
                 results.append({'id': row['id'], 'status': status, 'error': type(exc).__name__})
                 continue
+            # After confirmed success, update queue and event states together in a transaction.
             with self.db.connection:
                 self.db.connection.execute("UPDATE central_outbox SET status='sent',next_attempt_at=NULL WHERE id=?", (row['id'],))
                 for ident in event_ids:
                     self.db.connection.execute("UPDATE central_handled SET status='sent' WHERE account_id=? AND event_id=?", (self.account_id, ident))
+                    # Advance recurring commitments or finish one-off reminders only after successful sending.
                     if ident.startswith('commitment:'):
                         _, commitment_id, occurrence = ident.split(':', 2)
                         self.commitments.complete(commitment_id, occurrence)
@@ -173,5 +184,6 @@ class DeliveryMixin:
                 for ident in reminder_ids:
                     self.db.connection.execute("UPDATE autonomy_reminders SET status='sent' WHERE account_id=? AND reminder_id=?", (self.account_id, ident))
             results.append({'id': row['id'], 'status': 'sent'})
+        # Return delivery outcomes separately from the earlier wake decisions.
         return results
 
